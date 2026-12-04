@@ -51,10 +51,13 @@ MAX_CLAUSE_DEPTH = 32
 # streams is the production registration path for payout and grant policy --
 # the node's payout admission and grant admission already look the clause up
 # by (owner, stream); widening this table is what lets a user register one.
+# o40 is the receive stream (Bounty 03 Stage A): the receive verdict stream
+# a recipient's receive clause is filed under (consensus/receive.py).
 ALLOWED_TARGET_STREAMS: Dict[int, Dict[str, Any]] = {
     tau_defs.USER_POLICY_STREAM_INDEX: {"width": 24},
     24: {"width": 24},
     29: {"width": 64},
+    40: {"width": 16},
 }
 
 # The payout clause family: o20 (leg count) plus the leg pair streams
@@ -63,6 +66,32 @@ ALLOWED_TARGET_STREAMS: Dict[int, Dict[str, Any]] = {
 # streams from this set, with o20 present, is filed under the payout
 # stream (24) by validate_clause_target.
 PAYOUT_CLAUSE_STREAMS = frozenset(range(20, 38))
+
+# The receive clause family (Bounty 03 Stage A, design #47 section 6):
+# o40, the receive verdict, and o41, the refusal reason read only when
+# the verdict is a refusal. A clause writing only streams from this
+# set, with o40 present, is filed under the receive stream (40) by
+# validate_clause_target -- the same shape as the payout family's
+# filing under 24. The screen additionally refuses a receive clause
+# that reads i2: on main i2 is the input that differs between
+# admission and apply, and a receive verdict must be one verdict at
+# both, so the exclusion is enforced at registration, not left as a
+# convention (design #47 section 1).
+RECEIVE_CLAUSE_STREAMS = frozenset({40, 41})
+RECEIVE_STREAM_INDEX = 40
+
+_INPUT_REF = re.compile(r"\bi(\d+)\s*\[")
+
+
+def clause_input_streams(body: str) -> List[int]:
+    """Input stream indices the body reads, comment-stripped, deduplicated."""
+    scrubbed = strip_clause_comments(body)
+    seen: List[int] = []
+    for match in _INPUT_REF.finditer(scrubbed):
+        idx = int(match.group(1))
+        if idx not in seen:
+            seen.append(idx)
+    return sorted(seen)
 
 
 # Streams a clause may never write: consensus-owned verdicts and fees, plus the
@@ -243,6 +272,19 @@ def validate_clause_target(body: str) -> int:
     # a body writing leg streams without it is not a payout clause.
     if set(streams) <= PAYOUT_CLAUSE_STREAMS and 20 in streams:
         return 24
+    # A receive clause is one logical clause spread over the verdict
+    # and reason streams: o40 is the verdict and o41 the reason the
+    # evaluator reads when the verdict is a refusal. The registry
+    # files it under the receive stream (40). The clause screen
+    # refuses a receive clause that reads i2 (see RECEIVE_CLAUSE_STREAMS).
+    if set(streams) <= RECEIVE_CLAUSE_STREAMS and 40 in streams:
+        if 2 in clause_input_streams(body):
+            raise RuleOfferShapeError(
+                "a receive clause must not read i2: a receive verdict "
+                "must be one verdict at admission and at apply, and i2 "
+                "differs between them"
+            )
+        return RECEIVE_STREAM_INDEX
     if len(streams) > 1:
         raise RuleOfferShapeError(
             "rule body must write exactly one output stream, found "
