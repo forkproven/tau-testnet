@@ -256,3 +256,44 @@ K-05) · 3 ANSWERED.** By section: A — 31 PROVEN · 0 OWED ·
 2 ANSWERED (D-15 was its last OWED cell). B — 12 PROVEN ·
 2 OWED (K-01b, K-05) · 1 ANSWERED. C — 8 PROVEN · 0 OWED ·
 0 ANSWERED.
+
+---
+
+## Appended note — 2026-12-06 (evening): K-01b closed
+
+- **K-01b — PROVEN.** The two-node run ran. The blocker was the
+  environment, not the design: in `venv314` the top-level
+  `multihash` module is pymultihash 0.8.2 (no `encode`), so
+  py-libp2p 0.8.0's `ID.from_pubkey` raised AttributeError at
+  NetworkService boot and no node could serve. A NEW venv
+  (`venv314-twonode`: py-multihash 3.0.0 + py-cid 0.5.0, no
+  pymultihash; venv314 untouched) passes the diagnostic
+  (`multihash.encode` present) and both nodes boot with
+  NetworkService listening. Two node processes on one host,
+  loopback libp2p, own genesis (`tau-livenode-k01b`, genesis
+  block `f5d994cc…` — the same genesis block as the K-01a run):
+  proposer (mining on, validator key) and follower (mining off,
+  bootstrap = proposer's peer id). The full §4 trace (S1–S9 +
+  locked epilogue L1–L5) was submitted to the proposer only;
+  after EVERY step the follower confirmed the same transaction
+  (or the same refusal, for the three refused draws), reached
+  the identical head, and its database matched the proposer's
+  on blocks (hash + header state hash), accounts, payout rules
+  and payout events. Final trace balances on BOTH nodes: ALICE
+  11,980, BOB 6,960, CAROL 960, miner 100 — the K-01a finals.
+  State-hash parity, the cell's closing condition: offline
+  recompute of `compute_consensus_state_hash` from EACH node's
+  own restored state equals the head header's state hash on
+  both (head block 14 `235c21fe…`, state hash `6040a7ca…`,
+  recomputed = header on proposer AND follower). Cold restart
+  of both nodes + a fresh 555 transfer also propagated (block
+  14; locked route fired again). Scope honesty: two processes,
+  one host, own genesis — not the public testnet, not two
+  physical machines. Record:
+  `K01B-TWONODE-RUN-2026-12-06.md`, facts in
+  `k01b-twonode-run/`. Nothing posted to GitHub.
+
+**New headline counts: 56 rows — 52 PROVEN · 1 OWED (K-05) ·
+3 ANSWERED.** By section: A — 31 PROVEN · 0 OWED · 2 ANSWERED.
+B — 13 PROVEN · 1 OWED (K-05) · 1 ANSWERED. C — 8 PROVEN ·
+0 OWED · 0 ANSWERED.
