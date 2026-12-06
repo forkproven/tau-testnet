@@ -184,3 +184,75 @@ and a measured number, or ANSWERED as a stated design position.
 posted. Where a cell's proof is a test, the test and its recorded
 result are cited; where a run is still owed, the cell says OWED
 and names the run. The coordinator publishes.*
+
+
+---
+
+## Update — 2026-12-05 (composition run)
+
+The §5 spec-composition fix landed in the prototype tree and
+the §4 trace was re-run live (262 passed / 0 failed regression;
+live trace S1–S9 + L1–L5 all matching, restart / replay / reorg
+parity measured). Six cells closed by
+`B01-COMPOSITION-RUN-2026-12-04.md` and the evidence-index
+comment on #34: **D-06b, U-04, D-07b (= K-02c), D-25, D-12** —
+and K-02c with D-07b. Standing after this update: **46 PROVEN ·
+7 OWED (D-15, K-01b, K-05, K-09, U-05, U-07, U-08) · 3
+ANSWERED.** The rows above are the 4 Dec record and are not
+rewritten; this note carries the change.
+
+## Update — 2026-12-06 (OWED-closers run)
+
+`B01-OWED-CLOSERS-RUN-2026-12-06.md` ran the six remaining
+closable cells on the pinned engine in the composition tree.
+Five closed, one measured-but-not-closed:
+
+- **D-15 — PROVEN.** A second clause (B), registered after the
+  settlements, reads the paid-for-period facts: direct probe —
+  clause A alone at i32 = 250 / i31 = 150 gives o37 = 0 (no
+  close case); A+B gives o37 = 2 with a 150 leg. On-chain: the
+  9 Dec sweep under B refunds 150 (held 0, drawn total 400,
+  fires 1); the control chain (drawn total 100) skips, held 300.
+- **K-09 — PROVEN.** Refusal semantics measured: a refused
+  close consumes its due point and does not fire (period 1:
+  held 150, fires 0); the authorization closes one period later
+  when the policy stops refusing (refund 150, held 0); refused
+  at every period it steps to its hard end (end_period_index 3)
+  and stops — no step past the end, the 150 remainder stays
+  held, not auto-refunded.
+- **U-05 — PROVEN.** Live `sendtx` consent form: remove without
+  `destination_signature` refused (`payout_not_removed`, rule
+  resident); re-point install to [EVE, ALICE] with CAROL's
+  consent (action=replace) admitted (new rule `9c0dafda…`, next
+  credit pays EVE +200); remove with EVE's consent
+  (action=remove) admitted (`removed` at block 13); final
+  credit lands whole (+1,000). A consent signed with
+  `new_rule_id=""` instead of omitting the field fails
+  verification — measured on the first attempt and recorded.
+- **U-07 — PROVEN, with a correction.** Live same-block pairs:
+  install + credit in one block — the credit **routes** (both
+  events in block 3; ALICE +200); two credits in one block —
+  both settlements execute (block 5; ALICE +400). The live
+  semantics are sequential in-block application; the F5-era
+  "pending until block end" phrasing does not describe the
+  arrival trigger on the live node.
+- **U-08 — PROVEN.** One chained run: remove at held 400
+  refused (`payout_not_removed`); draws + the 9 Dec sweep take
+  held to 0 (drawn total 400, settlement `clock:<rule>:2`);
+  remove then accepted (book empties); a post-remove 1,000
+  credit lands whole with no payout events.
+- **K-05 — still OWED, now measured.** The saturation run ran:
+  130 due rules, **130 stepped in the first due block, 0
+  deferred**. The §3 budget (128/block behind a persisted
+  cursor) is not implemented in the pinned engine — the
+  block-end sweep iterates all owners. The cell cannot close on
+  this engine; the gap is recorded in the run file, not assumed.
+- **K-01b — still OWED, unchanged.** Not attempted: the rig is
+  single-node (NetworkService multihash failure; VM
+  networking). Same closing condition as the row states.
+
+**New headline counts: 56 rows — 51 PROVEN · 2 OWED (K-01b,
+K-05) · 3 ANSWERED.** By section: A — 31 PROVEN · 0 OWED ·
+2 ANSWERED (D-15 was its last OWED cell). B — 12 PROVEN ·
+2 OWED (K-01b, K-05) · 1 ANSWERED. C — 8 PROVEN · 0 OWED ·
+0 ANSWERED.
