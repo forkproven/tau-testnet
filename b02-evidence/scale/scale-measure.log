@@ -1,0 +1,74 @@
+{
+ "growth": {
+  "journal_target": 1000,
+  "journal_reached": 606,
+  "rules_accepted": 10,
+  "rule_budget_refusal": {
+   "status": "error",
+   "command": "sendtx",
+   "error": {
+    "code": "RULE_BUDGET",
+    "message": "user_tx rule exceeds the shared rule budget: the shared spec already holds 10 accepted rules; the limit is 10."
+   }
+  },
+  "journal_after_rules": 36,
+  "transfers_mined": 570,
+  "transfers_per_block": 50,
+  "growth_note": "Rule sends are capped by main's shared-spec budget at 10 accepted rules (refusal recorded verbatim), so the journal was grown with ordinary transfers (one journal step entry per mined transfer). Segment 1 (batches of 50): batches 1-5 took 598 s (~2.4 s/transfer at journal 36-286), batches 6-10 a further 1614 s (~6.5 s/transfer at journal 286-536); batch 11 and 20 transfers of batch 12 landed before a host restart killed the driver. In the resumed segment, sendtx intervals at journal ~600 measured ~12-25 s per transfer (node log 2026-12-09 16:48-16:50 UTC) and still worsening; reaching 1000 entries projected a further ~1.5-2.5 h. Growth was stopped at 606 entries and the read timings taken there."
+ },
+ "journal_final": 606,
+ "height_final": 22,
+ "tx_a": "6f277c3668df2055c42e5df305da00f8bf414c0b40e5e67c6bdc12c1570d68f1",
+ "point3_head_view": {
+  "seconds_min": 0.2115,
+  "seconds_median": 0.3206,
+  "seconds_all": [
+   0.6475,
+   0.5959,
+   0.3206,
+   0.3006,
+   0.2115
+  ],
+  "available": true,
+  "units_served": 10,
+  "units_not_in_force": 9,
+  "units_with_displaced_accounting": 9,
+  "a_unit_status": "partially_displaced",
+  "a_unit_displaced_conjunct": {
+   "conjunct": "o26[t]:bv[64] = { 7 }:bv[64]",
+   "displaced_at_revision": 8,
+   "displaced_by_tx": "acf86e53e013e0912ede0841182323eb7788d251dce4406d89b781f3527b011c",
+   "displaced_by": "o26[t]:bv[64] = { 3 }:bv[64]"
+  }
+ },
+ "mid_height_view": {
+  "height": 11,
+  "seconds": [
+   0.2667,
+   0.3292,
+   0.2898
+  ]
+ },
+ "point7_sweep": {
+  "seconds_total": 4.703,
+  "heights": 23,
+  "tip_height": 22,
+  "seconds_per_height": 0.2045,
+  "unavailable_heights_from_1": []
+ },
+ "replay": {
+  "node_c_ready": true,
+  "relay": {
+   "head": "03ca5b43a53a79e9c6d9a67919ffd52ce2539e836fa0d5fdcacac178e30a4098",
+   "ingested": 22,
+   "seconds": 24.221
+  },
+  "seconds_to_tip": 36.5,
+  "blocks_replayed": 23,
+  "head_equal": true,
+  "sweep_sha_diffs": [],
+  "outcome_rows_a": 10,
+  "outcome_rows_c": 10,
+  "outcome_rows_equal": true
+ }
+}
