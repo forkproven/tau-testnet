@@ -1,0 +1,55 @@
+[stagea] Exporting the working tree into /home/hatch/workspace/audit-tau/b02-rerun-569/scale1000/nodeA
+[stagea] Exporting the working tree into /home/hatch/workspace/audit-tau/b02-rerun-569/scale1000/nodeB
+[stagea] Exporting the working tree into /home/hatch/workspace/audit-tau/b02-rerun-569/scale1000/nodeC
+[stagea] Exporting the working tree into /home/hatch/workspace/audit-tau/b02-rerun-569/scale1000/nodeD
+[stagea] Provisioned: approval slots active from genesis, one validator, alice and bob funded, four trees (A, B, C=replay, D=fork).
+aborting: 21 sends failed
+{
+ "n_requested": 1000,
+ "journal_at_start": 6,
+ "height_at_start": 0,
+ "tx_a": "7d18bbbab34a16a26fe3606775b7ade458631275b98bc4b1a82bf16fc9f50259",
+ "journal_after_ab": 12,
+ "height_after_ab": 2,
+ "sent": 8,
+ "failed_sends": 21,
+ "send_seconds_total": 19.75,
+ "journal_final": 36,
+ "height_final": 10,
+ "point3_head_view": {
+  "seconds_min": 0.0397,
+  "seconds_median": 0.0572,
+  "seconds_all": [
+   0.0577,
+   0.0397,
+   0.0572,
+   0.04,
+   0.0799
+  ],
+  "available": true,
+  "units_served": 10,
+  "units_not_in_force": 9,
+  "units_with_displaced_accounting": 9,
+  "a_unit_status": "partially_displaced",
+  "a_unit_displaced_conjunct": {
+   "conjunct": "o26[t]:bv[64] = { 7 }:bv[64]",
+   "displaced_at_revision": 8,
+   "displaced_by_tx": "e7737bb0f73c73e0700221db3e24e69cda625b377092a4729f9223314fc0ec07",
+   "displaced_by": "o26[t]:bv[64] = { 3 }:bv[64]"
+  }
+ },
+ "mid_height_view": {
+  "height": 5,
+  "seconds": [
+   0.0183,
+   0.018,
+   0.0533
+  ]
+ },
+ "point7_sweep": {
+  "seconds_total": 0.254,
+  "heights": 11,
+  "tip_height": 10,
+  "all_available": false
+ }
+}
