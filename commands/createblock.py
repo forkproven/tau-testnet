@@ -12,6 +12,8 @@ import block
 import chain_state
 import config
 from errors import EvaluatorLost
+from consensus.engine import tx_receipt_key
+from consensus.local_errors import is_local_apply_error, owner_of as local_error_owner
 from consensus.state import compute_state_hash
 from consensus.lanes import TAU_EVALUATING_TX_TYPES
 
@@ -316,8 +318,8 @@ def _speculative_proposal(candidate_rules=()):
     def _spawn(replay_trace, current_plan):
         session = tau_session.WorkerSession.spawn(
             baseline, trace=replay_trace, plan=current_plan,
-            allocation=tau_allocator.Allocator(snapshot, width=current_plan.width,
-                                               label="proposal"),
+            allocation=tau_allocator.Allocator(
+                snapshot, width=tau_shrink.allocator_width(current_plan), label="proposal"),
         )
         return session
 
@@ -346,7 +348,7 @@ def _speculative_proposal(candidate_rules=()):
     return tau_proposal.ProposalContext(
         session=session,
         journal=tau_journal.Journal(authoritative=False),
-        allocator=tau_allocator.Allocator(snapshot, width=plan.width,
+        allocator=tau_allocator.Allocator(snapshot, width=tau_shrink.allocator_width(plan),
                                           label="proposal"),
         plan=plan, rebuild=rebuild, label="miner",
         respawn=lambda current_plan: _spawn([], current_plan),
@@ -390,15 +392,43 @@ def _backing_off() -> set:
             if eligible_at > now}
 
 
+def _owner_hashes(key_of, tx_id, execution_transactions, row_ids, reserved_txs) -> list:
+    """Mempool hashes of the batch transactions whose key is `tx_id`."""
+    hashes = {rtx["id"]: rtx.get("tx_hash") for rtx in reserved_txs}
+    owners = [hashes.get(row_ids[i]) for i, tx in enumerate(execution_transactions)
+              if isinstance(tx, dict) and key_of(tx, i) == tx_id]
+    return [tx_hash for tx_hash in owners if tx_hash]
+
+
+def _defer_local(exc, execution_transactions, row_ids, reserved_txs) -> None:
+    """A node-local error is never a verdict about its transaction. Retrying it at
+    once meets the same error, so it waits and the rest of the batch is mined."""
+    if not is_local_apply_error(exc):
+        return
+    tx_id = local_error_owner(exc)
+    if tx_id is None:
+        logger.warning("createblock: node-local error with no owning transaction "
+                       "(%s: %s); nothing deferred", type(exc).__name__, exc)
+        return
+    owners = _owner_hashes(tx_receipt_key, tx_id, execution_transactions,
+                           row_ids, reserved_txs)
+    if not owners:
+        logger.warning("createblock: node-local error but no queued transaction "
+                       "owns %r; nothing deferred", tx_id)
+    for tx_hash in owners:
+        strikes, delay = _defer(tx_hash)
+        logger.warning("createblock: transaction %s met a node-local error (%s: %s); "
+                       "deferred for %ss (strike %d)",
+                       tx_hash, type(exc).__name__, exc, delay, strikes)
+
+
 def _defer_lost(exc, execution_transactions, row_ids, reserved_txs) -> None:
     """The transaction stays pending: a lost evaluator is never a verdict about
     it, and retrying it at once would lose the evaluator again."""
     if not isinstance(exc, EvaluatorLost) or (exc.tx_id is None and not exc.timed_out):
         return
-    hashes = {rtx["id"]: rtx.get("tx_hash") for rtx in reserved_txs}
-    owners = [hashes.get(row_ids[i]) for i, tx in enumerate(execution_transactions)
-              if isinstance(tx, dict) and tau_proposal.branch_id(tx, i) == exc.tx_id]
-    owners = [tx_hash for tx_hash in owners if tx_hash]
+    owners = _owner_hashes(tau_proposal.branch_id, exc.tx_id, execution_transactions,
+                           row_ids, reserved_txs)
     if exc.timed_out:
         what = f"a request outran the {config.MINING_BUDGET}s mining budget"
         cause = f"outran the {config.MINING_BUDGET}s mining budget"
@@ -505,6 +535,15 @@ def _create_block_locked(allow_empty: bool = False, wake_if_due: bool = False) -
         book = getattr(lm, "retractable_transfers", None)
         has_due = getattr(book, "has_due", None)
         empty_ok = bool(has_due is not None and has_due(block_number, block_timestamp) is True)
+
+    # A settled row in the batch is rejected at apply and can seal an empty
+    # block.
+    with chain_state.admission_window():
+        settled = chain_state.settle_owed_sweep()
+    if not settled:
+        msg = "The mempool sweep is still owed; no block produced."
+        print(f"[ERROR][createblock] {msg}")
+        return {"error": msg, "message": msg}
 
     # Get batch of reserved transactions from mempool. The chain-write lock is
     # already held for the whole round, so no second producer can sweep or
@@ -681,6 +720,27 @@ def _create_block_locked(allow_empty: bool = False, wake_if_due: bool = False) -
             timestamp=block_timestamp,
             state_hash=''
         )
+        # Block.create hashed the EXECUTION form of each transaction --
+        # the copy carrying the synthetic "tx_id" field added above --
+        # so the candidate's tx_ids are not the canonical hashes the
+        # persisted block body carries (the invariant the note at the
+        # reservation loop states: tx_ids is the canonical ID surface).
+        # Anything that keys records by block.tx_ids -- the Bounty 02
+        # rule-outcome harvest in consensus/engine.py does -- would
+        # record under a hash no wallet or status lookup can find.
+        # Recompute the candidate's IDs, merkle root and block hash
+        # from the pristine transaction list (index-aligned with the
+        # execution list by construction); the candidate's transactions
+        # themselves stay in execution form for the engine.
+        candidate_block.tx_ids = [
+            block.compute_tx_hash(tx) for tx in transactions
+        ]
+        candidate_block.header.merkle_root = block.compute_merkle_root(
+            candidate_block.tx_ids
+        )
+        candidate_block.block_hash = block.sha256_hex(
+            candidate_block.header.canonical_bytes()
+        )
 
         # Snapshot global Tau interpreter + application-rules state BEFORE the
         # miner-side simulation. `engine.apply_block` ultimately calls
@@ -753,7 +813,8 @@ def _create_block_locked(allow_empty: bool = False, wake_if_due: bool = False) -
             # becomes an ordinary operational failure -- and the `finally` below
             # still runs first, so the worker is disposed either way. Without
             # this the node would unwind over something node-local.
-            with tau_proposal.boundary(sim_proposal, label="createblock"):
+            with tau_proposal.boundary(sim_proposal, label="createblock"), \
+                    tau_manager.reexec_on_width_overflow():
                 # Call the unified path
                 apply_result = engine.apply_block(
                     active_view, candidate_block, parent_snapshot,
@@ -915,7 +976,17 @@ def _create_block_locked(allow_empty: bool = False, wake_if_due: bool = False) -
         # 5. Full Final Acceptance Path
         # The node runs standard process_new_block ingestion as if we imported it over network.
         # This guarantees path equivalence.
-        if not chain_state.process_new_block(candidate_block):
+        try:
+            applied = chain_state.process_new_block(candidate_block)
+        except Exception:
+            # A step after the commit can fail. The committed block
+            # still needs its answer and its broadcast.
+            if (db.get_canonical_head() or {}).get("block_hash") != candidate_block.block_hash:
+                raise
+            logger.exception("Block #%s is committed, but a step after the commit failed",
+                             candidate_block.header.block_number)
+            applied = True
+        if not applied:
              tau_commit.registry().discard(block_execution)
              import db as _db
              # No block was persisted, so NOTHING may be disposed of: the batch
@@ -956,6 +1027,11 @@ def _create_block_locked(allow_empty: bool = False, wake_if_due: bool = False) -
             if sim_proposal is not None:
                 sim_proposal.dispose()
             _defer_lost(e, execution_transactions, filtered_reserved_ids, reserved_txs)
+            _defer_local(e, execution_transactions, filtered_reserved_ids, reserved_txs)
+        else:
+            logger.exception("Block #%s is committed, but its mempool disposition failed",
+                             candidate_block.header.block_number)
+            return candidate_block.to_dict()
         msg = str(e)
         return {"error": msg, "message": msg}
         
