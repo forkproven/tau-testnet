@@ -1,0 +1,1 @@
+rules accepted: 10; journal 606; refusal: {"status": "error", "command": "sendtx", "error": {"code": "RULE_BUDGET", "message": "user_tx rule exceeds the shared rule budget: the shared spec already holds 10 accepted rules; the limit is 10."}}
