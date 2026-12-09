@@ -1,0 +1,1639 @@
+
+===== boot role=follower faketime=2026-11-30 12:00:00 =====
+2026-11-30 12:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-11-30 12:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-11-30 12:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-11-30 12:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-11-30 12:00:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-11-30 12:00:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:00:00 INFO [db] Added block #0 to database
+2026-11-30 12:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-11-30 12:00:00 INFO [tau_authority] genesis committed to the journal: 6 rule(s)
+2026-11-30 12:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-11-30 12:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-11-30 12:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-11-30 12:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-11-30 12:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-11-30 12:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-11-30 12:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-11-30 12:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-11-30 12:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-11-30 12:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-11-30 12:00:00 INFO [tau.server] Tau is ready.
+2026-11-30 12:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-11-30 12:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-11-30 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-11-30 12:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration: 61591707ccf9e520fb8bc20c12f878e396745527cab48ade5a40065ccd1b06ed -> 0b801d4d07906c6a877fb0627b9dc7d0a2b41c965b1dfb1ee2a976d6a3aaa9da
+2026-11-30 12:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB source=persistent
+2026-11-30 12:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB']
+2026-11-30 12:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-11-30 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-11-30 12:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-11-30 12:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-11-30 12:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-11-30 12:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-11-30 12:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-11-30 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-11-30 12:00:00 INFO [network.service] Peer connected: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-11-30 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-11-30 12:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce (attempt 1)
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36312
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36312 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36312
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36324
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36324 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36324
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36326
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36326 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36326
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36332
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36332 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36332
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36340
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36340 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36340
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36354
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36354 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36354
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36370
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36370 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36370
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36384
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36384 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36384
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:36398
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:36398 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:36398
+2026-11-30 12:00:00 INFO [commands.sendtx] Transaction successfully queued in mempool.
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:45176
+2026-11-30 12:00:00 INFO [network.service] Header sync from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce: headers=1 missing=1 stop=df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:45176 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:45176
+2026-11-30 12:00:00 INFO [db] Added block #1 to database
+2026-11-30 12:00:00 INFO [tau_authority] proposal block-1 runs on the authoritative worker (lent)
+2026-11-30 12:00:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block df0bbb936e36
+2026-11-30 12:00:00 INFO [network.service] Ingested 1 blocks from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43590
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43590 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43590
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43606
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43606 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43606
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43622
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43622 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43622
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43624
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43624 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43624
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43634
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43634 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43634
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43636
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43636 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43636
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43652
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43652 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43652
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43656
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43656 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43656
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43662
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:43662 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43662
+
+===== boot role=follower faketime=2026-11-30 12:01:00 =====
+2026-11-30 12:01:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-11-30 12:01:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-11-30 12:01:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-11-30 12:01:00 INFO [tau.server] Initializing database at data/node.db
+2026-11-30 12:01:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:01:00 INFO [tau.server] Initializing and loading chain state...
+2026-11-30 12:01:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:01:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:01:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-11-30 12:01:00 INFO [tau_authority] authoritative evaluator reconstructed from 7 committed journal entries
+2026-11-30 12:01:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-11-30 12:01:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-11-30 12:01:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-11-30 12:01:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-11-30 12:01:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-11-30 12:01:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-11-30 12:01:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-11-30 12:01:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: 'df0bbb936e36464a...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-11-30 12:01:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-11-30 12:01:00 INFO [tau_manager] State restore callback completed successfully.
+2026-11-30 12:01:00 INFO [tau.server] Tau is ready.
+2026-11-30 12:01:00 INFO [tau.server] Starting NetworkService background thread...
+2026-11-30 12:01:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-11-30 12:01:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-11-30 12:01:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 0f6049a1f58a2ae3f09a497973877a63c78b7ad16745ac8b96659125d93516b6
+2026-11-30 12:01:00 INFO [network.host] Network identity ready peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB source=persistent
+2026-11-30 12:01:00 INFO [network.host] NetworkService listening peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB']
+2026-11-30 12:01:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-11-30 12:01:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-11-30 12:01:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-11-30 12:01:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-11-30 12:01:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-11-30 12:01:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-11-30 12:01:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-11-30 12:01:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-11-30 12:01:00 INFO [network.service] Peer connected: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-11-30 12:01:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-11-30 12:01:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:01:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce (attempt 1)
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:46948
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:46948 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:46948
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:46954
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:46954 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:46954
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:46964
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:46964 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:46964
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:46980
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:46980 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:46980
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:46996
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:46996 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:46996
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:46998
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:46998 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:46998
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47008
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47008 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47008
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47010
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47010 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47010
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47012
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47012 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47012
+2026-11-30 12:01:00 INFO [commands.sendtx] Transaction successfully queued in mempool.
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47828
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47828 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47828
+2026-11-30 12:01:00 INFO [network.service] Header sync from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce: headers=1 missing=1 stop=094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c
+2026-11-30 12:01:00 INFO [db] Added block #2 to database
+2026-11-30 12:01:00 INFO [tau_authority] proposal block-2 runs on the authoritative worker (lent)
+2026-11-30 12:01:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 094b102a10e9
+2026-11-30 12:01:00 INFO [network.service] Ingested 1 blocks from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47840
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47840 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47840
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47856
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47856 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47856
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47864
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47864 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47868
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47868 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47868
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47864
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47880
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47880 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47880
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47894
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47894 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47894
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47900
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47900 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47900
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47914
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47914 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:47930
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47914
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:47930 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:47930
+
+===== boot role=follower faketime=2026-11-30 12:02:00 =====
+2026-11-30 12:02:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-11-30 12:02:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-11-30 12:02:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-11-30 12:02:00 INFO [tau.server] Initializing database at data/node.db
+2026-11-30 12:02:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:02:00 INFO [tau.server] Initializing and loading chain state...
+2026-11-30 12:02:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:02:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-11-30 12:02:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:02:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-11-30 12:02:00 INFO [tau_authority] authoritative evaluator reconstructed from 9 committed journal entries
+2026-11-30 12:02:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-11-30 12:02:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-11-30 12:02:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-11-30 12:02:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-11-30 12:02:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-11-30 12:02:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-11-30 12:02:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-11-30 12:02:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-11-30 12:02:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '094b102a10e9abbe...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-11-30 12:02:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-11-30 12:02:00 INFO [tau_manager] State restore callback completed successfully.
+2026-11-30 12:02:00 INFO [tau.server] Tau is ready.
+2026-11-30 12:02:00 INFO [tau.server] Starting NetworkService background thread...
+2026-11-30 12:02:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-11-30 12:02:00 INFO [chain_state] Hydrating DHT with persisted state for block 094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c...
+2026-11-30 12:02:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 589cd780211578429a3807d872041051b274fd532e8f96c69210cdd4efc96041
+2026-11-30 12:02:00 INFO [network.host] Network identity ready peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB source=persistent
+2026-11-30 12:02:00 INFO [network.host] NetworkService listening peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB']
+2026-11-30 12:02:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-11-30 12:02:00 INFO [chain_state] Hydrating DHT with persisted state for block 094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c...
+2026-11-30 12:02:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-11-30 12:02:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-11-30 12:02:00 INFO [chain_state] Hydrating DHT with persisted state for block 094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c...
+2026-11-30 12:02:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-11-30 12:02:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-11-30 12:02:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-11-30 12:02:00 INFO [network.service] Peer connected: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-11-30 12:02:00 INFO [chain_state] Hydrating DHT with persisted state for block 094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c...
+2026-11-30 12:02:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58086
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58086 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58086
+2026-11-30 12:02:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:02:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce (attempt 1)
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58098
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58098 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58098
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58102
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58102 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58102
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58118
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58118 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58118
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58130
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58130 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58130
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58140
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58140 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58140
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58146
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58146 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58146
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58154
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58154 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58154
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58168
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58168 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58168
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:58558
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:58558 disconnected
+2026-11-30 12:02:00 INFO [network.service] Header sync from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce: headers=1 missing=1 stop=1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:58558
+2026-11-30 12:02:00 INFO [db] Added block #3 to database
+2026-11-30 12:02:00 INFO [tau_authority] proposal block-3 runs on the authoritative worker (lent)
+2026-11-30 12:02:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 1e297b69e1b6
+2026-11-30 12:02:00 INFO [network.service] Ingested 1 blocks from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-11-30 12:02:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52326
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52326 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52326
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52342
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52342 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52342
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52350
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52350 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52350
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52354
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52354 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52354
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52358
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52358 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52358
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52368
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52368 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52368
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52378
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52378 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52378
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52390
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52390 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52390
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:52400
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:52400 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:52400
+
+===== boot role=follower faketime=2026-12-01 12:00:00 =====
+2026-12-01 12:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-01 12:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-01 12:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-01 12:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-01 12:00:00 INFO [db] Database initialized at data/node.db
+2026-12-01 12:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-01 12:00:00 INFO [db] Database initialized at data/node.db
+2026-12-01 12:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-01 12:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-12-01 12:00:00 INFO [tau_authority] authoritative evaluator reconstructed from 11 committed journal entries
+2026-12-01 12:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-12-01 12:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-12-01 12:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-12-01 12:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-12-01 12:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-12-01 12:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-12-01 12:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-12-01 12:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '1e297b69e1b612d4...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-12-01 12:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-12-01 12:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-12-01 12:00:00 INFO [tau.server] Tau is ready.
+2026-12-01 12:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-12-01 12:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-12-01 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741...
+2026-12-01 12:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> b7e8034dd14e10bca742fd345e9cb70e9db56849f6a2bffd8a8b0bb85299a2e9
+2026-12-01 12:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB source=persistent
+2026-12-01 12:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB']
+2026-12-01 12:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-12-01 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741...
+2026-12-01 12:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-12-01 12:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-12-01 12:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-12-01 12:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-12-01 12:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-12-01 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741...
+2026-12-01 12:00:00 INFO [network.service] Peer connected: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-12-01 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741...
+2026-12-01 12:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58554
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58554 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58554
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58564
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58564 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58564
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58570
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58570 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58570
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58578
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58578 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58578
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58594
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58594 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58594
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58598
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58598 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58598
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58606
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58606 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58606
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58622
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58622 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58622
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58626
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:58626 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58626
+2026-12-01 12:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce (attempt 1)
+2026-12-01 12:00:00 INFO [commands.sendtx] Processing 1 transfers...
+2026-12-01 12:00:00 INFO [commands.sendtx] Validating 1 transfers with Tau...
+2026-12-01 12:00:00 INFO [commands.sendtx] Sending Tau inputs for transfer #1 validation: {1: '2000', 2: '9990', 3: '{ #xab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac }:bv[384]', 4: '{ #x8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657 }:bv[384]', 12: '{ #xab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac }:bv[384]', 5: '1796126400'}
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-01 12:00:00 INFO [commands.sendtx] All Tau transfer validations successful.
+2026-12-01 12:00:00 INFO [commands.sendtx] Validated 1 transfers (dry-run). State will be updated upon mining.
+2026-12-01 12:00:00 INFO [commands.sendtx] Transaction successfully queued in mempool.
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55668
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55668 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55668
+2026-12-01 12:00:00 INFO [network.service] Header sync from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce: headers=1 missing=1 stop=6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33
+2026-12-01 12:00:00 INFO [db] Added block #4 to database
+2026-12-01 12:00:00 INFO [tau_authority] proposal block-4 runs on the authoritative worker (lent)
+2026-12-01 12:00:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 6250e8a43dfa
+2026-12-01 12:00:00 INFO [network.service] Ingested 1 blocks from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55672
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55672 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55672
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55680
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55680 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55680
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55686
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55686 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55686
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55694
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55694 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55694
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55708
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55708 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55708
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55720
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55720 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55720
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55732
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55732 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55732
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55744
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55744 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55744
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:55752
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:55752 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:55752
+
+===== boot role=follower faketime=2026-12-04 12:00:00 =====
+2026-12-04 12:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-04 12:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-04 12:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-04 12:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-04 12:00:00 INFO [db] Database initialized at data/node.db
+2026-12-04 12:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-04 12:00:00 INFO [db] Database initialized at data/node.db
+2026-12-04 12:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-04 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-04 12:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-12-04 12:00:00 INFO [tau_authority] authoritative evaluator reconstructed from 13 committed journal entries
+2026-12-04 12:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-12-04 12:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-12-04 12:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-12-04 12:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-12-04 12:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-12-04 12:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-12-04 12:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=2)
+2026-12-04 12:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-12-04 12:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '6250e8a43dfa2fea...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-12-04 12:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-12-04 12:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-12-04 12:00:00 INFO [tau.server] Tau is ready.
+2026-12-04 12:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-12-04 12:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-12-04 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33...
+2026-12-04 12:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 870255b67dc1c4dfd3121ca15bf585545845817ffd026e98e33b22954b9d508f
+2026-12-04 12:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB source=persistent
+2026-12-04 12:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWEsDwooczHRDEnwqyo7XfiXVxBFHXstch2HvVgb7D9XuB']
+2026-12-04 12:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-12-04 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33...
+2026-12-04 12:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-12-04 12:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-12-04 12:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-12-04 12:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-12-04 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33...
+2026-12-04 12:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-12-04 12:00:00 INFO [network.service] Peer connected: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-12-04 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33...
+2026-12-04 12:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-12-04 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-04 12:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce (attempt 1)
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:35838
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:35838 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:35838
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:35848
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:35848 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:35848
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:34194
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:34194 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:34194
+2026-12-04 12:00:00 INFO [network.service] Header sync from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce: headers=1 missing=1 stop=0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b
+2026-12-04 12:00:00 INFO [db] Added block #5 to database
+2026-12-04 12:00:00 INFO [tau_authority] proposal block-5 runs on the authoritative worker (lent)
+2026-12-04 12:00:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 0c51a4557db5
+2026-12-04 12:00:00 INFO [network.service] Ingested 1 blocks from 12D3KooWCrnsViyTT71dhDtKqdZzuxgBqTumDKRqJ8yj6kb4yhce
+2026-12-04 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:34202
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:34202 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:34202
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:34208
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:34208 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:34208
+
+===== boot role=follower faketime=2026-11-30 12:00:00 =====
+2026-11-30 12:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-11-30 12:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-11-30 12:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-11-30 12:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-11-30 12:00:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-11-30 12:00:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:00:00 INFO [db] Added block #0 to database
+2026-11-30 12:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-11-30 12:00:00 INFO [tau_authority] genesis committed to the journal: 6 rule(s)
+2026-11-30 12:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-11-30 12:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-11-30 12:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-11-30 12:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-11-30 12:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-11-30 12:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-11-30 12:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-11-30 12:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-11-30 12:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-11-30 12:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-11-30 12:00:00 INFO [tau.server] Tau is ready.
+2026-11-30 12:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-11-30 12:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-11-30 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-11-30 12:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration: 61591707ccf9e520fb8bc20c12f878e396745527cab48ade5a40065ccd1b06ed -> 0b801d4d07906c6a877fb0627b9dc7d0a2b41c965b1dfb1ee2a976d6a3aaa9da
+2026-11-30 12:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE source=persistent
+2026-11-30 12:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE']
+2026-11-30 12:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-11-30 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-11-30 12:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-11-30 12:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-11-30 12:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-11-30 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-11-30 12:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-11-30 12:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-11-30 12:00:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-11-30 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-11-30 12:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56524
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56524 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56524
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56536
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56536 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56536
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56550
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56550 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56550
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56554
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56554 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56554
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56566
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56566 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56566
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56580
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56580 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56580
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56596
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56596 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56596
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56606
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56606 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56606
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56612
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:56612 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56612
+2026-11-30 12:00:00 INFO [commands.sendtx] Transaction successfully queued in mempool.
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49416
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:49416 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49416
+2026-11-30 12:00:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=1 missing=1 stop=df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014
+2026-11-30 12:00:00 INFO [db] Added block #1 to database
+2026-11-30 12:00:00 INFO [tau_authority] proposal block-1 runs on the authoritative worker (lent)
+2026-11-30 12:00:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block df0bbb936e36
+2026-11-30 12:00:00 INFO [network.service] Ingested 1 blocks from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-11-30 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57200
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57200 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57200
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57216
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57216 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57216
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57232
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57232 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57232
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57240
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57240 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57240
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57246
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57246 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57246
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57260
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57260 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57260
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57266
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57266 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57266
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57272
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57272 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57272
+2026-11-30 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:57284
+2026-11-30 12:00:00 INFO [tau.server] Client 127.0.0.1:57284 disconnected
+2026-11-30 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:57284
+
+===== boot role=follower faketime=2026-11-30 12:01:00 =====
+2026-11-30 12:01:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-11-30 12:01:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-11-30 12:01:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-11-30 12:01:00 INFO [tau.server] Initializing database at data/node.db
+2026-11-30 12:01:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:01:00 INFO [tau.server] Initializing and loading chain state...
+2026-11-30 12:01:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:01:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:01:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-11-30 12:01:00 INFO [tau_authority] authoritative evaluator reconstructed from 7 committed journal entries
+2026-11-30 12:01:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-11-30 12:01:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-11-30 12:01:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-11-30 12:01:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-11-30 12:01:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-11-30 12:01:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-11-30 12:01:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-11-30 12:01:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: 'df0bbb936e36464a...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-11-30 12:01:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-11-30 12:01:00 INFO [tau_manager] State restore callback completed successfully.
+2026-11-30 12:01:00 INFO [tau.server] Tau is ready.
+2026-11-30 12:01:00 INFO [tau.server] Starting NetworkService background thread...
+2026-11-30 12:01:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-11-30 12:01:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-11-30 12:01:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 0f6049a1f58a2ae3f09a497973877a63c78b7ad16745ac8b96659125d93516b6
+2026-11-30 12:01:00 INFO [network.host] Network identity ready peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE source=persistent
+2026-11-30 12:01:00 INFO [network.host] NetworkService listening peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE']
+2026-11-30 12:01:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-11-30 12:01:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-11-30 12:01:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-11-30 12:01:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-11-30 12:01:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-11-30 12:01:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-11-30 12:01:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-11-30 12:01:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-11-30 12:01:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-11-30 12:01:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-11-30 12:01:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-11-30 12:01:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55690
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55690 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55690
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55698
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55698 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55698
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55706
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55706 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55706
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55720
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55720 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55720
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55728
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55728 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55728
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55730
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55730 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55730
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55734
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55734 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55734
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55738
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55738 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55738
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:55752
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:55752 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:55752
+2026-11-30 12:01:00 INFO [commands.sendtx] Transaction successfully queued in mempool.
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:51392
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:51392 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:51392
+2026-11-30 12:01:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=1 missing=1 stop=094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c
+2026-11-30 12:01:00 INFO [db] Added block #2 to database
+2026-11-30 12:01:00 INFO [tau_authority] proposal block-2 runs on the authoritative worker (lent)
+2026-11-30 12:01:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 094b102a10e9
+2026-11-30 12:01:00 INFO [network.service] Ingested 1 blocks from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-11-30 12:01:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37006
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37006 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37006
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37022
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37022 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37022
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37030
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37030 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37030
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37036
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37036 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37036
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37050
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37050 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37050
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37062
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37062 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37062
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37064
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37064 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37064
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37074
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37074 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37074
+2026-11-30 12:01:00 INFO [tau.server] Connection accepted from 127.0.0.1:37088
+2026-11-30 12:01:00 INFO [tau.server] Client 127.0.0.1:37088 disconnected
+2026-11-30 12:01:00 INFO [tau.server] Closing connection to 127.0.0.1:37088
+
+===== boot role=follower faketime=2026-11-30 12:02:00 =====
+2026-11-30 12:02:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-11-30 12:02:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-11-30 12:02:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-11-30 12:02:00 INFO [tau.server] Initializing database at data/node.db
+2026-11-30 12:02:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:02:00 INFO [tau.server] Initializing and loading chain state...
+2026-11-30 12:02:00 INFO [db] Database initialized at data/node.db
+2026-11-30 12:02:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-11-30 12:02:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:02:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-11-30 12:02:00 INFO [tau_authority] authoritative evaluator reconstructed from 9 committed journal entries
+2026-11-30 12:02:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-11-30 12:02:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-11-30 12:02:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-11-30 12:02:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-11-30 12:02:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-11-30 12:02:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-11-30 12:02:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-11-30 12:02:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-11-30 12:02:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '094b102a10e9abbe...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-11-30 12:02:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-11-30 12:02:00 INFO [tau_manager] State restore callback completed successfully.
+2026-11-30 12:02:00 INFO [tau.server] Tau is ready.
+2026-11-30 12:02:00 INFO [tau.server] Starting NetworkService background thread...
+2026-11-30 12:02:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-11-30 12:02:00 INFO [chain_state] Hydrating DHT with persisted state for block 094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c...
+2026-11-30 12:02:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 589cd780211578429a3807d872041051b274fd532e8f96c69210cdd4efc96041
+2026-11-30 12:02:00 INFO [network.host] Network identity ready peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE source=persistent
+2026-11-30 12:02:00 INFO [network.host] NetworkService listening peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE']
+2026-11-30 12:02:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-11-30 12:02:00 INFO [chain_state] Hydrating DHT with persisted state for block 094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c...
+2026-11-30 12:02:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-11-30 12:02:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-11-30 12:02:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-11-30 12:02:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-11-30 12:02:00 INFO [chain_state] Hydrating DHT with persisted state for block 094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c...
+2026-11-30 12:02:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-11-30 12:02:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-11-30 12:02:00 INFO [chain_state] Hydrating DHT with persisted state for block 094b102a10e9abbed997e6c0d647b57abc87a869e246b359aa27fa0d8be6715c...
+2026-11-30 12:02:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-11-30 12:02:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:02:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51300
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51300 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51300
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51308
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51308 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51308
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51314
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51314 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51314
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51318
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51318 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51318
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51332
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51332 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51332
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51342
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51342 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51342
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51352
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51352 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51352
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51366
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51366 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51366
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51376
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51376 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51376
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:51104
+2026-11-30 12:02:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=1 missing=1 stop=1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:51104 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:51104
+2026-11-30 12:02:00 INFO [db] Added block #3 to database
+2026-11-30 12:02:00 INFO [tau_authority] proposal block-3 runs on the authoritative worker (lent)
+2026-11-30 12:02:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 1e297b69e1b6
+2026-11-30 12:02:00 INFO [network.service] Ingested 1 blocks from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-11-30 12:02:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40120
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40120 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:40120
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40130
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40130 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:40130
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40140
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40140 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:40140
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40142
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40142 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:40142
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40156
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40156 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:40156
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40158
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40158 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:40158
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40166
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40166 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:40166
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40174
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40174 disconnected
+2026-11-30 12:02:00 INFO [tau.server] Closing connection to 127.0.0.1:40174
+2026-11-30 12:02:00 INFO [tau.server] Connection accepted from 127.0.0.1:40176
+2026-11-30 12:02:00 INFO [tau.server] Client 127.0.0.1:40176 disconnected
+
+===== boot role=follower faketime=2026-12-01 12:00:00 =====
+2026-12-01 12:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-01 12:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-01 12:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-01 12:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-01 12:00:00 INFO [db] Database initialized at data/node.db
+2026-12-01 12:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-01 12:00:00 INFO [db] Database initialized at data/node.db
+2026-12-01 12:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-01 12:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-12-01 12:00:00 INFO [tau_authority] authoritative evaluator reconstructed from 11 committed journal entries
+2026-12-01 12:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-12-01 12:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-12-01 12:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-12-01 12:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-12-01 12:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-12-01 12:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-12-01 12:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-12-01 12:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '1e297b69e1b612d4...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-12-01 12:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-12-01 12:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-12-01 12:00:00 INFO [tau.server] Tau is ready.
+2026-12-01 12:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-12-01 12:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-12-01 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741...
+2026-12-01 12:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> b7e8034dd14e10bca742fd345e9cb70e9db56849f6a2bffd8a8b0bb85299a2e9
+2026-12-01 12:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE source=persistent
+2026-12-01 12:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE']
+2026-12-01 12:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-12-01 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741...
+2026-12-01 12:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-12-01 12:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-12-01 12:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-12-01 12:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-12-01 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741...
+2026-12-01 12:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-12-01 12:00:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-01 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 1e297b69e1b612d46a8bd22ca51a6017e426c79a602b6fec507dfaf480fbc741...
+2026-12-01 12:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-01 12:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49002
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49002 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49002
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49004
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49004 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49004
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49020
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49020 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49020
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49026
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49026 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49026
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49042
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49042 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49042
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49052
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49052 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49052
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49062
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49062 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49062
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49064
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49064 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49064
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:49068
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:49068 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:49068
+2026-12-01 12:00:00 INFO [commands.sendtx] Processing 1 transfers...
+2026-12-01 12:00:00 INFO [commands.sendtx] Validating 1 transfers with Tau...
+2026-12-01 12:00:00 INFO [commands.sendtx] Sending Tau inputs for transfer #1 validation: {1: '2000', 2: '9990', 3: '{ #xab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac }:bv[384]', 4: '{ #x8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657 }:bv[384]', 12: '{ #xab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac }:bv[384]', 5: '1796126400'}
+2026-12-01 12:00:00 INFO [commands.sendtx] All Tau transfer validations successful.
+2026-12-01 12:00:00 INFO [commands.sendtx] Validated 1 transfers (dry-run). State will be updated upon mining.
+2026-12-01 12:00:00 INFO [commands.sendtx] Transaction successfully queued in mempool.
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52544
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52544 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52544
+2026-12-01 12:00:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=1 missing=1 stop=6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33
+2026-12-01 12:00:00 INFO [db] Added block #4 to database
+2026-12-01 12:00:00 INFO [tau_authority] proposal block-4 runs on the authoritative worker (lent)
+2026-12-01 12:00:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 6250e8a43dfa
+2026-12-01 12:00:00 INFO [network.service] Ingested 1 blocks from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-01 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52550
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52550 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52550
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52564
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52564 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52564
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52572
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52572 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52572
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52578
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52578 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52578
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52584
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52584 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52584
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52600
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52600 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52600
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52602
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52602 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52602
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52608
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52608 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52608
+2026-12-01 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52614
+2026-12-01 12:00:00 INFO [tau.server] Client 127.0.0.1:52614 disconnected
+2026-12-01 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52614
+
+===== boot role=follower faketime=2026-12-04 12:00:00 =====
+2026-12-04 12:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-04 12:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-04 12:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-04 12:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-04 12:00:00 INFO [db] Database initialized at data/node.db
+2026-12-04 12:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-04 12:00:00 INFO [db] Database initialized at data/node.db
+2026-12-04 12:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-04 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-04 12:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-12-04 12:00:00 INFO [tau_authority] authoritative evaluator reconstructed from 13 committed journal entries
+2026-12-04 12:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-12-04 12:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-12-04 12:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-12-04 12:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-12-04 12:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-12-04 12:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-12-04 12:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=2)
+2026-12-04 12:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-12-04 12:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '6250e8a43dfa2fea...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-12-04 12:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-12-04 12:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-12-04 12:00:00 INFO [tau.server] Tau is ready.
+2026-12-04 12:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-12-04 12:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-12-04 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33...
+2026-12-04 12:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 870255b67dc1c4dfd3121ca15bf585545845817ffd026e98e33b22954b9d508f
+2026-12-04 12:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE source=persistent
+2026-12-04 12:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE']
+2026-12-04 12:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-12-04 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33...
+2026-12-04 12:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-12-04 12:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-12-04 12:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-12-04 12:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-12-04 12:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-12-04 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33...
+2026-12-04 12:00:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-04 12:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 6250e8a43dfa2fead15c876c817d63c8fd897e3f069fe9eaf139371ae32bff33...
+2026-12-04 12:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-12-04 12:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-12-04 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41202
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:41202 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41202
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41212
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:41212 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41212
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52770
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:52770 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52770
+2026-12-04 12:00:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=1 missing=1 stop=0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b
+2026-12-04 12:00:00 INFO [db] Added block #5 to database
+2026-12-04 12:00:00 INFO [tau_authority] proposal block-5 runs on the authoritative worker (lent)
+2026-12-04 12:00:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 0c51a4557db5
+2026-12-04 12:00:00 INFO [network.service] Ingested 1 blocks from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-04 12:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:39978
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:39978 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:39978
+2026-12-04 12:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:39986
+2026-12-04 12:00:00 INFO [tau.server] Client 127.0.0.1:39986 disconnected
+2026-12-04 12:00:00 INFO [tau.server] Closing connection to 127.0.0.1:39986
+
+===== boot role=follower faketime=2026-12-05 14:00:00 =====
+2026-12-05 14:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-05 14:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-05 14:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-05 14:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-05 14:00:00 INFO [db] Database initialized at data/node.db
+2026-12-05 14:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-05 14:00:00 INFO [db] Database initialized at data/node.db
+2026-12-05 14:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-05 14:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 14:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-12-05 14:00:00 INFO [tau_authority] authoritative evaluator reconstructed from 16 committed journal entries
+2026-12-05 14:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-12-05 14:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-12-05 14:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-12-05 14:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-12-05 14:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-12-05 14:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-12-05 14:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=3)
+2026-12-05 14:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-12-05 14:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '0c51a4557db5e5a0...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-12-05 14:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-12-05 14:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-12-05 14:00:00 INFO [tau.server] Tau is ready.
+2026-12-05 14:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-12-05 14:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-12-05 14:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 14:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 218e9ab377b7bf5be0b0854665e9281da2eeed367bc3f4bc9b9869d1028fcc74
+2026-12-05 14:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE source=persistent
+2026-12-05 14:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE']
+2026-12-05 14:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-12-05 14:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 14:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-12-05 14:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-12-05 14:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 14:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-12-05 14:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-12-05 14:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:33800
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:33800 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:33800
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:33814
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:33814 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:33814
+2026-12-05 14:00:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-05 14:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 14:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-12-05 14:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-12-05 14:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 14:00:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=2 missing=2 stop=e44c171ca43a8e493322dfd0eac545009b6571b9e235868e4ae16035449d25ff
+2026-12-05 14:00:00 INFO [db] Added block #5 to database
+2026-12-05 14:00:00 INFO [db] Added block #6 to database
+2026-12-05 14:00:00 WARNING [tau_authority] authoritative evaluator unavailable: rebuilding from genesis
+2026-12-05 14:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 14:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41158
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:41158 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41158
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41166
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:41166 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41166
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41176
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:41176 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41176
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41184
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:41184 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41184
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41196
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:41196 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41196
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41208
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:41208 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41208
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41218
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:41218 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41218
+2026-12-05 14:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41230
+2026-12-05 14:00:00 INFO [tau.server] Client 127.0.0.1:41230 disconnected
+2026-12-05 14:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41230
+
+===== boot role=follower faketime=2026-12-05 15:00:00 =====
+2026-12-05 15:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-05 15:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-05 15:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-05 15:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-05 15:00:00 INFO [db] Database initialized at data/node.db
+2026-12-05 15:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-05 15:00:00 INFO [db] Database initialized at data/node.db
+2026-12-05 15:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-05 15:00:00 WARNING [tau_authority] authoritative evaluator unavailable: committed anchors disagree: committed tip 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b is not the one the last commit record names (f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af). Contradictory committed metadata is never repaired implicitly; to discard the journal and derive it again from the stored blocks, start once with TAU_REBUILD_JOURNAL=discard
+2026-12-05 15:00:00 CRITICAL [tau.server] Tau process error: The authoritative evaluator could not be initialized: committed anchors disagree: committed tip 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b is not the one the last commit record names (f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af). Contradictory committed metadata is never repaired implicitly; to discard the journal and derive it again from the stored blocks, start once with TAU_REBUILD_JOURNAL=discard
+2026-12-05 15:00:00 INFO [tau_manager] Shutdown requested.
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '0c51a4557db5e5a0...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+
+===== boot role=follower faketime=2026-12-05 16:00:00 =====
+2026-12-05 16:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-05 16:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-05 16:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-05 16:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-05 16:00:00 INFO [db] Database initialized at data/node.db
+2026-12-05 16:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-05 16:00:00 INFO [db] Database initialized at data/node.db
+2026-12-05 16:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-05 16:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 16:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-12-05 16:00:00 INFO [tau_authority] authoritative evaluator reconstructed from 16 committed journal entries
+2026-12-05 16:00:00 INFO [tau_authority] TAU_REBUILD_JOURNAL=discard: the committed journal is complete and consistent; nothing to rebuild
+2026-12-05 16:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-12-05 16:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-12-05 16:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-12-05 16:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-12-05 16:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-12-05 16:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-12-05 16:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=3)
+2026-12-05 16:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-12-05 16:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '0c51a4557db5e5a0...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-12-05 16:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-12-05 16:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-12-05 16:00:00 INFO [tau.server] Tau is ready.
+2026-12-05 16:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-12-05 16:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-12-05 16:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 16:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 218e9ab377b7bf5be0b0854665e9281da2eeed367bc3f4bc9b9869d1028fcc74
+2026-12-05 16:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE source=persistent
+2026-12-05 16:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWHd22DeaacZE98NMpow12LofWDKvzQQxMpvvhuHJcopQE']
+2026-12-05 16:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-12-05 16:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 16:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-12-05 16:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-12-05 16:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 16:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-12-05 16:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-12-05 16:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-12-05 16:00:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-05 16:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 16:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-12-05 16:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 16:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-12-05 16:00:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=1 missing=1 stop=e44c171ca43a8e493322dfd0eac545009b6571b9e235868e4ae16035449d25ff
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:48714
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:48714 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:48714
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:48718
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:48718 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:48718
+2026-12-05 16:00:00 INFO [db] Added block #6 to database
+2026-12-05 16:00:00 INFO [network.service] Ingested 1 blocks from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:48732
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:48732 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:48732
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:46306
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:46306 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:46306
+2026-12-05 16:00:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=2 missing=1 stop=962035ef9fde45a57259c138d09e619688cc86fb7e565deec447ceca2e0e8411
+2026-12-05 16:00:00 INFO [db] Added block #7 to database
+2026-12-05 16:00:00 INFO [network.service] Ingested 1 blocks from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58558
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:58558 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58558
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58570
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:58570 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58570
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:58572
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:58572 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:58572
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:46734
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:46734 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:46734
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:46750
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:46750 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:46750
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:46764
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:46764 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:46764
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:46776
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:46776 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:46776
+2026-12-05 16:00:00 INFO [chain_state] Hydrating DHT with persisted state for block 0c51a4557db5e5a018e3b34d752e0446cba9f2c45f95aa0054fcaa309d8ad90b...
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56276
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:56276 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56276
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56286
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:56286 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56286
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:56292
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:56292 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:56292
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52176
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:52176 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52176
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52178
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:52178 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52178
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52188
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:52188 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52188
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43244
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43244 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43244
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43246
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43246 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43246
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43252
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43252 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43252
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43256
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43256 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43256
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52136
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:52136 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52136
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52140
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:52140 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52140
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:52150
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:52150 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:52150
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43226
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43226 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43226
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43232
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43232 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43232
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43236
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43236 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43236
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38428
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:38428 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38428
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38440
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:38440 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38440
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38452
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:38452 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38452
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38468
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:38468 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38468
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:51810
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:51810 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:51810
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:51812
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:51812 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:51812
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:51820
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:51820 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:51820
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:39946
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:39946 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:39946
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:39950
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:39950 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:39950
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:39964
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:39964 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:39964
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43568
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43568 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43568
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43572
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43572 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43572
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43580
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43580 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43580
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:43588
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:43588 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:43588
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41828
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41828 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41828
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41840
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41840 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41840
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41852
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41852 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41852
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41858
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41858 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41858
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41864
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41864 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41864
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41880
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41880 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41880
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41882
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41882 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41882
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41892
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41892 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41892
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41906
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41906 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41906
+2026-12-05 16:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:41916
+2026-12-05 16:00:00 INFO [tau.server] Client 127.0.0.1:41916 disconnected
+2026-12-05 16:00:00 INFO [tau.server] Closing connection to 127.0.0.1:41916
+
+===== boot role=follower faketime=2026-12-05 17:00:00 =====
+2026-12-05 17:00:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-05 17:00:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-05 17:00:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-05 17:00:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-05 17:00:00 INFO [db] Database initialized at data/node.db
+2026-12-05 17:00:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-05 17:00:00 INFO [db] Database initialized at data/node.db
+2026-12-05 17:00:00 INFO [db] Added block #0 to database
+2026-12-05 17:00:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-05 17:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 17:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 17:00:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-12-05 17:00:00 INFO [tau_authority] genesis committed to the journal: 6 rule(s)
+2026-12-05 17:00:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-12-05 17:00:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-12-05 17:00:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-12-05 17:00:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-12-05 17:00:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-12-05 17:00:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-12-05 17:00:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-12-05 17:00:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-12-05 17:00:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-12-05 17:00:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-12-05 17:00:00 INFO [tau_manager] State restore callback completed successfully.
+2026-12-05 17:00:00 INFO [tau.server] Tau is ready.
+2026-12-05 17:00:00 INFO [tau.server] Starting NetworkService background thread...
+2026-12-05 17:00:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-12-05 17:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-12-05 17:00:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration: 61591707ccf9e520fb8bc20c12f878e396745527cab48ade5a40065ccd1b06ed -> 0b801d4d07906c6a877fb0627b9dc7d0a2b41c965b1dfb1ee2a976d6a3aaa9da
+2026-12-05 17:00:00 INFO [network.host] Network identity ready peer_id=12D3KooWKP5jj7ajRPwuCGDw9TRnCFXiz8DhjCaaQMmUc4SFHr7z source=persistent
+2026-12-05 17:00:00 INFO [network.host] NetworkService listening peer_id=12D3KooWKP5jj7ajRPwuCGDw9TRnCFXiz8DhjCaaQMmUc4SFHr7z addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWKP5jj7ajRPwuCGDw9TRnCFXiz8DhjCaaQMmUc4SFHr7z']
+2026-12-05 17:00:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-12-05 17:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-12-05 17:00:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-12-05 17:00:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-12-05 17:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-12-05 17:00:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-12-05 17:00:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-12-05 17:00:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-12-05 17:00:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-05 17:00:00 INFO [chain_state] Hydrating DHT with persisted state for block f5d994cc54717145830da75b3d8d296dbfc442889b84aad91f4f268e62c134af...
+2026-12-05 17:00:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-12-05 17:00:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=7 missing=7 stop=962035ef9fde45a57259c138d09e619688cc86fb7e565deec447ceca2e0e8411
+2026-12-05 17:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 17:00:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-12-05 17:00:00 INFO [db] Added block #1 to database
+2026-12-05 17:00:00 INFO [db] Added block #2 to database
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38154
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38154 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38154
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38162
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38162 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38162
+2026-12-05 17:00:00 INFO [db] Added block #3 to database
+2026-12-05 17:00:00 INFO [db] Added block #4 to database
+2026-12-05 17:00:00 INFO [db] Added block #5 to database
+2026-12-05 17:00:00 INFO [db] Added block #6 to database
+2026-12-05 17:00:00 INFO [db] Added block #7 to database
+2026-12-05 17:00:00 INFO [tau_authority] proposal block-1 runs on the authoritative worker (lent)
+2026-12-05 17:00:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block df0bbb936e36
+2026-12-05 17:00:00 INFO [tau_authority] proposal block-2 runs on the authoritative worker (lent)
+2026-12-05 17:00:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38170
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38170 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38170
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38174
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38174 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38174
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38182
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38182 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38182
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38196
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38196 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38200
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38196
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38200 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38200
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38206
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38206 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38206
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38216
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38216 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38216
+2026-12-05 17:00:00 INFO [tau.server] Connection accepted from 127.0.0.1:38222
+2026-12-05 17:00:00 INFO [tau.server] Client 127.0.0.1:38222 disconnected
+2026-12-05 17:00:00 INFO [tau.server] Closing connection to 127.0.0.1:38222
+
+===== boot role=follower faketime=2026-12-05 17:05:00 =====
+2026-12-05 17:05:00 INFO [tau.server] Watchdog started: kills server if Tau comm exceeds comm_timeout (COMM_TIMEOUT=60s, TAU_COMM_TIMEOUT); log=/home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/watchdog.log
+2026-12-05 17:05:00 INFO [tau.server] Bootstrapping server in 'development' environment
+2026-12-05 17:05:00 INFO [tau.server] Using Tau program file: /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/genesis.tau
+2026-12-05 17:05:00 INFO [tau.server] Initializing database at data/node.db
+2026-12-05 17:05:00 INFO [db] Database initialized at data/node.db
+2026-12-05 17:05:00 INFO [tau.server] Initializing and loading chain state...
+2026-12-05 17:05:00 INFO [db] Database initialized at data/node.db
+2026-12-05 17:05:00 INFO [tau.server] Initializing the authoritative evaluator from the committed journal...
+2026-12-05 17:05:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 17:05:00 INFO [tau_native] Found native tau module in PYTHONPATH
+2026-12-05 17:05:00 INFO [tau_authority] authoritative evaluator reconstructed from 7 committed journal entries
+2026-12-05 17:05:00 INFO [tau.server] Authoritative evaluator ready (ACTIVE).
+2026-12-05 17:05:00 INFO [tau.server] Starting Tau Process Manager Thread...
+2026-12-05 17:05:00 INFO [tau_manager] Direct Bindings Mode Enabled. Initializing Tau Native Interface...
+2026-12-05 17:05:00 INFO [tau_native] Initializing direct Tau interpreter with spec from genesis.tau
+2026-12-05 17:05:00 INFO [tau.server] Waiting for Tau to signal readiness...
+2026-12-05 17:05:00 INFO [tau_manager] Tau Native Interface initialized successfully.
+2026-12-05 17:05:00 INFO [tau_shrink] tau_shrink: shrink width set to bv[8] (max interned id=0)
+2026-12-05 17:05:00 INFO [tau_manager] Invoking state restore callback (Direct Mode)...
+2026-12-05 17:05:00 INFO [tau.server] Replaying 1 Tau rule update(s) via i0 after bootstrap from genesis.tau...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: 'df0bbb936e36464a...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+[96m[TAU SEND] source=startup:consensus_rules -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+2026-12-05 17:05:00 INFO [tau_native] [93m[TAU_DIRECT] Spec Replaced: always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16]).[0m
+2026-12-05 17:05:00 INFO [tau_manager] State restore callback completed successfully.
+2026-12-05 17:05:00 INFO [tau.server] Tau is ready.
+2026-12-05 17:05:00 INFO [tau.server] Starting NetworkService background thread...
+2026-12-05 17:05:00 INFO [tau.server] Loaded libp2p identity key from /home/hatch/workspace/audit-tau/lab-2026-12-08/item7-follower-tree/data/identity.key
+2026-12-05 17:05:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-12-05 17:05:00 INFO [chain_state] Updating stale _tau_engine_state_hash during hydration:  -> 0f6049a1f58a2ae3f09a497973877a63c78b7ad16745ac8b96659125d93516b6
+2026-12-05 17:05:00 INFO [network.host] Network identity ready peer_id=12D3KooWKP5jj7ajRPwuCGDw9TRnCFXiz8DhjCaaQMmUc4SFHr7z source=persistent
+2026-12-05 17:05:00 INFO [network.host] NetworkService listening peer_id=12D3KooWKP5jj7ajRPwuCGDw9TRnCFXiz8DhjCaaQMmUc4SFHr7z addrs=['/ip4/127.0.0.1/tcp/4232'] connect=['/ip4/127.0.0.1/tcp/4232/p2p/12D3KooWKP5jj7ajRPwuCGDw9TRnCFXiz8DhjCaaQMmUc4SFHr7z']
+2026-12-05 17:05:00 INFO [tau.server] Re-triggering DHT hydration after NetworkService startup
+2026-12-05 17:05:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-12-05 17:05:00 INFO [tau.server] Starting WebSocket Server background thread...
+2026-12-05 17:05:00 INFO [tau.server] WebSocket Thread running trio loop...
+2026-12-05 17:05:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-12-05 17:05:00 INFO [tau.server] Listening on 127.0.0.1:19981
+2026-12-05 17:05:00 INFO [tau.server] Press Ctrl+C to stop.
+2026-12-05 17:05:00 INFO [tau.server] Attempting to bind ws to 127.0.0.1:19982
+2026-12-05 17:05:00 INFO [network.service] Peer connected: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-05 17:05:00 INFO [network.service] Handshake received from peer (no pubkey provided)
+2026-12-05 17:05:00 INFO [network.service] Connected to bootstrap peer: 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw (attempt 1)
+2026-12-05 17:05:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 17:05:00 INFO [chain_state] Hydrating DHT with persisted state for block df0bbb936e36464ad3ce2081b070ec981cc318489c44edaeb04e0d4f26bc8014...
+2026-12-05 17:05:00 INFO [tau.server] Connection accepted from 127.0.0.1:55904
+2026-12-05 17:05:00 INFO [tau.server] Client 127.0.0.1:55904 disconnected
+2026-12-05 17:05:00 INFO [tau.server] Closing connection to 127.0.0.1:55904
+2026-12-05 17:05:00 INFO [tau.server] Connection accepted from 127.0.0.1:55906
+2026-12-05 17:05:00 INFO [tau.server] Client 127.0.0.1:55906 disconnected
+2026-12-05 17:05:00 INFO [tau.server] Closing connection to 127.0.0.1:55906
+2026-12-05 17:05:00 INFO [tau.server] Connection accepted from 127.0.0.1:37456
+2026-12-05 17:05:00 INFO [network.service] Header sync from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw: headers=7 missing=1 stop=66f63d673319e93b811e4893983bf07bd2ab050d0f6dab6dd67b9c95fd0bd44c
+2026-12-05 17:05:00 INFO [tau.server] Client 127.0.0.1:37456 disconnected
+2026-12-05 17:05:00 INFO [tau.server] Closing connection to 127.0.0.1:37456
+2026-12-05 17:05:00 INFO [db] Added block #8 to database
+2026-12-05 17:05:00 INFO [tau_authority] proposal block-2 runs on the authoritative worker (lent)
+2026-12-05 17:05:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 094b102a10e9
+2026-12-05 17:05:00 INFO [tau_authority] proposal block-3 runs on the authoritative worker (lent)
+2026-12-05 17:05:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 1e297b69e1b6
+2026-12-05 17:05:00 INFO [tau.server] Connection accepted from 127.0.0.1:48992
+2026-12-05 17:05:00 INFO [tau.server] Client 127.0.0.1:48992 disconnected
+2026-12-05 17:05:00 INFO [tau.server] Closing connection to 127.0.0.1:48992
+2026-12-05 17:05:00 INFO [tau_authority] proposal block-4 runs on the authoritative worker (lent)
+2026-12-05 17:05:00 INFO [tau_shrink] tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+2026-12-05 17:05:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 6250e8a43dfa
+2026-12-05 17:05:00 INFO [tau_authority] proposal block-5 runs on the authoritative worker (lent)
+2026-12-05 17:05:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block b7c87f5f80f0
+2026-12-05 17:05:00 INFO [tau_authority] proposal block-6 runs on the authoritative worker (lent)
+2026-12-05 17:05:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block e44c171ca43a
+2026-12-05 17:05:00 INFO [tau_authority] proposal block-7 runs on the authoritative worker (lent)
+2026-12-05 17:05:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 962035ef9fde
+2026-12-05 17:05:00 INFO [tau_authority] proposal block-8 runs on the authoritative worker (lent)
+2026-12-05 17:05:00 WARNING [tau_authority] authoritative evaluator unavailable: superseded by committed block 66f63d673319
+2026-12-05 17:05:00 INFO [network.service] Ingested 1 blocks from 12D3KooWEwHb8vFTUnyCY1HkiG3ZrkrJmctkMRuewdMJT9zf8uzw
+2026-12-05 17:05:00 INFO [tau.server] Connection accepted from 127.0.0.1:48996
+2026-12-05 17:05:00 INFO [tau.server] Client 127.0.0.1:48996 disconnected
+2026-12-05 17:05:00 INFO [tau.server] Closing connection to 127.0.0.1:48996
+2026-12-05 17:05:00 INFO [tau.server] Connection accepted from 127.0.0.1:49010
+2026-12-05 17:05:00 INFO [tau.server] Client 127.0.0.1:49010 disconnected
+2026-12-05 17:05:00 INFO [tau.server] Closing connection to 127.0.0.1:49010
