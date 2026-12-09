@@ -1,0 +1,3237 @@
+diff --git a/chain_state.py b/chain_state.py
+index 387df98d..9a64c4ae 100644
+--- a/chain_state.py
++++ b/chain_state.py
+@@ -1,3 +1,4 @@
++import contextvars
+ import copy
+ import threading
+ import json
+@@ -1232,31 +1233,89 @@ def _process_new_block_locked(block: Block) -> bool:
+         logger.error(f"[BLOCKCHAIN_BUG] Unhandled exception in process_new_block: {e}", exc_info=True)
+         raise BlockchainBug(f"Unhandled exception in process_new_block: {e}") from e
+ 
+-def _rebuild_state_from_blockchain_internal(start_block=0, path_hashes=None):
+-    """
+-    Rebuilds or updates the chain state by replaying transactions from the database.
+-    If start_block is 0, it clears existing state.
+-    """
+-    with ExitStack() as publication:
+-        with _committed_state_held():
+-            try:
+-                return _replay_chain(start_block, path_hashes)
+-            finally:
+-                publication.enter_context(admission_window())
++class _ReplayState:
++    """The chain state a replay builds. It becomes the node's memory only by `_publish_replay_state`."""
+ 
+-
+-def _replay_chain(start_block, path_hashes):
++    def __init__(self):
++        with _balance_lock, _sequence_lock, _rules_lock:
++            self.balances = dict(_balances)
++            self.sequence_numbers = dict(_sequence_numbers)
++            self.last_transfer_ts = dict(_last_transfer_ts)
++            self.application_rules = _application_rules_state
++            self.consensus_rules = _consensus_rules_state
++            self.active_consensus_id = _active_consensus_id
++            self.lifecycle_manager = _lifecycle_manager
++            self.canonical_head_hash = _canonical_head_hash
++            self.tau_engine_state_hash = _tau_engine_state_hash
++        self.staged = None
++
++
++# The replay of this execution context. The rule accessors and the rules
++# handler use it, so other threads keep the committed memory.
++_replay_state: contextvars.ContextVar = contextvars.ContextVar("chain_state_replay", default=None)
++
++
++def _publish_replay_state(state: _ReplayState) -> None:
++    global _application_rules_state, _consensus_rules_state, _active_consensus_id
++    global _lifecycle_manager, _canonical_head_hash, _tau_engine_state_hash
++    with _balance_lock, _sequence_lock, _rules_lock:
++        _balances.clear()
++        _balances.update(state.balances)
++        _sequence_numbers.clear()
++        _sequence_numbers.update(state.sequence_numbers)
++        _last_transfer_ts.clear()
++        _last_transfer_ts.update(state.last_transfer_ts)
++        _application_rules_state = state.application_rules
++        _consensus_rules_state = state.consensus_rules
++        _active_consensus_id = state.active_consensus_id
++        _lifecycle_manager = state.lifecycle_manager
++        _canonical_head_hash = state.canonical_head_hash
++        _tau_engine_state_hash = state.tau_engine_state_hash
++
++
++def _rebuild_state_from_blockchain_internal(start_block=0, path_hashes=None, publish=True,
++                                            owner=None, staged=None):
++    """Replay the stored blocks into a replay state, from genesis when start_block is 0.
++
++    `publish=True` makes the reached state memory, also after a failure (a start
++    commits the last good head). `publish=False` leaves memory alone: see `result.state`.
++    With `staged`, the replay writes its `full_tau_spec` there, and `owner` commits there."""
++    state = _ReplayState()
++    state.staged = staged
++    token = _replay_state.set(state)
++    result = None
++    with ExitStack() as publication:
++        try:
++            with _committed_state_held():
++                try:
++                    result = _replay_chain(start_block, path_hashes, state, owner=owner)
++                finally:
++                    if publish:
++                        publication.enter_context(admission_window())
++        finally:
++            _replay_state.reset(token)
++            if publish:
++                _publish_replay_state(state)
++    if result is not None:
++        result.state = state
++    return result
++
++
++def _replay_chain(start_block, path_hashes, state, owner=None):
+     print(f"[INFO][chain_state] Starting blockchain state reconstruction from block {start_block}...")
+-    global _canonical_head_hash, _tau_engine_state_hash, _application_rules_state, _consensus_rules_state
+-    global _active_consensus_id, _lifecycle_manager
+ 
+     # With worker-backed authority a rebuild goes through the SAME commit
+     # protocol as live blocks: every replayed block is evaluated in a proposal,
+     # its journal delta and commit record made durable, and its worker promoted.
+     # Replaying on the in-process interpreter instead would quietly make that
+     # interpreter the authority again -- the second source of truth.
+-    _owner = tau_authority.owner()
+-    _enabled = _owner.enabled
++    _enabled = owner is not None
++    _owner = owner
++    if not _enabled and tau_authority.owner().enabled:
++        return RebuildResult(
++            ok=False, stopped_at_block=start_block,
++            reason="a replay under worker-backed authority needs its own replay owner",
++        )
+     if _enabled and start_block != 0:
+         return RebuildResult(
+             ok=False, stopped_at_block=start_block,
+@@ -1265,38 +1324,35 @@ def _replay_chain(start_block, path_hashes):
+         )
+     
+     if start_block == 0:
+-        # Clear current state for a full rebuild
+-        with _balance_lock, _sequence_lock, _rules_lock:
+-            _balances.clear()
+-            _sequence_numbers.clear()
+-            _last_transfer_ts.clear()
+-            # Re-seed genesis rule text (the reorg path replays only the new
+-            # suffix, not the genesis block, so these would otherwise be lost
+-            # and the replayed state hash would diverge from the mined chain).
+-            _application_rules_state = _genesis_application_rules
+-            _consensus_rules_state = _genesis_consensus_rules
+-            _active_consensus_id = "tau_poa_v1"
+-            # Re-seed the genesis validator set + quorum policy so a rebuilt
+-            # node verifies blocks against the correct PoA set (governance
+-            # updates in replayed blocks mutate from this baseline).
+-            _lifecycle_manager = ConsensusLifecycleManager(
+-                active_validators=list(_genesis_active_validators)
+-            )
+-            _lifecycle_manager.quorum_policy = _genesis_vote_quorum
+-            _lifecycle_manager.eligibility_mode = _genesis_eligibility_mode
+-            _lifecycle_manager.fee_beneficiary = _genesis_fee_beneficiary
+-            _lifecycle_manager.faucet_amount = _genesis_faucet_amount
+-            if _genesis_approval_slots_active:
+-                _lifecycle_manager.activate_approval_slots()
+-            _lifecycle_manager.recompute_approval_threshold()
+-            _tau_engine_state_hash = ""
+-            _canonical_head_hash = ''
++        # A full rebuild starts from the genesis state.
++        state.balances = {}
++        state.sequence_numbers = {}
++        state.last_transfer_ts = {}
++        # Re-seed genesis rule text (the reorg path replays only the new
++        # suffix, not the genesis block, so these would otherwise be lost
++        # and the replayed state hash would diverge from the mined chain).
++        state.application_rules = _genesis_application_rules
++        state.consensus_rules = _genesis_consensus_rules
++        state.active_consensus_id = "tau_poa_v1"
++        # Re-seed the genesis validator set + quorum policy so a rebuilt
++        # node verifies blocks against the correct PoA set (governance
++        # updates in replayed blocks mutate from this baseline).
++        lm = ConsensusLifecycleManager(active_validators=list(_genesis_active_validators))
++        lm.quorum_policy = _genesis_vote_quorum
++        lm.eligibility_mode = _genesis_eligibility_mode
++        lm.fee_beneficiary = _genesis_fee_beneficiary
++        lm.faucet_amount = _genesis_faucet_amount
++        if _genesis_approval_slots_active:
++            lm.activate_approval_slots()
++        lm.recompute_approval_threshold()
++        state.lifecycle_manager = lm
++        state.tau_engine_state_hash = ""
++        state.canonical_head_hash = ''
+         print("[INFO][chain_state] Cleared existing in-memory state for full rebuild.")
+ 
+         if _enabled:
+             import db as _db
+             try:
+-                _db.reset_committed_journal()
+                 _owner.rebuild_genesis(_db.get_genesis_hash() or None)
+             except Exception as exc:
+                 logger.error("[chain_state] rebuild could not re-commit genesis: %s", exc)
+@@ -1309,22 +1365,14 @@ def _replay_chain(start_block, path_hashes):
+         # an arbitrary current spec would stack revisions and produce a
+         # divergent post-state. Reorgs always reach this branch via
+         # `reorg_to -> _rebuild_state_from_blockchain_internal(0, ...)`.
+-        if tau_manager.tau_ready.is_set():
++        if tau_manager.tau_ready.is_set() and not _inprocess_out_of_service("the reset before the rebuild"):
+             try:
+                 with open(config.TAU_PROGRAM_FILE, "r", encoding="utf-8", errors="replace") as f:
+                     genesis_spec_text = f.read()
+                 tau_manager.restore_full_tau_spec(genesis_spec_text)
+-                # `genesis.tau` is the application program only (o0..); it does
+-                # NOT define the consensus streams o6/o7. Replay the genesis-
+-                # derived restore plan (consensus rules first, then application
+-                # units + builtin rules) so the replay interpreter matches a
+-                # freshly-started node. Without this, `verify_block_header`'s
+-                # `o6 = i10` query hits an undefined o6 -> 0 and every synced
+-                # block is rejected ("Block #N rejected by Tau rules (o6: 0)").
+-                # `_consensus_rules_state` / `_application_rules_state` were just
+-                # re-seeded to their genesis values above, so use_persisted_state
+-                # here yields exactly the genesis baseline (block-derived rule
+-                # updates are re-applied by the per-block replay that follows).
++                # genesis.tau has no o6/o7, so the genesis restore plan follows,
++                # or each header check answers 0. The replay state holds the
++                # genesis rules here, so use_persisted_state gives that plan.
+                 if tau_authority.owner().enabled:
+                     replay_advisory_restore_plan(source_prefix="rebuild")
+                 else:
+@@ -1349,15 +1397,14 @@ def _replay_chain(start_block, path_hashes):
+                     }
+             except Exception:
+                 seed_accounts = {}
+-        with _balance_lock, _sequence_lock:
+-            if seed_accounts:
+-                _balances.update(seed_accounts)
+-                for addr in seed_accounts:
+-                    _sequence_numbers.setdefault(addr, 0)
+-                print(f"[INFO][chain_state] Initialized {len(seed_accounts)} genesis account(s) from artifact.")
+-            else:
+-                _balances[GENESIS_ADDRESS] = GENESIS_BALANCE
+-                print(f"[INFO][chain_state] Initialized genesis balance: {GENESIS_ADDRESS[:10]}... = {GENESIS_BALANCE}")
++        if seed_accounts:
++            state.balances.update(seed_accounts)
++            for addr in seed_accounts:
++                state.sequence_numbers.setdefault(addr, 0)
++            print(f"[INFO][chain_state] Initialized {len(seed_accounts)} genesis account(s) from artifact.")
++        else:
++            state.balances[GENESIS_ADDRESS] = GENESIS_BALANCE
++            print(f"[INFO][chain_state] Initialized genesis balance: {GENESIS_ADDRESS[:10]}... = {GENESIS_BALANCE}")
+ 
+     import db
+     if path_hashes is not None:
+@@ -1375,7 +1422,8 @@ def _replay_chain(start_block, path_hashes):
+ 
+     total_transactions_processed = 0
+     last_block_number = start_block - 1
+-    
++    _proposal = None
++
+     # Process each block in chronological order
+     # Process each block in chronological order
+     for block_idx, block_data in enumerate(block_rows):
+@@ -1391,24 +1439,23 @@ def _replay_chain(start_block, path_hashes):
+             engine = TauConsensusEngine()
+             
+             # 1. Load Parent Snapshot
+-            app_rules = (_application_rules_state or "").encode('utf-8')
+-            cons_rules = (_consensus_rules_state or "").encode('utf-8')
+-            acc_hash = compute_accounts_hash(_balances, _sequence_numbers)
+-            meta_hash = _lifecycle_manager.consensus_meta_hash()
++            app_rules = (state.application_rules or "").encode('utf-8')
++            cons_rules = (state.consensus_rules or "").encode('utf-8')
++            acc_hash = compute_accounts_hash(state.balances, state.sequence_numbers)
++            meta_hash = state.lifecycle_manager.consensus_meta_hash()
+             state_hash = compute_consensus_state_hash(cons_rules, app_rules, acc_hash, meta_hash)
+-            
+-            # Build input parent_snapshot natively utilizing runtime state
++
+             parent_snapshot = TauStateSnapshot(
+                 state_hash=state_hash,
+                 tau_bytes=app_rules,
+                 metadata={
+                     "source": "chain_state",
+-                    "balances": _balances,
+-                    "sequence_numbers": _sequence_numbers,
+-                    "last_transfer_ts": _last_transfer_ts,
+-                    "lifecycle_manager": _lifecycle_manager,
+-                    "active_consensus_id": _active_consensus_id,
+-                    "consensus_rules_state": _consensus_rules_state,
++                    "balances": state.balances,
++                    "sequence_numbers": state.sequence_numbers,
++                    "last_transfer_ts": state.last_transfer_ts,
++                    "lifecycle_manager": state.lifecycle_manager,
++                    "active_consensus_id": state.active_consensus_id,
++                    "consensus_rules_state": state.consensus_rules,
+                 }
+             )
+ 
+@@ -1427,12 +1474,22 @@ def _replay_chain(start_block, path_hashes):
+                             print("[ERROR][chain_state] Block #0 is not the genesis block. Aborting rebuild!")
+                             return RebuildResult(ok=False, stopped_at_block=0,
+                                                  reason="block 0 does not match the genesis hash")
++                        # rebuild_genesis committed its record.
++                        state.canonical_head_hash = block_data['block_hash']
++                        last_block_number = 0
++                        continue
+                     elif not engine.verify_block_header(active_view, block, {"proof_ok": True}):
+                         print(f"[ERROR][chain_state] Block #{block_number} verification failed. Aborting rebuild!")
+                         return RebuildResult(ok=False, stopped_at_block=block_number,
+                                              reason="header verification failed")
+                 elif tau_manager.tau_ready.is_set():
+-                    if not engine.verify_block_header(active_view, block, {"proof_ok": True}):
++                    if block_number == 0:
++                        # Genesis has no proof. Its identity anchors it.
++                        if block.block_hash != db.get_genesis_hash():
++                            print("[ERROR][chain_state] Block #0 is not the genesis block. Aborting rebuild!")
++                            return RebuildResult(ok=False, stopped_at_block=0,
++                                                 reason="block 0 does not match the genesis hash")
++                    elif not engine.verify_block_header(active_view, block, {"proof_ok": True}):
+                         print(f"[ERROR][chain_state] Block #{block_number} verification failed. Aborting rebuild!")
+                         return RebuildResult(ok=False, stopped_at_block=block_number,
+                                              reason="header verification failed")
+@@ -1525,7 +1582,7 @@ def _replay_chain(start_block, path_hashes):
+                             next_snapshot=next_snapshot,
+                             parent_tip_id=block.header.previous_hash,
+                         )
+-                    db.commit_prepared_block(
++                    _owner.store.commit_prepared_block(
+                         execution_id=_prepared.execution_id,
+                         tip=block.block_hash,
+                         parent=block.header.previous_hash,
+@@ -1554,22 +1611,14 @@ def _replay_chain(start_block, path_hashes):
+                     return RebuildResult(ok=False, stopped_at_block=block_number,
+                                          reason=f"commit failed: {e}")
+ 
+-            # 6. Atomically Replace In-Memory State
+-            with _balance_lock, _sequence_lock, _rules_lock:
+-                _balances.clear()
+-                _balances.update(next_snapshot.metadata["balances"])
+-                _sequence_numbers.clear()
+-                _sequence_numbers.update(next_snapshot.metadata["sequence_numbers"])
+-                _last_transfer_ts.update(next_snapshot.metadata.get("last_transfer_ts", {}) or {})
+-                
+-                _lifecycle_manager = next_snapshot.metadata["lifecycle_manager"]
+-                
+-                new_app_rules = next_snapshot.tau_bytes.decode('utf-8', errors='ignore')
+-                if new_app_rules != _application_rules_state:
+-                    _application_rules_state = new_app_rules
+-                    
+-                _consensus_rules_state = next_snapshot.metadata["consensus_rules_state"]
+-                _tau_engine_state_hash = next_snapshot.state_hash
++            # 6. The block's result becomes the replay state.
++            state.balances = dict(next_snapshot.metadata["balances"])
++            state.sequence_numbers = dict(next_snapshot.metadata["sequence_numbers"])
++            state.last_transfer_ts.update(next_snapshot.metadata.get("last_transfer_ts", {}) or {})
++            state.lifecycle_manager = next_snapshot.metadata["lifecycle_manager"]
++            state.application_rules = next_snapshot.tau_bytes.decode('utf-8', errors='ignore')
++            state.consensus_rules = next_snapshot.metadata["consensus_rules_state"]
++            state.tau_engine_state_hash = next_snapshot.state_hash
+ 
+             if _enabled:
+                 _sync_inprocess_consensus(_prepared)
+@@ -1595,31 +1644,77 @@ def _replay_chain(start_block, path_hashes):
+             print(f"[ERROR][chain_state] Unexpected error processing block #{block_idx}: {e}")
+             _bn = (block_data.get('header') or {}).get('block_number') if isinstance(block_data, dict) else None
+             return RebuildResult(ok=False, stopped_at_block=_bn, reason=f"unexpected error: {e}")
++        finally:
++            # A promoted proposal holds no worker any more.
++            _dispose_quietly(_proposal)
+ 
+         # Update the last processed block hash after successfully processing a block
+-        _canonical_head_hash = block_data['block_hash']
+-    
+-    # Print final state summary
++        state.canonical_head_hash = block_data['block_hash']
++
+     print(f"[INFO][chain_state] Blockchain state reconstruction completed!")
+     print(f"[INFO][chain_state] - Processed {len(block_rows)} blocks")
+     print(f"[INFO][chain_state] - Processed {total_transactions_processed} transactions")
+-    
+-    with _balance_lock:
+-        non_zero_balances = {addr: bal for addr, bal in _balances.items() if bal > 0}
+-        print(f"[INFO][chain_state] - Final state: {len(non_zero_balances)} accounts with non-zero balances")
+-        for addr, balance in non_zero_balances.items():
+-            print(f"[INFO][chain_state]   {addr[:10]}... = {balance}")
+-    
+-    with _sequence_lock:
+-        active_sequences = {addr: seq for addr, seq in _sequence_numbers.items() if seq > 0}
+-        print(f"[INFO][chain_state] - Final state: {len(active_sequences)} accounts with sequence numbers")
+-        for addr, seq in active_sequences.items():
+-            print(f"[INFO][chain_state]   {addr[:10]}... seq = {seq}")
++
++    non_zero_balances = {addr: bal for addr, bal in state.balances.items() if bal > 0}
++    print(f"[INFO][chain_state] - Final state: {len(non_zero_balances)} accounts with non-zero balances")
++    for addr, balance in non_zero_balances.items():
++        print(f"[INFO][chain_state]   {addr[:10]}... = {balance}")
++
++    active_sequences = {addr: seq for addr, seq in state.sequence_numbers.items() if seq > 0}
++    print(f"[INFO][chain_state] - Final state: {len(active_sequences)} accounts with sequence numbers")
++    for addr, seq in active_sequences.items():
++        print(f"[INFO][chain_state]   {addr[:10]}... seq = {seq}")
+ 
+     return RebuildResult(ok=True, stopped_at_block=last_block_number)
+ 
+-def rebuild_state_from_blockchain(start_block=0) -> RebuildResult:
+-    return _rebuild_state_from_blockchain_internal(start_block)
++def rebuild_state_from_blockchain(start_block=0, owner=None, path_hashes=None) -> RebuildResult:
++    """Replay the canonical chain, or `path_hashes`, at a start or for an audit.
++
++    With worker-backed authority the replay runs on its own owner over a staged
++    store, and one swap makes it durable: a failed replay writes nothing and
++    leaves memory alone. After a good replay `owner` serves the replayed evaluator."""
++    import db
++    import tau_staging
++
++    serving = owner if owner is not None else tau_authority.owner()
++    if not serving.enabled and owner is None:
++        return _rebuild_state_from_blockchain_internal(start_block, path_hashes=path_hashes)
++    staged = tau_staging.StagedStore()
++    replay_owner = serving.for_replay(staged)
++    swapped = False
++    try:
++        result = _rebuild_state_from_blockchain_internal(
++            start_block, path_hashes=path_hashes, publish=False, owner=replay_owner,
++            staged=staged)
++        if result is None or not result.ok:
++            return result
++        st = result.state
++        head = db.get_block_by_hash(st.canonical_head_hash) if st.canonical_head_hash else None
++        if head is None:
++            return RebuildResult(ok=False, stopped_at_block=0, reason="no canonical head")
++        canonical = _replay_canonical_kwargs(
++            st, head_hash=head["block_hash"], head_num=int(head["header"]["block_number"]))
++        try:
++            staged.swap(canonical, has_owner=True)
++        except Exception as exc:
++            return RebuildResult(ok=False, stopped_at_block=result.stopped_at_block,
++                                 reason=f"the swap failed: {exc}")
++        swapped = True
++    finally:
++        if not swapped:
++            _dispose_quietly(replay_owner)
++    # The swap committed: a failure from here on needs a restart, not an abort.
++    try:
++        db._confirm_rule_clauses(canonical)
++        with admission_window():
++            _publish_replay_state(st)
++        serving.adopt(replay_owner)
++    except Exception as exc:
++        _dispose_quietly(replay_owner)
++        reason = f"the rebuild is committed, but the switch failed: {exc}"
++        serving.mark_unavailable(f"{reason}; restart the node")
++        return RebuildResult(ok=False, stopped_at_block=result.stopped_at_block, reason=reason)
++    return result
+ 
+ def _hex_bytes(h: str) -> bytes:
+     return bytes.fromhex(h)
+@@ -2036,6 +2131,15 @@ def _load_tau_bootstrap_spec() -> str:
+         return ""
+ 
+ 
++def _rule_states() -> tuple:
++    """(application rules, consensus rules) of the replay that runs here, else of memory."""
++    replay = _replay_state.get()
++    if replay is not None:
++        return replay.application_rules or "", replay.consensus_rules or ""
++    with _rules_lock:
++        return _application_rules_state or "", _consensus_rules_state or ""
++
++
+ def _restoreable_spec(application_rules: str, consensus_rules: str) -> str:
+     """
+     Returns a Tau-native restoreable spec. The application rules natively encode the
+@@ -2046,8 +2150,7 @@ def _restoreable_spec(application_rules: str, consensus_rules: str) -> str:
+ 
+ 
+ def get_rules_state() -> str:
+-    with _rules_lock:
+-        return _restoreable_spec(_application_rules_state, _consensus_rules_state)
++    return _restoreable_spec(*_rule_states())
+ 
+ 
+ def get_persisted_full_tau_spec() -> str:
+@@ -2064,9 +2167,7 @@ def get_tau_restore_plan(use_persisted_state: bool = True) -> List[Dict[str, obj
+     initialized with `config.TAU_PROGRAM_FILE` (normally `genesis.tau`).
+     """
+     if use_persisted_state:
+-        with _rules_lock:
+-            consensus_snapshot = _consensus_rules_state or ""
+-            application_snapshot = _application_rules_state or ""
++        application_snapshot, consensus_snapshot = _rule_states()
+         return restore_plan_for(consensus_snapshot, application_snapshot)
+     genesis_path = os.path.join(os.path.dirname(__file__), "data", "genesis.json")
+     try:
+@@ -2178,12 +2279,12 @@ def replay_advisory_restore_plan(plan: Optional[List[Dict[str, object]]] = None,
+ 
+ 
+ def _inprocess_consensus_stale() -> bool:
+-    with _rules_lock:
+-        wanted = _preprocess_tau_spec_text(_consensus_rules_state or "")
++    wanted = _preprocess_tau_spec_text(_rule_states()[1])
+     return wanted != _inprocess_consensus_text
+ 
+ 
+-def reload_consensus_interpreter_from_state(*, source_prefix: str = "activation") -> None:
++def reload_consensus_interpreter_from_state(*, source_prefix: str = "activation",
++                                            force: bool = False) -> bool:
+     """Rebuild the live Tau interpreter from the CURRENT persisted rule state
+     (single active consensus revision + application units + builtin rules),
+     exactly as a freshly-started node does via the restore plan.
+@@ -2197,12 +2298,15 @@ def reload_consensus_interpreter_from_state(*, source_prefix: str = "activation"
+     interpreter to the single active revision makes the running node's o6/o7
+     verdicts identical to a restarted node's -- the invariant every consensus
+     read relies on. Must be called with NO rule/balance locks held (the restore
+-    plan acquires `_rules_lock` itself)."""
++    plan acquires `_rules_lock` itself). `force` also reloads a current text, for an
++    aborted replay. Returns False when the reload failed."""
+     if not tau_manager.tau_ready.is_set():
+-        return
++        return True
++    if _inprocess_out_of_service(f"the {source_prefix} reload"):
++        return False
+     authority_enabled = tau_authority.owner().enabled
+-    if authority_enabled and not _inprocess_consensus_stale():
+-        return
++    if authority_enabled and not force and not _inprocess_consensus_stale():
++        return True
+     try:
+         with open(config.TAU_PROGRAM_FILE, "r", encoding="utf-8", errors="replace") as f:
+             genesis_spec_text = f.read()
+@@ -2216,22 +2320,51 @@ def reload_consensus_interpreter_from_state(*, source_prefix: str = "activation"
+             )
+         logger.info("[chain_state] Reloaded live consensus interpreter to the single "
+                     "active revision after governance activation.")
++        return True
+     except Exception:
+         logger.exception("[chain_state] Failed to reload consensus interpreter after "
+                          "activation; live o6/o7 verdicts may diverge from a restart "
+                          "until the node is restarted.")
++        return False
++
++
++def _inprocess_out_of_service(action: str) -> bool:
++    if not tau_manager.inprocess_out_of_service.is_set():
++        return False
++    logger.warning("[chain_state] %s does not run: the in-process interpreter is out of "
++                   "service until the node restarts", action)
++    return True
++
++
++def _reset_interpreter_after_abort() -> None:
++    """Load the rules of memory into the in-process interpreter after an aborted replay.
++
++    If that fails, the interpreter holds the dropped rules, so it goes out of service."""
++    if reload_consensus_interpreter_from_state(source_prefix="reorg-abort", force=True):
++        return
++    tau_manager.inprocess_out_of_service.set()
++    if tau_authority.owner().enabled:
++        logger.error("[chain_state] the in-process fallback interpreter is out of service "
++                     "after an aborted replay; restart the node to repair it")
++        return
++    # Without worker-backed authority it is the evaluator: no evaluation.
++    logger.error("[chain_state] the in-process interpreter is out of service after an "
++                 "aborted replay; the node evaluates nothing until a restart")
++    tau_manager.tau_ready.clear()
+ 
+ 
+ def get_application_rules_state() -> str:
+-    with _rules_lock:
+-        return _application_rules_state
++    return _rule_states()[0]
+ 
+ def get_consensus_rules_state() -> str:
+-    with _rules_lock:
+-        return _consensus_rules_state
++    return _rule_states()[1]
+ 
+ def save_application_rules_state(rules_content: str):
+     global _application_rules_state
++    replay = _replay_state.get()
++    if replay is not None:
++        replay.application_rules = rules_content or ""
++        return
+     with _rules_lock:
+         _application_rules_state = rules_content or ""
+ 
+@@ -2467,12 +2600,20 @@ def save_effective_tau_spec(canonical_rule_text: str):
+     unit = _preprocess_tau_spec_text(canonical_rule_text)
+     if not unit:
+         return
++    replay = _replay_state.get()
+     with _rules_lock:
+-        units = [u for u in (_application_rules_state or "").split("\n") if u.strip()]
++        current = replay.application_rules if replay is not None else _application_rules_state
++        units = [u for u in (current or "").split("\n") if u.strip()]
+         if unit not in units:  # idempotent: dedup exact units (re-apply / replay)
+             units.append(unit)
+-        _application_rules_state = "\n".join(units)
+-        snapshot = _application_rules_state
++        snapshot = "\n".join(units)
++        if replay is not None:
++            replay.application_rules = snapshot
++        else:
++            _application_rules_state = snapshot
++    if replay is not None and replay.staged is not None:
++        replay.staged.full_tau_spec = snapshot
++        return
+     try:
+         db.set_chain_state_value("full_tau_spec", snapshot)
+     except Exception:
+@@ -2480,6 +2621,10 @@ def save_effective_tau_spec(canonical_rule_text: str):
+         
+ def save_consensus_rules_state(rules_content: str):
+     global _consensus_rules_state
++    replay = _replay_state.get()
++    if replay is not None:
++        replay.consensus_rules = rules_content or ""
++        return
+     with _rules_lock:
+         _consensus_rules_state = rules_content or ""
+ 
+@@ -3017,24 +3162,6 @@ def _evict_settled_from_mempool(tx_hashes) -> None:
+     db.remove_mempool_stale_sequences(sequences)
+ 
+ 
+-def _restore_prior_head(old_path, old_head_hash) -> None:
+-    """Replay `old_path` back into memory after a reorg abort.
+-
+-    `old_path == []` (the prior head was genesis, or its own ancestry was
+-    broken) resets to the genesis baseline; a non-empty path replays the
+-    known-good canonical chain. The canonical rows are left alone: they still
+-    name the prior head.
+-    """
+-    restore = _rebuild_state_from_blockchain_internal(0, path_hashes=old_path)
+-    if restore is None or not restore.ok:
+-        logger.error(
+-            "[chain_state] Reorg abort recovery FAILED to restore prior head "
+-            "%s... (reason=%s). In-memory state may be inconsistent.",
+-            (old_head_hash or '')[:16],
+-            getattr(restore, 'reason', 'no result') if restore else 'no result',
+-        )
+-
+-
+ def reorg_to(new_head_hash: str) -> Optional[bool]:
+     """Reorg the canonical head to `new_head_hash`.
+ 
+@@ -3042,10 +3169,10 @@ def reorg_to(new_head_hash: str) -> Optional[bool]:
+     deliberately not asserted: tests drive `reorg_to` directly.
+ 
+     Returns True if the head advanced (state rebuilt + committed), False if the
+-    reorg was ABORTED (the rebuild replay failed, or the canonical save failed;
+-    the canonical head is left unchanged and in-memory state is restored to the
+-    prior head), or None for a no-op (already at target, or the target's
+-    ancestry cannot be resolved -- logged at ERROR).
++    reorg was ABORTED (the rebuild replay failed, or the swap failed; the stored
++    state and memory stay at the prior head), or None for a no-op (already at
++    target, the target's ancestry cannot be resolved, or nothing can evaluate the
++    replay -- logged at ERROR).
+     """
+     import db, config
+ 
+@@ -3056,6 +3183,15 @@ def reorg_to(new_head_hash: str) -> Optional[bool]:
+     if old_head_hash == new_head_hash:
+         return None
+ 
++    if not tau_authority.owner().enabled and tau_manager.inprocess_out_of_service.is_set():
++        # This interpreter is the evaluator: a replay on it checks nothing.
++        logger.error(
++            "[chain_state] Reorg to %s... REFUSED: the in-process interpreter is out "
++            "of service until the node restarts. Canonical head stays at %s...",
++            new_head_hash[:16], (old_head_hash or '')[:16],
++        )
++        return None
++
+     # Walk the two heads back only to where they meet. Walking each back to
+     # genesis ran into get_chain_path's old 2000-block cap on any deeper chain,
+     # and the ValueError was swallowed: every reorg, and every synced block,
+@@ -3116,13 +3252,12 @@ def reorg_to(new_head_hash: str) -> Optional[bool]:
+         )
+         return None
+     new_path = shared + new_suffix
+-    old_path = shared + old_suffix
+ 
+-    # The hold also covers the restore of the prior head after an abort.
++    # The hold also covers the swap and the publish after the replay.
+     with ExitStack() as publication:
+         with _committed_state_held():
+             try:
+-                committed = _rebuild_and_commit(new_head_hash, new_path, old_path, old_head_hash)
++                committed = _rebuild_and_commit(new_head_hash, new_path, old_head_hash)
+             finally:
+                 # Hold the window through publication and eviction.
+                 publication.enter_context(admission_window())
+@@ -3143,21 +3278,97 @@ def reorg_to(new_head_hash: str) -> Optional[bool]:
+     return True
+ 
+ 
+-def _rebuild_and_commit(new_head_hash, new_path, old_path, old_head_hash) -> bool:
+-    """Replay `new_path` and save it as the canonical state (phases 3 and 4 of
+-    `reorg_to`). Returns False after an abort that restored the prior head."""
++def _replay_canonical_kwargs(st, *, head_hash, head_num) -> dict:
++    """The canonical rows of a replay state."""
++    lm = st.lifecycle_manager
++    return dict(
++        head_hash=head_hash,
++        head_num=head_num,
++        balances=dict(st.balances),
++        sequences=dict(st.sequence_numbers),
++        application_rules=st.application_rules,
++        consensus_rules=st.consensus_rules,
++        active_consensus_id=st.active_consensus_id,
++        pending_updates=_persistable_update_payloads(lm),
++        votes=[{"update_id": k.hex() if isinstance(k, bytes) else k,
++                "voter_pubkey": pub.hex() if isinstance(pub, bytes) else pub}
++               for k, v in lm.votes.items() for pub in v],
++        scheduled=[(h, uid.hex() if isinstance(uid, bytes) else uid)
++                   for h, uid in lm.scheduled_updates],
++        archival=[uid.hex() if isinstance(uid, bytes) else uid for uid in lm.archival_updates],
++        active_validators=sorted(normalize_validator_set(lm.active_validators)),
++        quorum_policy=lm.quorum_policy,
++        eligibility_mode=lm.eligibility_mode,
++        fee_beneficiary=lm.fee_beneficiary,
++        last_transfer_ts=dict(st.last_transfer_ts),
++        rule_offers=lm.rule_offers.snapshot_offers(),
++        rule_clauses=lm.rule_offers.clause_plan(),
++        max_rule_txs_per_block=lm.max_rule_txs_per_block,
++        shared_rule_budget=_shared_rule_budget_state(lm),
++        approval_requests=lm.approval_requests.snapshot_requests(),
++        rule_change_requests=lm.approval_requests.snapshot_rule_change_requests(),
++        approval_slots_active=lm.approval_slots_active,
++        retractable_transfers=_retractable_state(lm),
++    )
++
++
++def _abort_reorg(replay_owner) -> None:
++    """Drop the new side of a reorg. The stored state and memory never left the prior head."""
++    _dispose_quietly(replay_owner)
++    _reset_interpreter_after_abort()
++
++
++def _switch_after_swap(st, canonical, replay_owner, new_head_hash) -> None:
++    """Make the swapped state the node's state. Nothing here may undo the swap."""
+     import db
+ 
+-    rebuild = _rebuild_state_from_blockchain_internal(0, path_hashes=new_path)
++    published = False
++    try:
++        db._confirm_rule_clauses(canonical)
++        _publish_replay_state(st)
++        published = True
++        if replay_owner is not None:
++            tau_authority.switch_to(replay_owner)
++    except Exception as exc:
++        logger.error(
++            "[chain_state] Reorg to %s... is committed, but the node could not switch "
++            "to it (%s). Restart the node to repair it.", new_head_hash[:16], exc,
++        )
++        if not published:
++            try:
++                _publish_replay_state(st)
++            except Exception:
++                logger.exception("[chain_state] memory could not take the committed state")
++        serving = tau_authority.owner()
++        if replay_owner is not None and serving is not replay_owner:
++            _dispose_quietly(replay_owner)
++        if serving.enabled:
++            serving.mark_unavailable(f"the committed reorg could not switch: {exc}; "
++                                     "restart the node")
++        else:
++            # Without an owner the in-process interpreter is the evaluator.
++            tau_manager.inprocess_out_of_service.set()
++            tau_manager.tau_ready.clear()
++
+ 
+-    # Phase 3b: Abort guard (Bug B). If the replay failed, the in-memory state
+-    # is frozen at the last block it replayed successfully — NOT at new_head.
+-    # Committing new_head here would advertise a head ahead of applied state
+-    # (the exact silent inconsistency that masked the mine-vs-replay
+-    # divergence). Instead: keep the DB canonical head where it was, restore
+-    # in-memory + live-interpreter state to the (known-good) prior head by
+-    # replaying it, and report failure. Mempool reservations were unreserved
+-    # above; they stay pending (no chain change), so no txs are lost.
++def _rebuild_and_commit(new_head_hash, new_path, old_head_hash) -> bool:
++    """Replay `new_path` on a staged store, then swap it in (phases 3 and 4 of
++    `reorg_to`). Returns False after an abort, which drops the new side."""
++    import db
++    import tau_staging
++
++    live = tau_authority.owner()
++    staged = tau_staging.StagedStore()
++    replay_owner = live.for_replay(staged) if live.enabled else None
++    try:
++        rebuild = _rebuild_state_from_blockchain_internal(
++            0, path_hashes=new_path, publish=False, owner=replay_owner, staged=staged)
++    except BaseException:
++        _abort_reorg(replay_owner)
++        raise
++
++    # Phase 3b: a failed replay never advertises new_head. Its state is
++    # dropped and memory keeps the prior head. Mempool rows stay pending.
+     if rebuild is None or not rebuild.ok:
+         stopped = getattr(rebuild, 'stopped_at_block', None)
+         computed = getattr(rebuild, 'computed_hash', '') or ''
+@@ -3165,69 +3376,29 @@ def _rebuild_and_commit(new_head_hash, new_path, old_path, old_head_hash) -> boo
+         reason = getattr(rebuild, 'reason', 'unknown') if rebuild else 'no result'
+         logger.error(
+             "[chain_state] Reorg to %s... ABORTED: rebuild failed at block #%s "
+-            "(reason=%s, computed=%s..., stored=%s...). Canonical head NOT "
+-            "advanced; restoring prior head %s...",
++            "(reason=%s, computed=%s..., stored=%s...). Canonical head stays at %s...",
+             new_head_hash[:16], stopped, reason, computed[:16], stored[:16],
+             (old_head_hash or '')[:16],
+         )
+-        _restore_prior_head(old_path, old_head_hash)
++        _abort_reorg(replay_owner)
+         return False
+ 
+-    # Phase 4: Atomic Commit of Rebuilt State.
+-    # The replay above has already published the new head into memory. If this
+-    # save fails, disk is still the prior head, so memory has to go back there
+-    # before the error is reported. The locks must be released first: the
+-    # restore replays through the same locks, and they are not reentrant.
++    # Phase 4: one transaction swaps the staged state and the canonical rows in.
++    st = rebuild.state
+     try:
+-        with _balance_lock, _sequence_lock, _rules_lock:
+-            b = dict(_balances)
+-            s = dict(_sequence_numbers)
+-            app_r = _application_rules_state
+-            cons_r = _consensus_rules_state
+-            cons_id = _active_consensus_id
+-            pending_updates_list = _persistable_update_payloads(_lifecycle_manager)
+-            votes_list = [{"update_id": k.hex() if isinstance(k, bytes) else k, "voter_pubkey": pub.hex() if isinstance(pub, bytes) else pub} for k, v in _lifecycle_manager.votes.items() for pub in v]
+-            scheduled_list = [(h, uid.hex() if isinstance(uid, bytes) else uid) for h, uid in _lifecycle_manager.scheduled_updates]
+-            archival_list = [uid.hex() if isinstance(uid, bytes) else uid for uid in _lifecycle_manager.archival_updates]
+-            active_validators_list = sorted(normalize_validator_set(_lifecycle_manager.active_validators))
+-            rule_offers_list = _lifecycle_manager.rule_offers.snapshot_offers()
+-            rule_clauses_list = _lifecycle_manager.rule_offers.clause_plan()
+-            head_num = db.get_block_by_hash(new_head_hash)['header']['block_number']
+-            db.save_canonical_state_atomically(
+-                new_head_hash,
+-                head_num,
+-                b,
+-                s,
+-                app_r,
+-                cons_r,
+-                cons_id,
+-                pending_updates_list,
+-                votes_list,
+-                scheduled_list,
+-                archival_list,
+-                active_validators=active_validators_list,
+-                quorum_policy=_lifecycle_manager.quorum_policy,
+-                eligibility_mode=_lifecycle_manager.eligibility_mode,
+-                fee_beneficiary=_lifecycle_manager.fee_beneficiary,
+-                last_transfer_ts=dict(_last_transfer_ts),
+-                rule_offers=rule_offers_list,
+-                rule_clauses=rule_clauses_list,
+-                max_rule_txs_per_block=_lifecycle_manager.max_rule_txs_per_block,
+-                shared_rule_budget=_shared_rule_budget_state(_lifecycle_manager),
+-                approval_requests=_lifecycle_manager.approval_requests.snapshot_requests(),
+-                rule_change_requests=(
+-                    _lifecycle_manager.approval_requests.snapshot_rule_change_requests()
+-                ),
+-                approval_slots_active=_lifecycle_manager.approval_slots_active,
+-                retractable_transfers=_retractable_state(_lifecycle_manager),
+-            )
++        head_num = db.get_block_by_hash(new_head_hash)['header']['block_number']
++        canonical = _replay_canonical_kwargs(st, head_hash=new_head_hash, head_num=head_num)
++        staged.swap(canonical, has_owner=replay_owner is not None)
+     except Exception as exc:
+         logger.error(
+-            "[chain_state] Reorg to %s... ABORTED: canonical state save failed "
+-            "(%s). Canonical head NOT advanced; restoring prior head %s...",
++            "[chain_state] Reorg to %s... ABORTED: the swap failed (%s). Canonical "
++            "head stays at %s...",
+             new_head_hash[:16], exc, (old_head_hash or '')[:16],
+         )
+-        _restore_prior_head(old_path, old_head_hash)
++        _abort_reorg(replay_owner)
+         return False
++    _switch_after_swap(st, canonical, replay_owner, new_head_hash)
++    # A context pre-built for admission describes the state before the swap.
++    tau_admission.committed()
+     return True
+ 
+diff --git a/consensus/engine.py b/consensus/engine.py
+index edd8f69e..fde378b0 100644
+--- a/consensus/engine.py
++++ b/consensus/engine.py
+@@ -690,7 +690,7 @@ def verify_block_header(self, *args, **kwargs) -> bool:
+                     )
+                     return False
+ 
+-        if not _advisory_is_available() and not tau_manager.tau_ready.is_set():
++        if not _advisory_is_available() and not tau_manager.inprocess_ready():
+             raise TauUnavailable("Tau not ready for block verification")
+             
+         try:
+@@ -741,7 +741,7 @@ def verify_block_header(self, *args, **kwargs) -> bool:
+                         _consensus_rules_for(active_view), tau_inputs, (6, 7)
+                     )
+                 if outputs is None:
+-                    if not tau_manager.tau_ready.is_set():
++                    if not tau_manager.inprocess_ready():
+                         raise TauUnavailable(_NO_HEADER_EVALUATOR)
+                     with tau_manager.tau_comm_lock:
+                         outputs = tau_manager.communicate_with_tau_multi(
+@@ -767,7 +767,7 @@ def verify_block_header(self, *args, **kwargs) -> bool:
+                     )
+                     output = None if answered is None else answered.get(6)
+                 if output is None:
+-                    if not tau_manager.tau_ready.is_set():
++                    if not tau_manager.inprocess_ready():
+                         raise TauUnavailable(_NO_HEADER_EVALUATOR)
+                     output = tau_manager.communicate_with_tau(
+                         target_output_stream_index=6,
+@@ -1215,6 +1215,8 @@ def query_eligibility(self, *args, **kwargs) -> bool:
+                 )
+                 output = None if answered is None else answered.get(7)
+             if output is None:
++                if not tau_manager.inprocess_ready():
++                    return False
+                 output = tau_manager.communicate_with_tau(
+                     target_output_stream_index=7,
+                     input_stream_values=tau_inputs,
+diff --git a/db.py b/db.py
+index f017ca90..ac90fed2 100644
+--- a/db.py
++++ b/db.py
+@@ -903,23 +903,6 @@ def current_tip():
+     return get_chain_state_value("canonical_head_hash", "") or None
+ 
+ 
+-def reset_committed_journal() -> None:
+-    """Forget the committed journal and its commit records, in one transaction.
+-
+-    For a full rebuild from genesis only: the journal is about to be re-derived
+-    by replaying the stored blocks through the commit protocol. The allocator's
+-    exact-id bindings are deliberately KEPT -- an id is never recycled, and a
+-    replay that needs a value finds it bound where it always was.
+-    """
+-    global _db_conn
+-    if _db_conn is None:
+-        init_db()
+-    with _db_lock:
+-        with _db_conn:
+-            _db_conn.execute('DELETE FROM tau_journal_v1')
+-            _db_conn.execute('DELETE FROM block_commits_v1')
+-
+-
+ def commit_prepared_block(*, execution_id, tip, parent, journal_entries,
+                           expected_journal_seq, allocation_delta, expected_epoch,
+                           journal_head, allocator_digest, plan_id,
+diff --git a/pyproject.toml b/pyproject.toml
+index 8d00a004..7b197169 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -99,6 +99,7 @@ py-modules = [
+     "tau_shrink",
+     "tau_speculation",
+     "tau_speculation_worker",
++    "tau_staging",
+     "utils",
+     "wallet",
+     "watchdog",
+diff --git a/scripts/audit_authority_cutover.py b/scripts/audit_authority_cutover.py
+index 8c69f184..554e5f78 100644
+--- a/scripts/audit_authority_cutover.py
++++ b/scripts/audit_authority_cutover.py
+@@ -116,8 +116,7 @@ def replay(db_copy, genesis_path, tip=None):
+             blocks = db.get_canonical_blocks_at_or_after_height(0)
+             hashes = [b["block_hash"] for b in blocks
+                       if int(b["header"]["block_number"]) <= int(tip)]
+-            result = chain_state._rebuild_state_from_blockchain_internal(
+-                0, path_hashes=hashes)
++            result = chain_state.rebuild_state_from_blockchain(0, path_hashes=hashes)
+     registry = chain_state._lifecycle_manager.rule_offers.accepted_clauses
+     return result, {key: body for key, body in registry.items()}
+ 
+diff --git a/tau_authority.py b/tau_authority.py
+index dfa0e287..a2e9dba0 100644
+--- a/tau_authority.py
++++ b/tau_authority.py
+@@ -185,6 +185,31 @@ def dispose(self) -> None:
+                 except Exception:
+                     pass
+ 
++    def for_replay(self, store):
++        """A new owner on the same program that commits only to `store`."""
++        return AuthoritativeTauOwner(program_baseline=self._baseline, store=store)
++
++    def adopt(self, replay) -> None:
++        """Serve the evaluator of a replay owner whose state is now committed."""
++        with replay._lock:
++            session, replay._session = replay._session, None
++            descriptor = replay.descriptor
++            replay.state = UNINITIALIZED
++        with self._lock:
++            self.enabled = True
++            if session is None:
++                self.mark_unavailable("the replay left no serving evaluator")
++                return
++            old, self._session = self._session, None
++            self._serve(session, descriptor=descriptor)
++            self.generation += 1
++            if old is not None:
++                try:
++                    old.dispose()
++                except Exception:
++                    logger.warning("could not dispose the superseded evaluator",
++                                   exc_info=True)
++
+     # --- promotion ------------------------------------------------------------
+ 
+     def promote(self, proposal, prepared) -> None:
+@@ -272,7 +297,7 @@ def reconstruct_from_committed(self, *, baseline=None, cwd=None, env=None,
+             # contents must hash to the id they were recorded under.
+             plan = self._committed_plan(store, journal)
+ 
+-            snapshot = tau_allocator.DbMappingSnapshot()
++            snapshot = tau_allocator.DbMappingSnapshot(store=self.store)
+             try:
+                 session = tau_session.WorkerSession.reconstruct(
+                     baseline, journal=journal, plan=plan, snapshot=snapshot,
+@@ -376,7 +401,7 @@ def build_proposal(self, *, candidate_rules=(), label="proposal",
+                 plan = tau_reconstruction.plan_representation(
+                     history_rules=history, candidate_rules=list(candidate_rules),
+                 )
+-        snapshot = tau_allocator.DbMappingSnapshot()
++        snapshot = tau_allocator.DbMappingSnapshot(store=self.store)
+         allocator = tau_allocator.Allocator(snapshot, width=tau_shrink.allocator_width(plan),
+                                             label="proposal")
+ 
+@@ -598,28 +623,23 @@ def _rebuild_journal(self, *, cwd=None, env=None):
+         anchors are verified like any other start.
+         """
+         import chain_state
+-        import db as _db
+ 
+         logger.warning("rebuilding the committed journal from the stored blocks")
+-        result = chain_state.rebuild_state_from_blockchain(start_block=0)
++        result = chain_state.rebuild_state_from_blockchain(start_block=0, owner=self)
+         if not result.ok:
+             self.mark_unavailable(
+                 f"journal rebuild stopped at block {result.stopped_at_block}: "
+                 f"{result.reason}"
+             )
+             raise AuthorityMismatch(self.reason)
+-        latest = _db.get_canonical_head_block()
+-        if latest:
+-            chain_state.commit_state_to_db(
+-                latest["block_hash"], int(latest["header"]["block_number"]))
+         self.verify_committed_anchors()
+         return self._session
+ 
+     def rebuild_genesis(self, genesis_hash, *, cwd=None, env=None):
+         """Re-commit genesis at the start of a full rebuild.
+ 
+-        The caller has already reset the committed journal and the genesis
+-        globals. Canonical state is NOT written here: a rebuild commits it once,
++        This owner is a replay owner over an empty staged journal, and the caller
++        has reset the genesis globals. Canonical state is NOT written here: a rebuild commits it once,
+         at the end, for the head it actually replayed -- writing it now would put
+         the canonical head back at genesis in the middle of the rebuild.
+         """
+@@ -661,7 +681,7 @@ def _commit_genesis(self, genesis_hash, *, cwd=None, env=None,
+         with tau_manager.reexec_on_width_overflow():
+             plan = tau_reconstruction.plan_representation(
+                 history_rules=[u["text"] for u in units])
+-        snapshot = tau_allocator.DbMappingSnapshot()
++        snapshot = tau_allocator.DbMappingSnapshot(store=self.store)
+         allocator = tau_allocator.Allocator(snapshot, width=tau_shrink.allocator_width(plan),
+                                             label="genesis")
+         journal = tau_journal.Journal(authoritative=False)
+@@ -837,3 +857,17 @@ def reset(new=None) -> None:
+     if _owner is not None and new is not _owner:
+         _owner.dispose()
+     _owner = new
++
++
++def switch_to(new) -> None:
++    """Serve a replay owner whose state is now the committed state."""
++    ready = owner()._ready
++    with new._lock:
++        new._store = None
++        new._ready = ready
++    reset(new)
++    if new.active:
++        if ready is not None:
++            ready.set()
++    else:
++        new.mark_unavailable("the replay left no serving evaluator")
+diff --git a/tau_manager.py b/tau_manager.py
+index 07beebc3..2657bbb0 100644
+--- a/tau_manager.py
++++ b/tau_manager.py
+@@ -106,6 +106,15 @@ def normalize_rule_bitvector_sizes(rule_text: str, default_width: int = DEFAULT_
+ tau_process_ready = threading.Event()
+ restart_in_progress = threading.Event()
+ server_should_stop = threading.Event()
++# Set when the in-process interpreter holds rules that memory does not describe.
++# Only a restart of the node clears it.
++inprocess_out_of_service = threading.Event()
++_OUT_OF_SERVICE = "the in-process interpreter is out of service; restart the node"
++
++
++def inprocess_ready() -> bool:
++    """True when the in-process interpreter may answer."""
++    return tau_ready.is_set() and not inprocess_out_of_service.is_set()
+ 
+ tau_test_mode = False
+ _rules_handler = None
+@@ -680,6 +689,8 @@ def communicate_with_tau(
+ ):
+     global tau_ready, tau_comm_lock, last_known_tau_spec, tau_direct_interface
+ 
++    if inprocess_out_of_service.is_set():
++        raise TauEngineCrash(_OUT_OF_SERVICE)
+     total_wait_time = 0.0
+     while wait_for_ready:
+         wait_step = config.CLIENT_WAIT_TIMEOUT * 2
+@@ -884,6 +895,8 @@ def communicate_with_tau_multi(
+ ) -> dict[int, str]:
+     global tau_direct_interface, tau_test_mode
+ 
++    if inprocess_out_of_service.is_set():
++        raise TauEngineCrash(_OUT_OF_SERVICE)
+     if tau_test_mode:
+         result = {}
+         if input_stream_values:
+@@ -1068,6 +1081,8 @@ def restore_full_tau_spec(spec_text: str, *, runtime_shrunk_streams: "frozenset
+ 
+ def get_tau_process_status():
+     global tau_ready, tau_direct_interface
++    if inprocess_out_of_service.is_set():
++        return "Running, Out of Service (restart the node)"
+     if tau_direct_interface:
+         if tau_ready.is_set():
+             return "Running and Ready"
+diff --git a/tau_staging.py b/tau_staging.py
+new file mode 100644
+index 00000000..0ab4a6fb
+--- /dev/null
++++ b/tau_staging.py
+@@ -0,0 +1,180 @@
++"""Keep replay writes in memory until one transaction publishes the state."""
++
++from copy import deepcopy
++import hashlib
++import json
++import time
++
++import db
++
++
++class StagedStore:
++    """An empty journal over the shrink mapping at the start of a replay."""
++
++    def __init__(self):
++        if db._db_conn is None:
++            db.init_db()
++        with db._db_lock:
++            cur = db._db_conn.cursor()
++            self.base_epoch = db._mapping_epoch(cur)
++            self._base_mapping = {
++                key: int(id_num) for id_num, key in
++                cur.execute('SELECT id, key FROM tau_shrink_ids').fetchall()
++            }
++        self._rows = []
++        self._records = []
++        self._shrink = {}
++        self.full_tau_spec = None
++
++    def get_genesis_hash(self):
++        return db.get_genesis_hash()
++
++    def get_block_by_hash(self, block_hash):
++        return db.get_block_by_hash(block_hash)
++
++    def current_tip(self):
++        return self._records[-1]['tip'] if self._records else None
++
++    def committed_journal_entries(self, limit=None):
++        rows = [row for row, _ in self._rows]
++        if limit is not None and int(limit) >= 0:
++            rows = rows[:int(limit)]
++        return deepcopy(rows)
++
++    def committed_journal_head(self):
++        if not self._rows:
++            return None, 0
++        row = self._rows[-1][0]
++        return row['link'], row['seq']
++
++    def latest_block_commit(self):
++        return deepcopy(self._records[-1]) if self._records else None
++
++    def find_block_commit(self, execution_id):
++        for record in self._records:
++            if record['execution_id'] == execution_id:
++                return deepcopy(record)
++        return None
++
++    def lookup_shrink_id(self, key):
++        return self._shrink.get(key, self._base_mapping.get(key))
++
++    def get_max_shrink_id(self):
++        return max((*self._base_mapping.values(), *self._shrink.values()), default=0)
++
++    def snapshot_mapping(self):
++        mapping = {**self._base_mapping, **self._shrink}
++        digest = hashlib.sha256()
++        for key, id_num in sorted(mapping.items(), key=lambda item: item[1]):
++            digest.update(f'{id_num}\x00{key}\x00'.encode('utf-8'))
++        return f'{len(mapping)}:{digest.hexdigest()[:32]}', mapping
++
++    def shrink_mapping_epoch(self):
++        return self.snapshot_mapping()[0]
++
++    def committed_anchor(self, rows=True):
++        latest = self.latest_block_commit() or {}
++        head, sequence = self.committed_journal_head()
++        return {
++            'rows': self.committed_journal_entries() if rows else None,
++            'journal_head': head, 'journal_sequence': sequence,
++            'epoch': self.shrink_mapping_epoch(), 'high_water': self.get_max_shrink_id(),
++            'plan_id': latest.get('plan_id'), 'plan_json': latest.get('plan_json'),
++        }
++
++    def commit_prepared_block(self, *, execution_id, tip, parent, journal_entries,
++                              expected_journal_seq, allocation_delta, expected_epoch,
++                              journal_head, allocator_digest, plan_id, spec_revision=None,
++                              time_point=None, canonical=None, block=None, plan_json=None,
++                              timestamp=None):
++        if canonical or block is not None:
++            raise ValueError('a staged commit cannot write canonical rows or block rows')
++        existing = self.find_block_commit(execution_id)
++        if existing is not None:
++            return {'committed': False, 'already': existing}
++        _, sequence = self.committed_journal_head()
++        if sequence != int(expected_journal_seq):
++            raise ValueError('journal base moved during staged replay')
++        if allocation_delta and expected_epoch != self.shrink_mapping_epoch():
++            raise ValueError('shrink mapping moved during staged replay')
++
++        new_rows = []
++        for entry in journal_entries:
++            sequence += 1
++            if entry.get('seq') is not None and int(entry['seq']) != sequence:
++                raise ValueError('journal entry sequence differs from the staged sequence')
++            new_rows.append(({
++                'seq': sequence, 'kind': entry['kind'], 'phase': entry['phase'],
++                'rule_text': entry.get('rule_text'),
++                'inputs': json.loads(json.dumps(entry.get('inputs') or {}, sort_keys=True)),
++                'target': entry.get('target'), 'accumulate': bool(entry.get('accumulate', True)),
++                'units': [tuple(unit) for unit in (entry.get('units') or ())],
++                'outcome': entry.get('outcome'),
++                'result_fingerprint': entry.get('result_fingerprint'),
++                'identity': deepcopy(entry.get('identity') or None),
++                'prev': entry.get('prev'), 'link': entry['link'],
++            }, tip))
++        mapping = {**self._base_mapping, **self._shrink}
++        taken = {id_num: key for key, id_num in mapping.items()}
++        delta = {key: int(id_num) for key, id_num in (allocation_delta or {}).items()}
++        for key, id_num in delta.items():
++            if key in mapping and mapping[key] != id_num:
++                raise ValueError(f'{key!r} is already bound to {mapping[key]}')
++            if id_num <= 0 or (id_num in taken and taken[id_num] != key):
++                raise ValueError(f'shrink id {id_num} is unavailable')
++            taken[id_num] = key
++        record = {
++            'execution_id': execution_id, 'tip': tip, 'parent': parent,
++            'journal_head': journal_head, 'allocator_digest': allocator_digest,
++            'plan_id': plan_id, 'plan_json': plan_json, 'spec_revision': spec_revision,
++            'time_point': time_point,
++            'committed_at': int(timestamp if timestamp is not None else time.time()),
++        }
++        self._rows.extend(new_rows)
++        self._shrink.update(delta)
++        self._records.append(record)
++        return {'committed': True, 'execution_id': execution_id, 'tip': tip,
++                'journal_head': journal_head, 'allocator_digest': allocator_digest}
++
++    def swap(self, canonical, *, has_owner=True):
++        """Publish the replay atomically. The caller handles all work after the commit."""
++        if db._db_conn is None:
++            db.init_db()
++        with db._db_lock:
++            with db._db_conn:
++                cur = db._db_conn.cursor()
++                # The replay depends on the original mapping.
++                if has_owner or self._shrink:
++                    db._publish_shrink_rows(cur, {}, self.base_epoch)
++                if has_owner:
++                    cur.execute('DELETE FROM tau_journal_v1')
++                    cur.execute('DELETE FROM block_commits_v1')
++                    for row, tip in self._rows:
++                        cur.execute(
++                            'INSERT INTO tau_journal_v1 (seq, kind, phase, rule_text, inputs, '
++                            'target, accumulate, units, outcome, result_fp, identity, prev, link, tip) '
++                            'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
++                            (row['seq'], row['kind'], row['phase'], row['rule_text'],
++                             json.dumps(row['inputs'], sort_keys=True), row['target'],
++                             int(row['accumulate']), json.dumps([list(u) for u in row['units']]),
++                             row['outcome'], row['result_fingerprint'],
++                             json.dumps(row['identity']) if row['identity'] else None,
++                             row['prev'], row['link'], tip),
++                        )
++                if self._shrink:
++                    db._publish_shrink_rows(cur, self._shrink, self.base_epoch)
++                if has_owner:
++                    for record in self._records:
++                        cur.execute(
++                            'INSERT INTO block_commits_v1 (execution_id, tip, parent, journal_head, '
++                            'allocator_digest, plan_id, plan_json, spec_revision, time_point, '
++                            'committed_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
++                            (record['execution_id'], record['tip'], record['parent'],
++                             record['journal_head'], record['allocator_digest'], record['plan_id'],
++                             record['plan_json'], record['spec_revision'], record['time_point'],
++                             record['committed_at']),
++                        )
++                if self.full_tau_spec is not None:
++                    cur.execute('INSERT OR REPLACE INTO chain_state (key, value) VALUES (?, ?)',
++                                ('full_tau_spec', self.full_tau_spec))
++                db._write_canonical_state_rows(**canonical)
+diff --git a/tests/test_apply_local_error_verdict.py b/tests/test_apply_local_error_verdict.py
+index 14c217db..f6f468eb 100644
+--- a/tests/test_apply_local_error_verdict.py
++++ b/tests/test_apply_local_error_verdict.py
+@@ -489,6 +489,7 @@ def test_a_rebuild_with_a_local_error_stops(node_state, enabled_owner, accept_he
+     assert chain_state.process_new_block(block) is True
+ 
+     enabled_owner.rebuild_genesis = lambda *a, **k: None
++    enabled_owner.for_replay = lambda store: enabled_owner
+     _serve(enabled_owner, FakeSession(step_exc=tau_shrink.ShrinkUnavailable("capacity")))
+     result = chain_state.rebuild_state_from_blockchain(start_block=0)
+     assert not result.ok
+@@ -678,6 +679,7 @@ def test_a_width_overflow_in_the_rebuild_reaches_the_reexec(
+     assert reexec_calls == []
+ 
+     enabled_owner.rebuild_genesis = lambda *a, **k: None
++    enabled_owner.for_replay = lambda store: enabled_owner
+     _serve(enabled_owner, FakeSession(step_exc=_overflow()))
+     result = chain_state.rebuild_state_from_blockchain(start_block=0)
+     assert not result.ok
+@@ -1078,6 +1080,7 @@ def _local(*args, **kwargs):
+         raise TauCommunicationError("pipe")
+ 
+     enabled_owner.rebuild_genesis = lambda *a, **k: None
++    enabled_owner.for_replay = lambda store: enabled_owner
+     with patch.object(TauConsensusEngine, "verify_block_header", _local):
+         result = chain_state.rebuild_state_from_blockchain(start_block=0)
+     assert not result.ok
+@@ -1095,6 +1098,7 @@ def test_a_refused_header_in_the_rebuild_keeps_its_reason(
+     assert chain_state.process_new_block(block) is True
+ 
+     enabled_owner.rebuild_genesis = lambda *a, **k: None
++    enabled_owner.for_replay = lambda store: enabled_owner
+     with patch.object(TauConsensusEngine, "verify_block_header", lambda *a, **k: False):
+         result = chain_state.rebuild_state_from_blockchain(start_block=0)
+     assert not result.ok
+diff --git a/tests/test_authority_cutover_native.py b/tests/test_authority_cutover_native.py
+index b1065b9b..43f57d2a 100644
+--- a/tests/test_authority_cutover_native.py
++++ b/tests/test_authority_cutover_native.py
+@@ -491,7 +491,9 @@ def test_a_lost_journal_is_rebuilt_from_the_stored_blocks(authority, monkeypatch
+     head_before = db.get_canonical_head()["block_hash"]
+     continuation_before = _continue(authority.current())
+ 
+-    db.reset_committed_journal()
++    with db._db_lock, db._db_conn:
++        db._db_conn.execute("DELETE FROM tau_journal_v1")
++        db._db_conn.execute("DELETE FROM block_commits_v1")
+ 
+     fresh, _ = _fresh_owner()
+     with pytest.raises(auth.AuthorityMismatch, match="TAU_REBUILD_JOURNAL"):
+diff --git a/tests/test_boot_state_guards.py b/tests/test_boot_state_guards.py
+index 28f37af6..520fe41c 100644
+--- a/tests/test_boot_state_guards.py
++++ b/tests/test_boot_state_guards.py
+@@ -52,13 +52,35 @@ def _stale_head(monkeypatch):
+ def test_a_mismatch_still_rebuilds_without_authority(node_state, monkeypatch):
+     genesis = db.get_canonical_head_block()["block_hash"]
+     _stale_head(monkeypatch)
+-    with patch.object(chain_state, "_rebuild_state_from_blockchain_internal",
+-                      wraps=chain_state._rebuild_state_from_blockchain_internal) as rebuild:
+-        chain_state.initialize_persistent_state(GENESIS)
+-    assert rebuild.called
++    results = _rebuild_results(lambda: chain_state.initialize_persistent_state(GENESIS))
++    assert len(results) == 1 and results[0].ok, results
++    assert chain_state._canonical_head_hash == genesis
+     assert db.get_chain_state_value("canonical_head_hash", "") == genesis
+ 
+ 
++def _rebuild_results(start):
++    results = []
++    real = chain_state._rebuild_state_from_blockchain_internal
++
++    def rebuild(*a, **k):
++        results.append(real(*a, **k))
++        return results[-1]
++
++    with patch.object(chain_state, "_rebuild_state_from_blockchain_internal", rebuild):
++        start()
++    return results
++
++
++def test_a_block_zero_that_is_not_the_genesis_stops_the_rebuild_without_authority(node_state):
++    genesis = db.get_block_by_hash(db.get_canonical_head_block()["block_hash"])
++    other = dict(genesis, block_hash="ef" * 32)
++    with patch.object(db, "get_canonical_blocks_at_or_after_height", lambda height: [other]):
++        results = _rebuild_results(lambda: chain_state.rebuild_state_from_blockchain(0))
++    assert len(results) == 1 and not results[0].ok
++    assert (results[0].stopped_at_block, results[0].reason) == \
++        (0, "block 0 does not match the genesis hash")
++
++
+ def test_a_mismatch_fails_closed_under_authority(node_state, monkeypatch):
+     _stale_head(monkeypatch)
+     before = _rows()
+diff --git a/tests/test_chain_state_snapshot_fallback.py b/tests/test_chain_state_snapshot_fallback.py
+index f8b9b5ea..aa296dc4 100644
+--- a/tests/test_chain_state_snapshot_fallback.py
++++ b/tests/test_chain_state_snapshot_fallback.py
+@@ -54,7 +54,7 @@ def mock_commit(_block, canonical=None):
+         monkeypatch.setattr(chain_state.db, "get_chain_path", lambda *args: [block.block_hash])
+         monkeypatch.setattr(chain_state.db, "get_canonical_blocks_at_or_after_height", lambda *args: [block_dict] if block_added else [])
+         # The extending path commits the block and the canonical rows together.
+-        # Ingest and a reorg's Phase 4 still call the two older functions.
++        # Ingest calls add_block. A reorg swaps its rows in at one time.
+         monkeypatch.setattr(chain_state.db, "commit_block_and_canonical_state", mock_commit)
+         monkeypatch.setattr(chain_state.db, "add_block", mock_add_block)
+         monkeypatch.setattr(chain_state.db, "save_canonical_state_atomically", lambda *args, **kwargs: None)
+diff --git a/tests/test_commit_durable_first.py b/tests/test_commit_durable_first.py
+index b0e9d2e2..83749fd7 100644
+--- a/tests/test_commit_durable_first.py
++++ b/tests/test_commit_durable_first.py
+@@ -3,7 +3,7 @@
+ The non-authority path used to insert the block, publish the child into
+ memory, and only then write the canonical rows. A failure of that second
+ write left memory at a head disk does not have. The same window exists in
+-``reorg_to`` after the replay and before ``save_canonical_state_atomically``.
++``reorg_to`` after the replay and before the staged swap.
+ 
+ The fault calls the real canonical write and then raises, so the assertions
+ cover a rollback of rows that were actually staged, not only a failure that
+diff --git a/tests/test_journal_migration_native.py b/tests/test_journal_migration_native.py
+index 053df8a2..b6d98d07 100644
+--- a/tests/test_journal_migration_native.py
++++ b/tests/test_journal_migration_native.py
+@@ -154,6 +154,13 @@ def _start(mode, **patches):
+     return owner, owner.initialize(cwd=REPO, env=_env(), rebuild=mode)
+ 
+ 
++def _forget_journal():
++    """The state of a chain from before the journal: blocks, no journal, no records."""
++    with db._db_lock, db._db_conn:
++        db._db_conn.execute("DELETE FROM tau_journal_v1")
++        db._db_conn.execute("DELETE FROM block_commits_v1")
++
++
+ def _refuses(mode, *, match):
+     before = _metadata()
+     owner = _owner()
+@@ -180,7 +187,7 @@ def _consistent(chain, owner):
+ # --- state 1: a chain from before the journal ----------------------------------
+ 
+ def test_a_chain_without_a_journal_is_rebuilt_only_when_asked(chain):
+-    db.reset_committed_journal()
++    _forget_journal()
+     _refuses(None, match="TAU_REBUILD_JOURNAL=1")
+     owner, _ = _start(auth.REBUILD_MISSING)
+     try:
+@@ -334,7 +341,7 @@ def interpreter_down():
+ def _migrate_verifying(capsys):
+     """Migrate with the real verifier; returns (height, verdict) per verified
+     block, the advisory answers, and the number of 'skipping' warnings."""
+-    db.reset_committed_journal()
++    _forget_journal()
+     verified, answers = [], []
+ 
+     def spy(self, active_view, block, *a, **k):
+@@ -371,7 +378,7 @@ def test_migration_refuses_a_block_the_consensus_rules_reject(
+     """Block 1 was mined by a proposer the genesis validator set does not name:
+     hash-consistent, so only header verification can refuse it."""
+     monkeypatch.setattr(chain_state, "_genesis_active_validators", ["cd" * 48])
+-    db.reset_committed_journal()
++    _forget_journal()
+     owner = _owner()
+     auth.reset(owner)
+     with patch.object(TauConsensusEngine, "verify_block_header", REAL_VERIFY):
+@@ -381,7 +388,7 @@ def test_migration_refuses_a_block_the_consensus_rules_reject(
+ 
+ 
+ def test_migration_refuses_at_once_when_nothing_can_verify(chain, interpreter_down):
+-    db.reset_committed_journal()
++    _forget_journal()
+     owner = _owner()
+     auth.reset(owner)
+     started = time.monotonic()
+@@ -396,7 +403,7 @@ def test_migration_refuses_at_once_when_nothing_can_verify(chain, interpreter_do
+ 
+ 
+ def test_migration_refuses_a_block_zero_that_is_not_the_genesis(chain):
+-    db.reset_committed_journal()
++    _forget_journal()
+     owner = _owner()
+     auth.reset(owner)
+     real_from_dict = chain_state.Block.from_dict
+diff --git a/tests/test_rebuild_admission_reads.py b/tests/test_rebuild_admission_reads.py
+index 2cb8ff4b..bce2948c 100644
+--- a/tests/test_rebuild_admission_reads.py
++++ b/tests/test_rebuild_admission_reads.py
+@@ -78,24 +78,28 @@ def commit(self, txs):
+             self.assertTrue(chain_state.maybe_update_canonical_head())
+         self.assertEqual(self.head(), blk.block_hash)
+ 
+-    def reorg_with_probe(self, probe, *, fail_first_replay=False):
++    def reorg_with_probe(self, probe, *, fail_after_probe=False):
+         """(reorg result, new tip, probe result). `probe` runs once in a replay, before
+-        the replay records ALICE. With `fail_first_replay`, the new branch fails at its
+-        first block, so the probe runs while `reorg_to` restores the prior head."""
+-        results, errors, calls = [], [], []
++        the replay records ALICE. With `fail_after_probe`, the replay fails at the
++        block after the probe."""
++        results, errors = [], []
+         real_engine = chain_state.TauConsensusEngine
+ 
+         def engine_after_probe(*args, **kwargs):
+-            calls.append(1)
+-            if fail_first_replay and len(calls) == 1:
++            if fail_after_probe and (results or errors):
+                 raise RuntimeError("forced replay failure")
+-            if not results and not errors and chain_state._rebuild_depth \
+-                    and ALICE not in chain_state._balances:
+-                # The replay turns an exception into an abort.
+-                try:
+-                    results.append(probe())
+-                except Exception as exc:
+-                    errors.append(exc)
++            replay = chain_state._replay_state.get()
++            if not results and not errors and replay is not None \
++                    and ALICE not in replay.balances:
++                # Another thread reads, as an admission request does.
++                def read():
++                    try:
++                        results.append(probe())
++                    except Exception as exc:
++                        errors.append(exc)
++                reader = threading.Thread(target=read)
++                reader.start()
++                reader.join(timeout=60)
+             return real_engine(*args, **kwargs)
+ 
+         b2 = self.block(2, self.prefix.block_hash, [], PROPOSER_B)
+@@ -227,12 +231,12 @@ def preview():
+ 
+ 
+ class TestAbortRestore(RebuildReadsTestCase):
+-    def test_reads_keep_the_committed_copy_while_the_prior_head_is_restored(self):
++    def test_reads_keep_the_committed_copy_in_a_replay_that_aborts(self):
+         old_head = self.head()
+         moved, _, (balance, sequence) = self.reorg_with_probe(lambda: (
+             self.rpc(getbalance, f"getbalance {ALICE}"),
+             self.rpc(getsequence, f"getsequence {ALICE}"),
+-        ), fail_first_replay=True)
++        ), fail_after_probe=True)
+         self.assertFalse(moved)
+         self.assertEqual(self.head(), old_head)
+         self.assertEqual(balance["balance"], str(FUNDING))
+diff --git a/tests/test_reorg_deep_chain.py b/tests/test_reorg_deep_chain.py
+index 4ae4b2a8..27aad254 100644
+--- a/tests/test_reorg_deep_chain.py
++++ b/tests/test_reorg_deep_chain.py
+@@ -24,7 +24,7 @@
+ import sys
+ import tempfile
+ import unittest
+-from unittest.mock import call, patch
++from unittest.mock import patch
+ 
+ project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+ if project_root not in sys.path:
+@@ -35,6 +35,7 @@
+ import chain_state
+ import tau_manager
+ import tau_authority
++import tau_staging
+ from chain_state import GENESIS_BALANCE
+ from block import Block, compute_tx_hash
+ from bls_keys import SK_ALICE, SK_BOB, SK_CAROL, SK_MALLORY, pubkey_hex, sign_payload, signed_block
+@@ -205,7 +206,13 @@ def test_real_fork_deep_in_the_chain_still_rebuilds_from_genesis(self):
+         self.assertEqual(self.head(), branch[-1].block_hash)
+         # One replay, from genesis, along the whole winning chain.
+         expected_path = [b.block_hash for b in main[:fork_at] + branch]
+-        self.assertEqual(spy.call_args_list, [call(0, path_hashes=expected_path)])
++        self.assertEqual(len(spy.call_args_list), 1)
++        args, kwargs = spy.call_args_list[0]
++        self.assertEqual((args, kwargs["path_hashes"], kwargs["publish"]),
++                         ((0,), expected_path, False))
++        # No authority: no replay owner, only a staged store.
++        self.assertIsNone(kwargs["owner"])
++        self.assertIsInstance(kwargs["staged"], tau_staging.StagedStore)
+         self.assertEqual(chain_state.get_balance(ADDR2), 0)
+         self.assertEqual(chain_state.get_balance(ADDR3), 7)
+         # The losing branch's transaction goes back to the mempool.
+@@ -420,7 +427,7 @@ def setUp(self):
+         super().setUp()
+         self.main = self.extend(self.genesis_hash, 0, 20)
+         self.adopt(self.main)
+-        owner = type("Owner", (), {"enabled": True})()
++        owner = type("Owner", (), {"enabled": True, "for_replay": lambda self, store: None})()
+         self.owner_patch = self.enterContext(
+             patch.object(tau_authority, "owner", return_value=owner))
+         self.extension = self.enterContext(
+diff --git a/tests/test_replay_state_isolation.py b/tests/test_replay_state_isolation.py
+new file mode 100644
+index 00000000..ba7da53a
+--- /dev/null
++++ b/tests/test_replay_state_isolation.py
+@@ -0,0 +1,359 @@
++"""A replay works on its own state: memory changes only when it ends well, and
++other threads read the head before it. After an abort the in-process interpreter
++gets the rules of memory again, or goes out of service."""
++import copy
++import os
++import threading
++import time
++from unittest.mock import patch
++
++import pytest
++
++import block as block_mod
++import chain_state
++import db
++import tau_authority as auth
++import tau_commit as tc
++import tau_manager
++import tau_proposal
++from block import Block
++from bls_keys import SK_ALICE, SK_BOB, SK_CAROL, SK_MALLORY, pubkey_hex, sign_header, sign_payload
++from consensus.engine import TauConsensusEngine
++from consensus.state import TauStateSnapshot, compute_consensus_state_hash
++
++REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
++ALICE, BOB, CAROL = (pubkey_hex(k) for k in (SK_ALICE, SK_BOB, SK_CAROL))
++PROPOSER = pubkey_hex(SK_MALLORY)
++REAL_APPLY = TauConsensusEngine.apply_block
++# conftest stubs it for each test, so take the real one at import.
++REAL_ELIGIBILITY = TauConsensusEngine.query_eligibility
++
++
++def _native_available():
++    try:
++        import tau_native
++        tau_native.load_tau_module()
++        return True
++    except Exception:
++        return False
++
++
++def _owner():
++    with open(os.path.join(REPO, "genesis.tau"), encoding="utf-8") as f:
++        baseline = "always ( " + f.read().strip() + " )."
++    return auth.AuthoritativeTauOwner(ready=threading.Event(), program_baseline=baseline)
++
++
++def _env():
++    env = dict(os.environ)
++    env["PYTHONPATH"] = REPO + os.pathsep + env.get("PYTHONPATH", "")
++    return env
++
++
++@pytest.fixture(params=["native", "mock"])
++def engine(request, node_state, monkeypatch):
++    if request.param == "native" and not _native_available():
++        pytest.skip("native tau module not built")
++    # The replay starts from the genesis values: make them the live start.
++    live = chain_state._lifecycle_manager
++    for name, value in (
++            ("_genesis_accounts_state", {ALICE: 1_000_000, BOB: 1_000_000}),
++            ("_genesis_active_validators", list(live.active_validators)),
++            ("_genesis_vote_quorum", live.quorum_policy),
++            ("_genesis_eligibility_mode", live.eligibility_mode),
++            ("_genesis_fee_beneficiary", live.fee_beneficiary),
++    ):
++        monkeypatch.setattr(chain_state, name, value)
++    chain_state._application_rules_state = chain_state._genesis_application_rules
++    chain_state._consensus_rules_state = chain_state._genesis_consensus_rules
++    chain_state._balances.clear()
++    chain_state._balances.update({ALICE: 1_000_000, BOB: 1_000_000})
++    chain_state._sequence_numbers.clear()
++    chain_state._sequence_numbers.update({ALICE: 0, BOB: 0})
++    chain_state._last_transfer_ts.clear()
++    if request.param == "native":
++        owner = _owner()
++        auth.reset(owner)
++        tc.registry().discard()
++        owner.initialize(cwd=REPO, env=_env())
++    with patch.object(TauConsensusEngine, "verify_block_header", lambda *a, **k: True):
++        yield request.param
++    tc.registry().discard()
++    auth.reset(None)
++
++
++def _pay(amount, seq):
++    return sign_payload({
++        "tx_type": "user_tx", "sender_pubkey": ALICE, "sequence_number": seq,
++        "expiration_time": 9999999999, "expire_at_height": 5000,
++        "operations": {"1": [[ALICE, CAROL, str(amount)]]}, "fee_limit": "1000"}, SK_ALICE)
++
++
++def _parent_snapshot():
++    app = (chain_state._application_rules_state or "").encode()
++    cons = (chain_state._consensus_rules_state or "").encode()
++    lm = chain_state._lifecycle_manager
++    state_hash = compute_consensus_state_hash(
++        cons, app,
++        chain_state.compute_accounts_hash(chain_state._balances, chain_state._sequence_numbers),
++        lm.consensus_meta_hash())
++    return TauStateSnapshot(state_hash=state_hash, tau_bytes=app, metadata={
++        "source": "chain_state", "balances": chain_state._balances,
++        "sequence_numbers": chain_state._sequence_numbers,
++        "last_transfer_ts": chain_state._last_transfer_ts, "lifecycle_manager": lm,
++        "active_consensus_id": chain_state._active_consensus_id,
++        "consensus_rules_state": chain_state._consensus_rules_state})
++
++
++def _build(txs, parent, number, ts):
++    """A signed block on the state in memory, with the state hash of its apply."""
++    blk = Block.create(block_number=number, previous_hash=parent, transactions=txs,
++                       proposer_pubkey=PROPOSER, timestamp=ts)
++    engine, owner, snap = TauConsensusEngine(), auth.owner(), _parent_snapshot()
++    view = engine.derive_active_consensus(snap, number)
++    saved = (chain_state._application_rules_state, copy.deepcopy(chain_state._lifecycle_manager))
++    if owner.enabled:
++        with tau_proposal.boundary(label="test"):
++            proposal = owner.build_proposal(candidate_rules=[], label="test")
++        with tau_proposal.boundary(proposal, label="test"):
++            res = engine.apply_block(view, blk, snap, session=proposal.session, proposal=proposal)
++        proposal.dispose()
++    else:
++        res = engine.apply_block(view, blk, snap)
++        chain_state._application_rules_state, chain_state._lifecycle_manager = saved
++    blk.header.state_hash = res.next_snapshot.state_hash
++    blk.block_hash = block_mod.sha256_hex(blk.header.canonical_bytes())
++    blk.consensus_proof = sign_header(blk.header, SK_MALLORY)
++    return blk
++
++
++def _commit(txs, ts):
++    head = db.get_canonical_head()
++    blk = _build(txs, head["block_hash"], head["header"]["block_number"] + 1, ts)
++    assert chain_state.process_new_block(blk)
++    return blk
++
++
++def _fork(n1_txs=()):
++    """genesis - s1 - o1 (the head), and a higher side branch s1 - n1 - n2.
++    n2 is built on the state of s1, so it replays only when n1 changes nothing."""
++    t0 = int(time.time()) - 1000
++    s1 = _commit([_pay(5, 0)], t0 + 10)
++    n1 = _build(list(n1_txs), s1.block_hash, 2, t0 + 101)
++    n2 = _build([], n1.block_hash, 3, t0 + 102)
++    o1 = _commit([_pay(7, 1)], t0 + 20)
++    for blk in (n1, n2):
++        assert chain_state.ingest_block(blk).status == "added"
++    return {"s1": s1, "o1": o1, "n1": n1, "n2": n2}
++
++
++def _memory():
++    with chain_state._balance_lock, chain_state._sequence_lock, chain_state._rules_lock:
++        return {
++            "balances": dict(chain_state._balances),
++            "sequences": dict(chain_state._sequence_numbers),
++            "last_transfer_ts": dict(chain_state._last_transfer_ts),
++            "application_rules": chain_state._application_rules_state,
++            "consensus_rules": chain_state._consensus_rules_state,
++            "consensus_id": chain_state._active_consensus_id,
++            "lifecycle": chain_state._lifecycle_manager.consensus_meta_hash(),
++            "head": chain_state._canonical_head_hash,
++            "state_hash": chain_state._tau_engine_state_hash,
++        }
++
++
++def _failing_replay(blocks, on_replay=None, hits=None):
++    """apply_block raises in a replay of the given blocks."""
++    hashes = {b.block_hash for b in blocks}
++
++    def apply_block(self, *a, **k):
++        blk = a[1] if len(a) > 1 else k.get("block")
++        if k.get("replay_mode") and blk is not None:
++            if on_replay is not None:
++                on_replay(blk)
++            if blk.block_hash in hashes:
++                if hits is not None:
++                    hits.append(blk.block_hash)
++                raise RuntimeError("replay fault")
++        return REAL_APPLY(self, *a, **k)
++    return patch.object(TauConsensusEngine, "apply_block", apply_block)
++
++
++def test_a_failed_replay_keeps_memory_at_the_head_with_no_second_replay(engine):
++    chain = _fork()
++    before = _memory()
++    assert before["head"] == chain["o1"].block_hash
++
++    hits = []
++    with _failing_replay([chain["n2"], chain["o1"]], hits=hits):
++        assert chain_state.maybe_update_canonical_head() is False
++
++    assert hits == [chain["n2"].block_hash]
++    assert _memory() == before
++    assert db.get_canonical_head()["block_hash"] == chain["o1"].block_hash
++
++
++def test_a_reader_during_the_replay_sees_the_head_before_it(engine):
++    if engine != "mock":
++        pytest.skip("the memory of chain_state is the same in both modes")
++    chain = _fork()
++    before = _memory()
++    seen = []
++
++    def read_from_another_thread(blk):
++        if blk.block_hash == chain["n2"].block_hash and not seen:
++            reader = threading.Thread(target=lambda: seen.append(_memory()))
++            reader.start()
++            reader.join(timeout=30)
++
++    with _failing_replay([], on_replay=read_from_another_thread):
++        assert chain_state.maybe_update_canonical_head() is True
++
++    assert seen == [before]
++    assert chain_state._canonical_head_hash == chain["n2"].block_hash
++
++
++def test_a_start_rebuild_publishes_the_state_it_reached(engine):
++    if engine != "mock":
++        pytest.skip("the publish of a start is the same in both modes")
++    chain = _fork()
++    with _failing_replay([chain["o1"]]):
++        result = chain_state.rebuild_state_from_blockchain(0)
++    assert not result.ok
++    assert chain_state._canonical_head_hash == chain["s1"].block_hash
++    assert chain_state._balances.get(CAROL) == 5
++    assert chain_state._last_transfer_ts.get(ALICE) == chain["s1"].header.timestamp
++
++
++def test_an_aborted_replay_loads_the_interpreter_again(engine):
++    chain = _fork()
++    events = []
++    real_restore = tau_manager.restore_full_tau_spec
++
++    def restore(*a, **k):
++        events.append("load")
++        return real_restore(*a, **k)
++
++    def mark(blk):
++        if blk.block_hash == chain["o1"].block_hash:
++            events.append("o1")
++
++    with _failing_replay([chain["n2"]], on_replay=mark), \
++            patch.object(tau_manager, "restore_full_tau_spec", restore):
++        assert chain_state.maybe_update_canonical_head() is False
++    assert "o1" not in events
++    assert events[-1] == "load"
++    assert tau_manager.tau_ready.is_set()
++
++
++def test_the_rule_accessors_use_the_replay_state_of_their_context(engine):
++    if engine != "mock":
++        pytest.skip("the accessors are the same in both modes")
++    before = _memory()
++    state = chain_state._ReplayState()
++    token = chain_state._replay_state.set(state)
++    try:
++        chain_state.save_application_rules_state("app-of-the-replay")
++        chain_state.save_effective_tau_spec("always ( o99[t] = 0 ).")
++        chain_state.save_consensus_rules_state("consensus-of-the-replay")
++        assert chain_state.get_application_rules_state().startswith("app-of-the-replay\n")
++        assert chain_state.get_consensus_rules_state() == "consensus-of-the-replay"
++        seen = []
++        reader = threading.Thread(target=lambda: seen.append(
++            (chain_state.get_application_rules_state(), chain_state.get_consensus_rules_state())))
++        reader.start()
++        reader.join(timeout=30)
++        assert seen == [(before["application_rules"], before["consensus_rules"])]
++    finally:
++        chain_state._replay_state.reset(token)
++    assert _memory() == before
++
++
++def test_a_rule_of_a_failed_replay_stays_out_of_memory(engine, monkeypatch):
++    if engine != "mock":
++        pytest.skip("the rules handler is bound only without worker-backed authority")
++    monkeypatch.setattr(tau_manager, "_rules_handler", None)
++    tau_manager.set_rules_handler(chain_state.save_effective_tau_spec)
++    chain_state.replay_tau_restore_plan(
++        chain_state.get_tau_restore_plan(use_persisted_state=True), source_prefix="startup")
++    rule = (f"always ( (i12[t]:bv[384] = {{ #x{BOB} }}:bv[384]) -> "
++            f"(o8[t]:bv[24] = {{ #x000005 }}:bv[24]) ).")
++    rule_tx = sign_payload({
++        "tx_type": "user_tx", "sender_pubkey": BOB, "sequence_number": 0,
++        "expiration_time": 9999999999, "expire_at_height": 5000,
++        "operations": {"0": rule}, "fee_limit": "1000"}, SK_BOB)
++    chain = _fork(n1_txs=[rule_tx])
++    before = _memory()
++    assert "o8[t]" not in before["application_rules"]
++    written = []
++    real_write = db.set_chain_state_value
++
++    def write(key, value):
++        if key == "full_tau_spec":
++            written.append(value)
++        return real_write(key, value)
++
++    seen = []
++
++    def read_from_another_thread(blk):
++        if blk.block_hash == chain["n2"].block_hash and not seen:
++            reader = threading.Thread(target=lambda: seen.append(_memory()))
++            reader.start()
++            reader.join(timeout=30)
++
++    with patch.object(db, "set_chain_state_value", write), \
++            _failing_replay([], on_replay=read_from_another_thread):
++        assert chain_state.maybe_update_canonical_head() is False
++    assert written == []
++    assert len(seen) == 1 and "o8[t]" not in seen[0]["application_rules"]
++    assert _memory() == before
++
++
++def _eligible(chain, advisory_answer):
++    """The real eligibility query, with a given advisory answer, and the in-process calls it made."""
++    import consensus.engine as engine_mod
++
++    class Advisory:
++        def evaluate_consensus(self, *a, **k):
++            return advisory_answer
++
++    calls = []
++
++    def inprocess(*a, **k):
++        calls.append(k.get("target_output_stream_index"))
++        raise RuntimeError("in-process call")
++
++    with patch.object(engine_mod.tau_advisory, "evaluator", lambda: Advisory()), \
++            patch.object(tau_manager, "communicate_with_tau", inprocess):
++        answer = REAL_ELIGIBILITY(TauConsensusEngine(), PROPOSER, 4, int(time.time()),
++                                  chain["o1"].block_hash)
++    return answer, calls
++
++
++def test_a_failed_interpreter_reset_takes_it_out_of_service(engine):
++    chain = _fork()
++    assert tau_manager.tau_ready.is_set()
++
++    def broken_restore(*a, **k):
++        raise RuntimeError("interpreter reset fault")
++
++    try:
++        with _failing_replay([chain["n2"]]), \
++                patch.object(tau_manager, "restore_full_tau_spec", broken_restore):
++            assert chain_state.maybe_update_canonical_head() is False
++        assert not tau_manager.inprocess_ready()
++        assert "Out of Service" in tau_manager.get_tau_process_status()
++        if engine == "mock":
++            assert not tau_manager.tau_ready.is_set()
++            assert _eligible(chain, None) == (False, [])
++        else:
++            # Only the fallback stops. The miner asks the advisory evaluator.
++            assert tau_manager.tau_ready.is_set()
++            assert _eligible(chain, {7: "1"}) == (True, [])
++            assert _eligible(chain, None) == (False, [])
++            with pytest.raises(Exception, match="out of service"):
++                tau_manager.communicate_with_tau(target_output_stream_index=7,
++                                                 input_stream_values={})
++    finally:
++        tau_manager.inprocess_out_of_service.clear()
++        tau_manager.tau_ready.set()
+diff --git a/tests/test_rule_offer_persistence.py b/tests/test_rule_offer_persistence.py
+index 478d4bc9..97aee0c5 100644
+--- a/tests/test_rule_offer_persistence.py
++++ b/tests/test_rule_offer_persistence.py
+@@ -319,8 +319,8 @@ def test_every_commit_site_persists_rule_offers():
+ 
+     A commit site may pass the arguments explicitly, or delegate to
+     `_canonical_state_kwargs` -- in which case the BUILDER is audited instead,
+-    so centralising the arguments cannot quietly drop one. The two-step
+-    `save_canonical_state_atomically` sites, the one-transaction
++    so centralising the arguments cannot quietly drop one. The startup
++    `save_canonical_state_atomically` site, the staged swap of a reorg, the one-transaction
+     `commit_prepared_block` site, and the non-authority
+     `commit_block_and_canonical_state` site are covered; a naive audit of the
+     first alone would never see the other two.
+@@ -361,7 +361,7 @@ def _delegates(call, *, via):
+                     return True
+         return False
+ 
+-    saves, commits, block_commits = [], [], []
++    saves, commits, block_commits, swaps = [], [], [], []
+     for node in ast.walk(tree):
+         if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+             continue
+@@ -371,12 +371,40 @@ def _delegates(call, *, via):
+             commits.append(node)
+         elif node.func.attr == "commit_block_and_canonical_state":
+             block_commits.append(node)
++        elif node.func.attr == "swap":
++            swaps.append(node)
+ 
+-    assert len(saves) == 2, (
+-        f"expected 2 save_canonical_state_atomically sites in chain_state "
+-        f"(startup snapshot, reorg), found {len(saves)}; a new one must also "
++    assert len(saves) == 1, (
++        f"expected 1 save_canonical_state_atomically site in chain_state "
++        f"(startup snapshot), found {len(saves)}; a new one must also "
+         "pass every hash-bound argument"
+     )
++    # The swaps of a reorg and a start take their rows from one builder.
++    replay_names = set()
++    for node in ast.walk(tree):
++        if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
++                and isinstance(node.value.func, ast.Name)
++                and node.value.func.id == "_replay_canonical_kwargs"):
++            replay_names |= {t.id for t in node.targets if isinstance(t, ast.Name)}
++    assert len(swaps) == 2, f"expected 2 staged swap sites (reorg, start), found {len(swaps)}"
++    for swap in swaps:
++        assert (swap.args and isinstance(swap.args[0], ast.Name)
++                and swap.args[0].id in replay_names), (
++            f"chain_state.py:{swap.lineno}: the swap must take its canonical rows "
++            "from _replay_canonical_kwargs"
++        )
++    replay_builder = next(
++        n for n in ast.walk(tree)
++        if isinstance(n, ast.FunctionDef) and n.name == "_replay_canonical_kwargs"
++    )
++    replay_returned = set()
++    for n in ast.walk(replay_builder):
++        if (isinstance(n, ast.Return) and isinstance(n.value, ast.Call)
++                and isinstance(n.value.func, ast.Name) and n.value.func.id == "dict"):
++            replay_returned |= {kw.arg for kw in n.value.keywords}
++    assert not required - replay_returned, (
++        f"_replay_canonical_kwargs omits {sorted(required - replay_returned)}"
++    )
+     assert len(commits) == 2, (
+         f"expected 2 commit_prepared_block sites in chain_state (block apply, "
+         f"journal rebuild), found {len(commits)}"
+diff --git a/tests/test_staged_reorg.py b/tests/test_staged_reorg.py
+new file mode 100644
+index 00000000..867df02b
+--- /dev/null
++++ b/tests/test_staged_reorg.py
+@@ -0,0 +1,553 @@
++"""A reorg replays the new branch on a staged store and swaps it in with one
++transaction. An abort drops the new side, so the stored state, memory and the
++serving owner stay at the prior head, and a plain restart agrees with them."""
++import contextlib
++import os
++import threading
++import time
++import traceback
++from unittest.mock import patch
++
++import pytest
++
++import chain_state
++import config
++import db
++import tau_authority as auth
++import tau_manager
++import tau_staging
++from consensus.engine import TauConsensusEngine
++from test_replay_state_isolation import (  # noqa: F401 - the engine fixture
++    ALICE, BOB, CAROL, PROPOSER, REPO, SK_ALICE, SK_BOB, _build, _commit, _env, _failing_replay, _fork,
++    _memory, _owner, _pay, engine, sign_payload,
++)
++
++# The engine fixture replaces the header check, so take the real one at import.
++REAL_VERIFY = TauConsensusEngine.verify_block_header
++
++
++def _workers():
++    """The live child processes of this test process (the evaluator workers)."""
++    pids = set()
++    for task in os.listdir("/proc/self/task"):
++        with open(f"/proc/self/task/{task}/children") as f:
++            pids.update(f.read().split())
++    live = 0
++    for pid in pids:
++        try:
++            with open(f"/proc/{pid}/stat") as f:
++                state = f.read().rsplit(")", 1)[1].split()[0]
++        except OSError:
++            continue
++        live += state != "Z"
++    return live
++
++
++@contextlib.contextmanager
++def _replay_owners():
++    made = []
++    real_for_replay = auth.AuthoritativeTauOwner.for_replay
++
++    def for_replay(self, store):
++        made.append(real_for_replay(self, store))
++        return made[-1]
++
++    with patch.object(auth.AuthoritativeTauOwner, "for_replay", for_replay):
++        yield made
++
++
++def _assert_dropped(made, workers_before):
++    assert len(made) == 1
++    assert made[0].state == auth.UNINITIALIZED and made[0]._session is None
++    assert _workers() == workers_before
++
++
++def _stored():
++    """The committed authority state and the canonical head on disk."""
++    return {
++        "journal": db.committed_journal_entries(),
++        "records": db._db_conn.execute(
++            "SELECT execution_id, tip FROM block_commits_v1 ORDER BY rowid").fetchall(),
++        "epoch": db.shrink_mapping_epoch(),
++        "head": db.get_canonical_head()["block_hash"],
++    }
++
++
++def _restart(engine):
++    """A plain restart: a new owner from the committed state, memory from the rows."""
++    if engine == "native":
++        restarted = _owner()
++        auth.reset(restarted)
++        restarted.initialize(cwd=REPO, env=_env())
++        assert restarted.active
++        restarted.verify_committed_anchors()
++    chain_state.load_state_from_db()
++    return chain_state._canonical_head_hash
++
++
++def _next_block(n):
++    return _commit([_pay(3, n)], int(time.time()) - 500)
++
++
++def test_a_failed_reorg_then_the_next_block_and_a_restart(engine):
++    chain = _fork()
++    live = auth.owner()
++    stored, workers = _stored(), _workers()
++    hits = []
++    with _failing_replay([chain["n2"], chain["o1"]], hits=hits), _replay_owners() as made:
++        assert chain_state.maybe_update_canonical_head() is False
++    assert hits == [chain["n2"].block_hash]
++    if engine == "native":
++        _assert_dropped(made, workers)
++    after = _stored()
++    if engine == "mock":
++        # The in-process interpreter interns its own shrink ids: insert-only.
++        after.pop("epoch"), stored.pop("epoch")
++    assert after == stored
++    assert auth.owner() is live
++    assert _memory()["head"] == chain["o1"].block_hash
++
++    o2 = _next_block(2)
++    assert db.get_canonical_head()["block_hash"] == o2.block_hash
++    assert _restart(engine) == o2.block_hash
++    if engine == "native":
++        assert db.latest_block_commit()["tip"] == o2.block_hash
++
++
++def test_a_refused_swap_changes_nothing(engine):
++    if engine != "native":
++        pytest.skip("only a swap with an owner checks the shrink mapping")
++    chain = _fork()
++    live = auth.owner()
++    before, stored, workers = _memory(), _stored(), _workers()
++
++    def move_the_mapping(blk):
++        if blk.block_hash == chain["n2"].block_hash:
++            db.get_shrink_id("bv16:f00d")
++
++    with _failing_replay([], on_replay=move_the_mapping), _replay_owners() as made:
++        assert chain_state.maybe_update_canonical_head() is False
++    _assert_dropped(made, workers)
++    after = _stored()
++    assert after["epoch"] != stored["epoch"]
++    assert {k: after[k] for k in ("journal", "records", "head")} == \
++        {k: stored[k] for k in ("journal", "records", "head")}
++    assert _memory() == before
++    assert auth.owner() is live and live.active
++
++    o2 = _next_block(2)
++    assert _restart(engine) == o2.block_hash
++
++
++def test_a_fault_after_the_swap_commit_serves_no_mixed_state(engine):
++    chain = _fork()
++    live = auth.owner()
++    real_confirm = db._confirm_rule_clauses
++    calls = []
++
++    def confirm(canonical):
++        calls.append(canonical)
++        if len(calls) == 1:
++            raise RuntimeError("fault after the commit")
++        return real_confirm(canonical)
++
++    was_ready = tau_manager.tau_ready.is_set()
++    try:
++        with patch.object(db, "_confirm_rule_clauses", confirm), _replay_owners() as made:
++            assert chain_state.maybe_update_canonical_head() is True
++        assert calls
++        assert db.get_canonical_head()["block_hash"] == chain["n2"].block_hash
++        assert _memory()["head"] == chain["n2"].block_hash
++        if engine == "native":
++            assert made[0].state == auth.UNINITIALIZED and made[0]._session is None
++            assert db.latest_block_commit()["tip"] == chain["n2"].block_hash
++            serving = auth.owner()
++            assert serving is live and not serving.active
++            assert not live._ready.is_set()
++            with pytest.raises(auth.AuthorityUnavailable):
++                serving.current()
++        else:
++            assert not tau_manager.inprocess_ready()
++            assert not tau_manager.tau_ready.is_set()
++        assert _restart(engine) == chain["n2"].block_hash
++    finally:
++        tau_manager.inprocess_out_of_service.clear()
++        if was_ready:
++            tau_manager.tau_ready.set()
++
++
++def test_a_good_reorg_switches_memory_and_the_owner_and_a_restart_agrees(engine):
++    chain = _fork()
++    live = auth.owner()
++    swaps = []
++    real_swap = tau_staging.StagedStore.swap
++
++    def swap(self, canonical, **kwargs):
++        swaps.append(canonical["head_hash"])
++        return real_swap(self, canonical, **kwargs)
++
++    with patch.object(tau_staging.StagedStore, "swap", swap):
++        assert chain_state.maybe_update_canonical_head() is True
++    assert swaps == [chain["n2"].block_hash]
++    assert db.get_canonical_head()["block_hash"] == chain["n2"].block_hash
++    assert _memory()["head"] == chain["n2"].block_hash
++    if engine == "native":
++        serving = auth.owner()
++        assert serving is not live and serving.active
++        assert serving.store is db
++        assert live._ready.is_set() and serving._ready is live._ready
++        tips = [tip for _, tip in _stored()["records"]]
++        assert tips == [db.get_genesis_hash(), chain["s1"].block_hash,
++                        chain["n1"].block_hash, chain["n2"].block_hash]
++    assert _restart(engine) == chain["n2"].block_hash
++
++
++def test_a_mock_reorg_with_a_rule_and_an_interning_writes_at_the_swap(engine, monkeypatch):
++    if engine != "mock":
++        pytest.skip("the rules handler is bound only without worker-backed authority")
++    monkeypatch.setattr(tau_manager, "_rules_handler", None)
++    tau_manager.set_rules_handler(chain_state.save_effective_tau_spec)
++    chain_state.replay_tau_restore_plan(
++        chain_state.get_tau_restore_plan(use_persisted_state=True), source_prefix="startup")
++    rule = (f"always ( (i12[t]:bv[384] = {{ #x{BOB} }}:bv[384]) -> "
++            f"(o8[t]:bv[24] = {{ #x000005 }}:bv[24]) ).")
++    rule_tx = sign_payload({
++        "tx_type": "user_tx", "sender_pubkey": BOB, "sequence_number": 0,
++        "expiration_time": 9999999999, "expire_at_height": 5000,
++        "operations": {"0": rule}, "fee_limit": "1000"}, SK_BOB)
++    # n1 changes nothing, so n2 with the rule is built on the state of s1.
++    t0 = int(time.time()) - 1000
++    s1 = _commit([_pay(5, 0)], t0 + 10)
++    n1 = _build([], s1.block_hash, 2, t0 + 101)
++    n2 = _build([rule_tx], n1.block_hash, 3, t0 + 102)
++    _commit([_pay(7, 1)], t0 + 20)
++    for blk in (n1, n2):
++        assert chain_state.ingest_block(blk).status == "added"
++    assert "o8[t]" not in chain_state.get_application_rules_state()
++
++    written = []
++    real_write = db.set_chain_state_value
++
++    def write(key, value):
++        if key == "full_tau_spec":
++            written.append(value)
++        return real_write(key, value)
++
++    def intern(blk):
++        if blk.block_hash == n2.block_hash:
++            db.get_shrink_id("bv16:beef")
++
++    with patch.object(db, "set_chain_state_value", write), _failing_replay([], on_replay=intern):
++        assert chain_state.maybe_update_canonical_head() is True
++    assert written == []
++    assert db.get_canonical_head()["block_hash"] == n2.block_hash
++    assert "o8[t]" in chain_state.get_application_rules_state()
++    assert db.get_chain_state_value("full_tau_spec") == chain_state.get_application_rules_state()
++
++
++def test_an_out_of_service_mock_node_refuses_a_reorg(engine):
++    if engine != "mock":
++        pytest.skip("with worker-backed authority the replay does not use this interpreter")
++    chain = _fork()
++    before, stored = _memory(), _stored()
++    tau_manager.inprocess_out_of_service.set()
++    tau_manager.tau_ready.clear()
++    try:
++        assert chain_state.maybe_update_canonical_head() is None
++        assert _memory() == before
++        assert _stored() == stored
++    finally:
++        tau_manager.inprocess_out_of_service.clear()
++        tau_manager.tau_ready.set()
++
++
++def test_an_out_of_service_interpreter_is_not_loaded_by_a_reorg(engine):
++    if engine != "native":
++        pytest.skip("a mock node with this event refuses the reorg")
++    chain = _fork()
++    loads = []
++    tau_manager.inprocess_out_of_service.set()
++    try:
++        with patch.object(tau_manager, "restore_full_tau_spec",
++                          lambda *a, **k: loads.append(a)), \
++                patch.object(chain_state, "_inprocess_consensus_stale", lambda: True), \
++                patch.object(tau_manager, "tau_direct_interface", object()), \
++                patch.object(tau_manager, "tau_test_mode", False):
++            assert chain_state.maybe_update_canonical_head() is True
++            assert chain_state.reload_consensus_interpreter_from_state(force=True) is False
++        assert loads == []
++        assert _memory()["head"] == chain["n2"].block_hash
++    finally:
++        tau_manager.inprocess_out_of_service.clear()
++
++
++def _build_with_rules(txs, parent, number, ts):
++    """`_build`, with the rules of `txs` as candidates of the proposal."""
++    rules = [tx["operations"]["0"] for tx in txs if "0" in (tx.get("operations") or {})]
++    real = auth.AuthoritativeTauOwner.build_proposal
++
++    def build_proposal(self, *, candidate_rules=(), label="proposal", **k):
++        return real(self, candidate_rules=list(candidate_rules) or rules, label=label, **k)
++
++    with patch.object(auth.AuthoritativeTauOwner, "build_proposal", build_proposal):
++        return _build(txs, parent, number, ts)
++
++
++# Writes before the swap that no read of the committed state depends on.
++NAMED_EXCEPTIONS = {"tau_strings", "retractable_events", "mempool"}
++
++
++def test_the_writes_before_the_swap_of_a_reorg_are_named_exceptions(engine, monkeypatch):
++    if engine == "mock":
++        monkeypatch.setattr(tau_manager, "_rules_handler", None)
++        tau_manager.set_rules_handler(chain_state.save_effective_tau_spec)
++        chain_state.replay_tau_restore_plan(
++            chain_state.get_tau_restore_plan(use_persisted_state=True), source_prefix="startup")
++    # BOB appears in no rule before this one, so its key is a new constant.
++    rule = (f"always ( (i12[t]:bv[384] = {{ #x{BOB} }}:bv[384]) -> "
++            f"(o8[t]:bv[24] = {{ #x000005 }}:bv[24]) ).")
++    rule_tx = sign_payload({
++        "tx_type": "user_tx", "sender_pubkey": BOB, "sequence_number": 0,
++        "expiration_time": 9999999999, "expire_at_height": 5000,
++        "operations": {"0": rule}, "fee_limit": "1000"}, SK_BOB)
++    park = sign_payload({
++        "tx_type": "retractable_transfer", "sender_pubkey": ALICE, "sequence_number": 1,
++        "expiration_time": 9999999999, "expire_at_height": 5000, "fee_limit": "1000",
++        "recipient_pubkey": CAROL, "amount": 11, "release_at_height": 40}, SK_ALICE)
++    # The real header check needs the test proposer in the validator set.
++    monkeypatch.setattr(chain_state, "_genesis_active_validators", [PROPOSER])
++    chain_state._lifecycle_manager.active_validators = [PROPOSER]
++    t0 = int(time.time()) - 1000
++    s1 = _commit([_pay(5, 0)], t0 + 10)
++    n1 = _build([], s1.block_hash, 2, t0 + 101)
++    n2 = _build_with_rules([park, rule_tx], n1.block_hash, 3, t0 + 102)
++    _commit([_pay(7, 1)], t0 + 20)
++    for blk in (n1, n2):
++        assert chain_state.ingest_block(blk).status == "added"
++
++    writes, swapping = [], []
++    real_swap = tau_staging.StagedStore.swap
++
++    def swap(self, canonical, **kwargs):
++        swapping.append(dict(self._shrink))
++        return real_swap(self, canonical, **kwargs)
++
++    def trace(sql):
++        head = sql.lstrip().split(None, 1)[0].upper()
++        if not swapping and head in ("INSERT", "UPDATE", "DELETE", "REPLACE"):
++            words = sql.replace("(", " ").split()
++            marker = next((w for w in ("INTO", "FROM") if w in words), None)
++            table = words[words.index(marker) + 1] if marker else words[1]
++            writes.append((head, table, "".join(traceback.format_stack(limit=8)[:-1])
++                           if table == "tau_shrink_ids" else ""))
++
++    db._db_conn.set_trace_callback(trace)
++    try:
++        with patch.object(TauConsensusEngine, "verify_block_header", REAL_VERIFY), \
++                patch.object(tau_staging.StagedStore, "swap", swap):
++            moved = chain_state.maybe_update_canonical_head()
++    finally:
++        db._db_conn.set_trace_callback(None)
++    assert moved is True and swapping
++    tables = {table for _, table, _ in writes}
++    allowed = NAMED_EXCEPTIONS | ({"tau_shrink_ids"} if engine == "mock" else set())
++    assert tables <= allowed, [w for w in writes if w[1] not in allowed]
++    assert "tau_strings" in tables and "retractable_events" in tables
++    assert "o8[t]" in chain_state.get_application_rules_state()
++    if engine == "native":
++        assert any(rule == row.get("rule_text") for row in db.committed_journal_entries())
++
++
++@pytest.mark.parametrize("moved", [False, True], ids=["staged-id", "staged-id-and-moved-mapping"])
++def test_a_native_reorg_that_allocates_a_new_shrink_id(engine, monkeypatch, moved):
++    if engine != "native":
++        pytest.skip("only worker-backed authority allocates through the staged store")
++    monkeypatch.setattr(chain_state, "_genesis_active_validators", [PROPOSER])
++    chain_state._lifecycle_manager.active_validators = [PROPOSER]
++    # No earlier block pays BOB, so the replay allocates an id for BOB.
++    to_bob = sign_payload({
++        "tx_type": "user_tx", "sender_pubkey": ALICE, "sequence_number": 1,
++        "expiration_time": 9999999999, "expire_at_height": 5000,
++        "operations": {"1": [[ALICE, BOB, "9"]]}, "fee_limit": "1000"}, SK_ALICE)
++    t0 = int(time.time()) - 1000
++    s1 = _commit([_pay(5, 0)], t0 + 10)
++    n1 = _build([], s1.block_hash, 2, t0 + 101)
++    n2 = _build([to_bob], n1.block_hash, 3, t0 + 102)
++    _commit([_pay(7, 1)], t0 + 20)
++    for blk in (n1, n2):
++        assert chain_state.ingest_block(blk).status == "added"
++    stored, workers, staged = _stored(), _workers(), []
++    real_swap = tau_staging.StagedStore.swap
++
++    def swap(self, canonical, **kwargs):
++        staged.append(dict(self._shrink))
++        return real_swap(self, canonical, **kwargs)
++
++    def intern(blk):
++        if moved and blk.block_hash == n2.block_hash:
++            db.get_shrink_id("bv384:" + "cd" * 48)
++
++    with patch.object(TauConsensusEngine, "verify_block_header", REAL_VERIFY), \
++            patch.object(tau_staging.StagedStore, "swap", swap), \
++            _failing_replay([], on_replay=intern), _replay_owners() as made:
++        result = chain_state.maybe_update_canonical_head()
++    assert len(staged) == 1 and list(staged[0]) == ["bv384:" + BOB.lower()]
++    on_disk = dict(db._db_conn.execute("SELECT key, id FROM tau_shrink_ids").fetchall())
++    if moved:
++        # The swap refuses a moved mapping and drops the new side.
++        assert result is False
++        _assert_dropped(made, workers)
++        assert "bv384:" + BOB.lower() not in on_disk
++        assert {k: v for k, v in _stored().items() if k != "epoch"} == \
++            {k: v for k, v in stored.items() if k != "epoch"}
++        # The next attempt starts from the moved mapping and commits.
++        with patch.object(TauConsensusEngine, "verify_block_header", REAL_VERIFY), \
++                patch.object(tau_staging.StagedStore, "swap", swap):
++            assert chain_state.maybe_update_canonical_head() is True
++        on_disk = dict(db._db_conn.execute("SELECT key, id FROM tau_shrink_ids").fetchall())
++        assert len(staged) == 2
++        assert on_disk["bv384:" + BOB.lower()] == staged[1]["bv384:" + BOB.lower()]
++        assert db.get_canonical_head()["block_hash"] == n2.block_hash
++    else:
++        assert result is True
++        assert on_disk["bv384:" + BOB.lower()] == staged[0]["bv384:" + BOB.lower()]
++        assert db.get_canonical_head()["block_hash"] == n2.block_hash
++        assert _restart(engine) == n2.block_hash
++
++
++class _Stop(BaseException):
++    pass
++
++
++def test_an_exception_out_of_the_replay_drops_the_new_side(engine):
++    if engine != "native":
++        pytest.skip("only worker-backed authority has a replay owner")
++    chain = _fork()
++    live = auth.owner()
++    before, stored, workers = _memory(), _stored(), _workers()
++    seen = []
++
++    def stop(blk):
++        if blk.block_hash == chain["n2"].block_hash:
++            seen.append((made[0].state, _workers()))
++            raise _Stop()
++
++    with _replay_owners() as made, _failing_replay([], on_replay=stop), pytest.raises(_Stop):
++        chain_state.maybe_update_canonical_head()
++    # The replay worker is lent to the proposal of n2 when the replay stops.
++    assert seen and seen[0][0] != auth.UNINITIALIZED and seen[0][1] > workers
++    _assert_dropped(made, workers)
++    assert auth.owner() is live and live.active
++    assert _memory() == before
++    assert _stored() == stored
++
++
++def test_a_switch_to_an_owner_with_no_evaluator_takes_it_out_of_service():
++    ready = threading.Event()
++    ready.set()
++    live = auth.AuthoritativeTauOwner(ready=ready)
++    auth.reset(live)
++    try:
++        new = live.for_replay(store=object())
++        auth.switch_to(new)
++        assert auth.owner() is new
++        assert new.store is db
++        assert new.state == auth.UNAVAILABLE
++        assert not ready.is_set()
++    finally:
++        auth.reset(None)
++
++
++@pytest.mark.parametrize("ready", [None, threading.Event()], ids=["no-event", "clear-event"])
++def test_a_switch_to_a_serving_owner_sets_the_ready_event(ready):
++    auth.reset(auth.AuthoritativeTauOwner(ready=ready))
++    try:
++        new = auth.owner().for_replay(store=object())
++        with new._lock:
++            new._serve(object())
++        auth.switch_to(new)
++        assert auth.owner() is new and new.active
++        assert ready is None or ready.is_set()
++    finally:
++        auth.reset(None)
++
++
++def test_a_start_rebuild_swaps_one_record_for_each_block(engine):
++    if engine != "native":
++        pytest.skip("only worker-backed authority has a journal")
++    chain = _fork()
++    live = auth.owner()
++    before, workers = _stored(), _workers()
++    with _replay_owners() as made:
++        result = chain_state.rebuild_state_from_blockchain(0)
++    assert result.ok
++    assert auth.owner() is live and live.active
++    assert len(made) == 1 and made[0]._session is None
++    assert _workers() == workers
++    after = _stored()
++    assert [tip for _, tip in after["records"]] == [
++        db.get_genesis_hash(), chain["s1"].block_hash, chain["o1"].block_hash]
++    assert after["head"] == before["head"] == chain["o1"].block_hash
++    live.verify_committed_anchors()
++    assert _memory()["head"] == chain["o1"].block_hash
++
++
++def test_a_start_rebuild_publishes_inside_the_admission_window(engine):
++    # Admission must not check a transaction against half-published memory.
++    if engine != "native":
++        pytest.skip("only worker-backed authority takes the staged path")
++    _fork()
++    held = []
++    real_publish = chain_state._publish_replay_state
++
++    def publish(state):
++        held.append(chain_state._admission_lock.locked())
++        real_publish(state)
++
++    with patch.object(chain_state, "_publish_replay_state", publish):
++        result = chain_state.rebuild_state_from_blockchain(0)
++    assert result.ok
++    assert held == [True]
++
++
++def test_the_audit_with_a_tip_replays_on_a_replay_owner(engine, tmp_path, monkeypatch):
++    if engine != "native":
++        pytest.skip("the audit replays on native only")
++    import importlib.util
++    spec = importlib.util.spec_from_file_location(
++        "audit_authority_cutover", os.path.join(REPO, "scripts", "audit_authority_cutover.py"))
++    audit = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(audit)
++    monkeypatch.setattr(chain_state, "_genesis_active_validators", [PROPOSER])
++    chain_state._lifecycle_manager.active_validators = [PROPOSER]
++    chain = _fork()
++    seeds = {name: getattr(chain_state, name) for name in (
++        "_genesis_accounts_state", "_genesis_active_validators", "_genesis_vote_quorum",
++        "_genesis_eligibility_mode", "_genesis_fee_beneficiary")}
++    real_load = chain_state.load_genesis
++
++    def load_genesis(path, authority=False):
++        real_load(path, authority=authority)
++        for name, value in seeds.items():  # the test chain starts from these values
++            setattr(chain_state, name, value)
++
++    monkeypatch.setattr(chain_state, "load_genesis", load_genesis)
++    copy = audit.copy_database(config.STRING_DB_PATH, tmp_path / "audit")
++    result, registry = audit.replay(copy, os.path.join(REPO, "data", "genesis.json"), tip=1)
++    assert result.ok, result
++    assert chain_state._canonical_head_hash == chain["s1"].block_hash
++    assert db.latest_block_commit()["tip"] == chain["s1"].block_hash
++    assert registry == dict(chain_state._lifecycle_manager.rule_offers.accepted_clauses)
++
++
++def test_a_failed_start_rebuild_writes_nothing_and_keeps_memory(engine):
++    if engine != "native":
++        pytest.skip("only worker-backed authority has a journal")
++    chain = _fork()
++    before, stored, workers = _memory(), _stored(), _workers()
++    with _failing_replay([chain["o1"]]), _replay_owners() as made:
++        result = chain_state.rebuild_state_from_blockchain(0)
++    assert not result.ok
++    _assert_dropped(made, workers)
++    assert _stored() == stored
++    assert _memory() == before
+diff --git a/tests/test_staged_reorg_kill.py b/tests/test_staged_reorg_kill.py
+new file mode 100644
+index 00000000..5b647aa5
+--- /dev/null
++++ b/tests/test_staged_reorg_kill.py
+@@ -0,0 +1,228 @@
++"""A real SIGKILL of a process that runs a reorg, then a plain restart in a new
++process. The stored state is the complete old state or the complete new state,
++so the restart needs no flag and the committed anchors agree."""
++import contextlib
++import ctypes
++import json
++import os
++import select
++import shutil
++import signal
++import subprocess
++import sys
++import threading
++import time
++import uuid
++from unittest.mock import patch
++
++import pytest
++
++import chain_state
++import config
++import db
++import tau_authority as auth
++from test_replay_state_isolation import (  # noqa: F401 - the engine fixture
++    PROPOSER, REPO, _env, _failing_replay, _fork, _native_available, _owner, engine,
++)
++
++THIS = os.path.relpath(__file__, REPO)
++CHILD_SECONDS = 600
++PREFIX = "REORG_KILL "
++_OUTPUT = []  # the last output lines of a child, for a failure message
++GENESIS_SEEDS = ("_genesis_accounts_state", "_genesis_active_validators", "_genesis_vote_quorum",
++                 "_genesis_eligibility_mode", "_genesis_fee_beneficiary")
++
++
++def _say(line):
++    print(f"{PREFIX}{line}", flush=True)
++
++
++def _stop_here(point):
++    _say(f"AT {point}")
++    threading.Event().wait()
++
++
++@contextlib.contextmanager
++def _hold_at(point, block_hash):
++    if point == "replay":
++        def hold(blk):
++            if blk.block_hash == block_hash:
++                _stop_here(point)
++        with _failing_replay([], on_replay=hold):
++            yield
++    elif point == "swap":
++        real_write = db._write_canonical_state_rows
++
++        def write(*a, **k):
++            real_write(*a, **k)
++            _stop_here(point)  # inside the swap transaction, before its commit
++        with patch.object(db, "_write_canonical_state_rows", write):
++            yield
++    else:
++        with patch.object(db, "_confirm_rule_clauses", lambda canonical: _stop_here(point)):
++            yield
++
++
++@pytest.mark.skipif("REORG_KILL_POINT" not in os.environ, reason="runs only as a child")
++def test_kill_child(engine):
++    if engine != "native":
++        pytest.skip("the child runs on native")
++    point = os.environ["REORG_KILL_POINT"]
++    chain = _announce(_chain_with_validators())
++    with _hold_at(point, chain["n2"].block_hash):
++        chain_state.maybe_update_canonical_head()
++    _say("END")
++
++
++def _chain_with_validators():
++    """The fork of the isolation tests, with the validator set that a real start needs."""
++    chain_state._genesis_active_validators = [PROPOSER]
++    chain_state._lifecycle_manager.active_validators = [PROPOSER]
++    return _fork()
++
++
++def _announce(chain):
++    _say(f"DB {config.STRING_DB_PATH}")
++    _say(" ".join(f"{name}={blk.block_hash}" for name, blk in chain.items()))
++    _say("SEEDS " + json.dumps({name: getattr(chain_state, name) for name in GENESIS_SEEDS}))
++    return chain
++
++
++def _forget(tip=None):
++    """No journal and no records, or only those of the blocks before `tip`."""
++    where, args = (" WHERE tip = ?", (tip,)) if tip else ("", ())
++    with db._db_lock, db._db_conn:
++        db._db_conn.execute("DELETE FROM tau_journal_v1" + where, args)
++        db._db_conn.execute("DELETE FROM block_commits_v1" + where, args)
++
++
++@pytest.mark.skipif("REORG_START_MODE" not in os.environ, reason="runs only as a child")
++def test_start_kill_child(engine):
++    if engine != "native":
++        pytest.skip("the child runs on native")
++    mode, point = os.environ["REORG_START_MODE"], os.environ["REORG_KILL_POINT"]
++    chain = _chain_with_validators()
++    _forget(chain["o1"].block_hash if mode == auth.REBUILD_DISCARD else None)
++    _announce(chain)
++    owner = _owner()
++    auth.reset(owner)
++    with _hold_at(point, chain["o1"].block_hash):
++        owner.initialize(cwd=REPO, env=_env(), rebuild=mode)
++    _say("END")
++
++
++@pytest.mark.skipif("REORG_RESTART_DB" not in os.environ, reason="runs only as a child")
++def test_restart_child():
++    """The start of server.py: the state load, then the authority from the committed state."""
++    prev_path, prev_conn = config.STRING_DB_PATH, db._db_conn
++    config.set_database_path(os.environ["REORG_RESTART_DB"])
++    db._db_conn = None
++    db.init_db()
++    try:
++        chain_state.initialize_persistent_state(authority=True)
++        # A start replay seeds from the genesis values of the test chain.
++        for name, value in json.loads(os.environ["REORG_RESTART_SEEDS"]).items():
++            setattr(chain_state, name, value)
++        auth.reset(None)
++        owner = auth.owner()
++        owner.initialize(baseline=auth.program_baseline(),
++                         rebuild=auth.rebuild_mode_from_env(os.environ.get("REORG_RESTART_MODE")))
++        owner.verify_committed_anchors()
++        _say(f"HEAD {db.get_canonical_head()['block_hash']} "
++             f"TIP {db.latest_block_commit()['tip']} "
++             f"MEM {chain_state._canonical_head_hash} ACTIVE {owner.active}")
++    finally:
++        auth.reset(None)
++        db._db_conn.close()
++        db._db_conn = prev_conn
++        config.set_database_path(prev_path)
++
++
++def _die_with_parent():
++    ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
++
++
++def _run_child(extra_env, nodeid, kill_at=None):
++    """Run one child test in its own bounded unit. Return its prefixed lines."""
++    unit = f"reorg-kill-{uuid.uuid4().hex[:12]}"
++    env = _env()
++    env.update(extra_env, TAU_FORCE_TEST="0")
++    cmd = ["systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={unit}",
++           "-p", "TasksMax=60", "-p", "MemoryMax=1500M", "-p", "MemorySwapMax=0",
++           "-p", f"RuntimeMaxSec={CHILD_SECONDS}",
++           sys.executable, "-m", "pytest", "-q", "-s", "-p", "no:cacheprovider", nodeid]
++    proc = subprocess.Popen(cmd, cwd=REPO, env=env, stdin=subprocess.DEVNULL,
++                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
++                            preexec_fn=_die_with_parent)
++    lines, killed, pending = [], False, b""
++    deadline = time.monotonic() + CHILD_SECONDS
++    try:
++        while not killed and time.monotonic() < deadline:
++            ready, _, _ = select.select([proc.stdout], [], [], deadline - time.monotonic())
++            if not ready:
++                break
++            # A buffered readline can keep a line where select does not see it.
++            chunk = os.read(proc.stdout.fileno(), 65536)
++            # At the end, a last line with no newline still counts.
++            *complete, pending = (pending + chunk).split(b"\n") if chunk else (pending, b"")
++            for raw in complete:
++                line = raw.decode("utf-8", "replace")
++                _OUTPUT.append(line.rstrip())
++                del _OUTPUT[:-40]
++                if line.startswith(PREFIX):
++                    lines.append(line[len(PREFIX):].strip())
++                    if kill_at is not None and lines[-1] == kill_at:
++                        os.kill(proc.pid, signal.SIGKILL)
++                        killed = True
++                        break
++            if not chunk:
++                break
++        proc.wait(timeout=60)
++    finally:
++        if proc.poll() is None:
++            proc.kill()
++            proc.wait()
++        proc.stdout.close()
++        subprocess.run(["systemctl", "--user", "stop", unit], stdin=subprocess.DEVNULL,
++                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++    if kill_at is not None:
++        assert killed, f"the child never reached {kill_at}: {lines}"
++        assert proc.returncode == -signal.SIGKILL
++    return lines
++
++
++@pytest.mark.parametrize("point, survivor", [
++    ("replay", "o1"), ("swap", "o1"), ("after", "n2"),
++])
++def test_a_kill_during_a_reorg_then_a_plain_restart(point, survivor):
++    _kill_then_restart({"REORG_KILL_POINT": point}, "test_kill_child[native]", point,
++                       survivor, restart_mode=None)
++
++
++def _kill_then_restart(child_env, child, point, survivor, *, restart_mode):
++    if not _native_available():
++        pytest.skip("native tau module not built")
++    if shutil.which("systemd-run") is None:
++        pytest.skip("the child needs systemd-run for its bound")
++    lines = _run_child(child_env, f"{THIS}::{child}", kill_at=f"AT {point}")
++    db_path = lines[0][3:]
++    chain = dict(item.split("=") for item in lines[1].split())
++    restart_env = {"REORG_RESTART_DB": db_path, "REORG_RESTART_SEEDS": lines[2][6:]}
++    if restart_mode:
++        restart_env["REORG_RESTART_MODE"] = restart_mode
++    restart = _run_child(restart_env, f"{THIS}::test_restart_child")
++    head = chain[survivor]
++    assert restart[-1:] == [f"HEAD {head} TIP {head} MEM {head} ACTIVE True"], \
++        "\n".join(_OUTPUT)
++
++
++# A start keeps its head. After a kill, start again with the same flag,
++# or with no flag after the swap commit.
++@pytest.mark.parametrize("mode, point, restart_mode", [
++    ("1", "replay", "1"), ("1", "swap", "1"), ("1", "after", None),
++    ("discard", "replay", "discard"), ("discard", "after", None),
++])
++def test_a_kill_during_a_start_rebuild_then_a_start_again(mode, point, restart_mode):
++    rebuild = auth.rebuild_mode_from_env(mode)
++    _kill_then_restart({"REORG_START_MODE": rebuild, "REORG_KILL_POINT": point},
++                       "test_start_kill_child[native]", point, "o1", restart_mode=restart_mode)
+diff --git a/tests/test_staged_store.py b/tests/test_staged_store.py
+new file mode 100644
+index 00000000..28c1e59d
+--- /dev/null
++++ b/tests/test_staged_store.py
+@@ -0,0 +1,358 @@
++"""A replay keeps its writes private until the complete state can commit."""
++
++from copy import deepcopy
++import pytest
++
++import db
++import tau_allocator
++from tau_staging import StagedStore
++
++
++def _canonical(tip):
++    return dict(head_hash=tip, head_num=2, balances={tip: 17}, sequences={tip: 3},
++                last_transfer_ts={tip: 9}, application_rules=tip, consensus_rules=tip,
++                active_consensus_id=tip, pending_updates=[], votes=[], scheduled=[],
++                archival=[])
++
++
++def _commit(store, number, **overrides):
++    head, sequence = store.committed_journal_head()
++    args = dict(
++        execution_id=f'exec-{number}', tip=f'tip-{number}', parent=f'tip-{number - 1}',
++        journal_entries=[dict(seq=sequence + 1, kind='revision', phase='apply',
++                              rule_text=f'rule-{number}', inputs={'i1': ['1']},
++                              units=[('rule', True)], identity={'source': ['replay']},
++                              prev=head, link=f'link-{number}')],
++        expected_journal_seq=sequence, allocation_delta={f'key-{number}': number + 1},
++        expected_epoch=store.shrink_mapping_epoch(), journal_head=f'link-{number}',
++        allocator_digest=f'digest-{number}', plan_id=f'plan-{number}',
++        plan_json='{}', spec_revision=number, time_point=number,
++        timestamp=100 - number,
++    )
++    args.update(overrides)
++    return store.commit_prepared_block(**args)
++
++
++def _seed():
++    with db._db_lock, db._db_conn:
++        for table in ('tau_journal_v1', 'block_commits_v1', 'tau_shrink_ids',
++                      'chain_state', 'accounts'):
++            db._db_conn.execute(f'DELETE FROM {table}')
++    _commit(db, 0, canonical=_canonical('old'))
++    db.set_chain_state_value('full_tau_spec', 'old-spec')
++
++
++def _staged():
++    store = StagedStore()
++    _commit(store, 1)
++    _commit(store, 2)
++    store.full_tau_spec = 'new-spec'
++    return store
++
++
++def _disk():
++    with db._db_lock:
++        tables = db._db_conn.execute(
++            "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
++        ).fetchall()
++        return {name: db._db_conn.execute(f'SELECT * FROM "{name}" ORDER BY rowid').fetchall()
++                for (name,) in tables}
++
++
++class _Writes:
++    def __init__(self, connection, fail_after=None):
++        self.connection = connection
++        self.fail_after = fail_after
++        self.statements = []
++
++    def __getattr__(self, name):
++        return getattr(self.connection, name)
++
++    def __enter__(self):
++        self.connection.__enter__()
++        return self
++
++    def __exit__(self, *args):
++        return self.connection.__exit__(*args)
++
++    def execute(self, sql, *args):
++        return self._execute(self.connection, sql, *args)
++
++    def _execute(self, target, sql, *args):
++        result = target.execute(sql, *args)
++        if sql.split()[0].upper() in {'INSERT', 'UPDATE', 'DELETE', 'REPLACE'}:
++            self.statements.append(sql)
++            if len(self.statements) == self.fail_after:
++                raise RuntimeError('swap write failed')
++        return result
++
++    def cursor(self):
++        outer = self
++
++        class Cursor:
++            def __init__(self):
++                self.inner = outer.connection.cursor()
++
++            def __getattr__(self, name):
++                return getattr(self.inner, name)
++
++            def execute(self, sql, *args):
++                return outer._execute(self.inner, sql, *args)
++
++        return Cursor()
++
++
++def test_swap_publishes_all_rows_in_one_transaction(temp_database):
++    _seed()
++    store = _staged()
++    trace = []
++    db._db_conn.set_trace_callback(trace.append)
++    try:
++        store.swap(_canonical('new'))
++    finally:
++        db._db_conn.set_trace_callback(None)
++    assert sum(sql.startswith('BEGIN') for sql in trace) == 1
++    assert trace[-1] == 'COMMIT'
++    assert db.committed_journal_entries() == store.committed_journal_entries()
++    assert db.lookup_shrink_id('key-0') == 1
++    assert db.lookup_shrink_id('key-1') == 2
++    assert db.lookup_shrink_id('key-2') == 3
++    assert db.get_chain_state_value('full_tau_spec') == 'new-spec'
++    assert db.get_chain_state_value('canonical_head_hash') == 'new'
++    with db._db_lock:
++        assert db._db_conn.execute('SELECT * FROM accounts').fetchall() == [('new', 17, 3, 9)]
++    assert db.find_block_commit('exec-0') is None
++    assert db.find_block_commit('exec-2') == store.latest_block_commit()
++
++
++def test_each_swap_write_rolls_back_the_complete_old_state(temp_database, monkeypatch):
++    _seed()
++    store = _staged()
++    real = db._db_conn
++    writes = _Writes(real)
++    with monkeypatch.context() as patch:
++        patch.setattr(db, '_db_conn', writes)
++        store.swap(_canonical('new'))
++    assert len(writes.statements) > 10
++    for step in range(1, len(writes.statements) + 1):
++        _seed()
++        store = _staged()
++        before = _disk()
++        with monkeypatch.context() as patch:
++            patch.setattr(db, '_db_conn', _Writes(real, fail_after=step))
++            with pytest.raises(RuntimeError, match='swap write failed'):
++                store.swap(_canonical('new'))
++        assert _disk() == before, f'write {step}: {writes.statements[step - 1]}'
++    print(f'rollback coverage: {len(writes.statements)} write steps')
++
++
++def test_without_an_owner_the_journal_and_records_stay(temp_database):
++    _seed()
++    before = _disk()
++    store = _staged()
++    store.full_tau_spec = None
++    store.swap(_canonical('mock'), has_owner=False)
++    after = _disk()
++    for table in ('tau_journal_v1', 'block_commits_v1'):
++        assert after[table] == before[table]
++    assert db.get_chain_state_value('canonical_head_hash') == 'mock'
++    assert db.get_chain_state_value('full_tau_spec') == 'old-spec'
++
++
++@pytest.mark.parametrize('has_owner, with_delta', [(True, True), (True, False),
++                                                (False, True)])
++def test_a_moved_epoch_refuses_without_writes(temp_database, with_delta, has_owner):
++    _seed()
++    store = _staged() if with_delta else StagedStore()
++    db.get_shrink_id('another-writer')
++    before = _disk()
++    trace = []
++    db._db_conn.set_trace_callback(trace.append)
++    try:
++        with pytest.raises(ValueError, match='shrink mapping moved'):
++            store.swap(_canonical('new'), has_owner=has_owner)
++    finally:
++        db._db_conn.set_trace_callback(None)
++    assert not [sql for sql in trace if sql.split()[0].upper() in
++                {'INSERT', 'UPDATE', 'DELETE', 'REPLACE'}]
++    assert _disk() == before
++
++
++def test_without_an_owner_interning_does_not_block_the_swap(temp_database):
++    _seed()
++    store = StagedStore()
++    db.get_shrink_id('inprocess-constant')
++    before = _disk()
++    store.swap(_canonical('mock'), has_owner=False)
++    after = _disk()
++    assert db.get_chain_state_value('canonical_head_hash') == 'mock'
++    for table in ('tau_journal_v1', 'block_commits_v1', 'tau_shrink_ids'):
++        assert after[table] == before[table]
++
++
++def test_swap_rows_match_the_database_commit_format(temp_database):
++    entries = [
++        dict(kind='revision', phase='apply', rule_text='rule-one',
++             inputs={'z': ['last'], 'a': {'z': 2, 'a': 1}},
++             identity={'z': ('last', 2), 'a': {'z': 2, 'a': 1}},
++             units=[('unit-z', False), ('unit-a', True)],
++             accumulate=None, target=0, outcome='ACCEPTED_CHANGED',
++             result_fingerprint='fingerprint-one', prev=None, link='link-1'),
++        dict(kind='revision', phase='apply', rule_text='rule-two',
++             inputs={'second': '2', 'first': '1'}, identity={},
++             units=[('unit-two', True)], prev='link-1', link='link-2'),
++    ]
++    _seed()
++    with db._db_lock, db._db_conn:
++        db._db_conn.execute("DELETE FROM tau_journal_v1")
++        db._db_conn.execute("DELETE FROM block_commits_v1")
++    for number, entry in enumerate(entries, start=1):
++        _commit(db, number, journal_entries=[entry], canonical={})
++    direct = _disk()
++    direct_input_keys = [list(row['inputs']) for row in db.committed_journal_entries()]
++    _seed()
++    store = StagedStore()
++    for number, entry in enumerate(entries, start=1):
++        _commit(store, number, journal_entries=[entry], canonical={})
++    assert [list(row['inputs']) for row in store.committed_journal_entries()] == direct_input_keys
++    store.swap(_canonical('new'))
++    staged = _disk()
++    for table in ('tau_journal_v1', 'block_commits_v1', 'tau_shrink_ids'):
++        assert staged[table] == direct[table]
++
++
++def test_records_follow_replay_order_even_when_times_decrease(temp_database):
++    _seed()
++    store = _staged()
++    _commit(store, 3, tip='tip-2')
++    store.swap(_canonical('tip-2'))
++    with db._db_lock:
++        rows = db._db_conn.execute(
++            'SELECT execution_id FROM block_commits_v1 ORDER BY rowid'
++        ).fetchall()
++        last = db._db_conn.execute(
++            'SELECT execution_id FROM block_commits_v1 WHERE tip=? ORDER BY rowid DESC LIMIT 1',
++            ('tip-2',),
++        ).fetchone()
++    assert rows == [('exec-1',), ('exec-2',), ('exec-3',)]
++    assert last == ('exec-3',)
++
++
++def test_snapshots_see_only_their_store_and_the_base_stays_pinned(temp_database):
++    _seed()
++    store = _staged()
++    staged = tau_allocator.DbMappingSnapshot(store=store)
++    committed = tau_allocator.DbMappingSnapshot()
++    assert staged.lookup('key-0') == committed.lookup('key-0') == 1
++    assert staged.lookup('key-2') == 3
++    assert committed.lookup('key-2') is None
++    assert staged.high_water == 3 and committed.high_water == 1
++    assert staged.epoch != committed.epoch
++    db.get_shrink_id('later')
++    assert store.lookup_shrink_id('later') is None
++    assert store.shrink_mapping_epoch() == staged.epoch
++
++
++def test_two_staged_blocks_write_nothing_durable(temp_database):
++    _seed()
++    before = _disk()
++    trace = []
++    db._db_conn.set_trace_callback(trace.append)
++    try:
++        store = _staged()
++        assert store.current_tip() == 'tip-2'
++        assert store.committed_anchor()['journal_sequence'] == 2
++    finally:
++        db._db_conn.set_trace_callback(None)
++    writes = [sql for sql in trace if sql.split()[0].upper() in
++              {'INSERT', 'UPDATE', 'DELETE', 'REPLACE'}]
++    assert writes == []
++    assert _disk() == before
++
++
++def test_store_and_swap_reopen_the_database(temp_database):
++    _seed()
++    db._db_conn.close()
++    db._db_conn = None
++    store = StagedStore()
++    assert store.lookup_shrink_id('key-0') == 1
++    _commit(store, 1)
++    db._db_conn.close()
++    db._db_conn = None
++    store.swap(_canonical('reopened'))
++    assert db.get_chain_state_value('canonical_head_hash') == 'reopened'
++    assert db.lookup_shrink_id('key-1') == 2
++
++
++@pytest.mark.parametrize('method', ['reconstruct_from_committed', 'build_proposal',
++                                  '_commit_genesis'])
++def test_each_owner_snapshot_sees_the_staged_mapping(temp_database, monkeypatch, method):
++    from types import SimpleNamespace
++
++    import chain_state
++    import tau_authority
++    import tau_reconstruction
++
++    _seed()
++    store = _staged()
++    owner = tau_authority.AuthoritativeTauOwner(store=store, program_baseline='baseline')
++    monkeypatch.setattr(store, 'committed_journal_entries', lambda: [])
++    plan = SimpleNamespace(width=8)
++    monkeypatch.setattr(owner, '_committed_plan', lambda *args: plan)
++    monkeypatch.setattr(tau_reconstruction, 'plan_representation', lambda **kwargs: plan)
++    monkeypatch.setattr(chain_state, 'get_tau_restore_plan', lambda **kwargs: [])
++    real_snapshot = tau_allocator.DbMappingSnapshot
++    observed = []
++
++    class SnapshotReached(Exception):
++        pass
++
++    def snapshot(*args, **kwargs):
++        observed.append(real_snapshot(*args, **kwargs).lookup('key-2'))
++        raise SnapshotReached
++
++    monkeypatch.setattr(tau_allocator, 'DbMappingSnapshot', snapshot)
++    args = ('genesis',) if method == '_commit_genesis' else ()
++    with pytest.raises(SnapshotReached):
++        getattr(owner, method)(*args)
++    assert observed == [3]
++
++
++def test_empty_store_and_copies_match_store_reads(temp_database):
++    _seed()
++    store = StagedStore()
++    assert store.current_tip() is None
++    assert store.latest_block_commit() is None
++    assert store.committed_journal_head() == (None, 0)
++    assert store.committed_anchor(rows=False)['rows'] is None
++    assert store.find_block_commit('absent') is None
++    _commit(store, 1)
++    rows = store.committed_journal_entries()
++    rows[0]['inputs']['i1'].append('changed')
++    rows[0]['identity']['source'].append('changed')
++    assert store.committed_journal_entries()[0]['inputs'] == {'i1': ['1']}
++    assert store.committed_journal_entries()[0]['identity'] == {'source': ['replay']}
++    assert store.committed_journal_entries(limit=0) == []
++    assert len(store.committed_journal_entries(limit=-1)) == 1
++    assert _commit(store, 1, expected_epoch='stale')['committed'] is False
++    assert len(store.committed_journal_entries()) == 1
++
++
++@pytest.mark.parametrize('overrides, message', [
++    ({'canonical': _canonical('unexpected')}, 'canonical rows'),
++    ({'block': {}}, 'canonical rows'),
++    ({'expected_journal_seq': 9}, 'journal base moved'),
++    ({'expected_epoch': 'stale'}, 'shrink mapping moved'),
++    ({'journal_entries': [dict(seq=9)]}, 'journal entry sequence'),
++    ({'allocation_delta': {'key-0': 9}}, 'already bound'),
++    ({'allocation_delta': {'other': 1}}, 'unavailable'),
++    ({'allocation_delta': {'other': 0}}, 'unavailable'),
++    ({'allocation_delta': {'one': 2, 'two': 2}}, 'unavailable'),
++])
++def test_a_failed_staged_commit_leaves_memory_unchanged(temp_database, overrides, message):
++    _seed()
++    store = StagedStore()
++    before = deepcopy(vars(store))
++    with pytest.raises(ValueError, match=message):
++        _commit(store, 1, **overrides)
++    assert vars(store) == before
+diff --git a/tests/test_worker_budgets.py b/tests/test_worker_budgets.py
+index f20c0c75..da24016e 100644
+--- a/tests/test_worker_budgets.py
++++ b/tests/test_worker_budgets.py
+@@ -846,9 +846,12 @@ def test_a_rebuild_of_stored_blocks_carries_no_budget(node_state, enabled_owner)
+ 
+     seen = {}
+     worker = wl._Worker()
++    wl._store_canonical_block()
+     enabled_owner.rebuild_genesis = lambda *a, **k: None
++    enabled_owner.for_replay = lambda store: enabled_owner
+     enabled_owner.build_proposal = lambda **kw: wl._empty_proposal(worker)
+-    with patch.object(TauConsensusEngine, "apply_block", _record_budget(seen, _stop)):
++    with patch.object(TauConsensusEngine, "apply_block", _record_budget(seen, _stop)), \
++            patch.object(TauConsensusEngine, "verify_block_header", lambda *a, **k: True):
+         result = chain_state.rebuild_state_from_blockchain(start_block=0)
+     assert not result.ok
+     assert "budget" in seen, "the rebuild never reached an evaluation"
+diff --git a/tests/test_worker_lost.py b/tests/test_worker_lost.py
+index 9126da70..d03db867 100644
+--- a/tests/test_worker_lost.py
++++ b/tests/test_worker_lost.py
+@@ -587,6 +587,16 @@ def _next_block(snapshot):
+     )
+ 
+ 
++def _store_canonical_block():
++    """One empty block after genesis as the canonical head: a rebuild evaluates it."""
++    import db
++
++    block = _next_block(_next_snapshot())
++    db.add_block(block)
++    db.set_chain_state_value("canonical_head_hash", block.block_hash)
++    return block
++
++
+ def _empty_proposal(worker):
+     plan = tr.plan_representation(candidate_rules=[])
+     return tp.ProposalContext(
+@@ -669,9 +679,12 @@ def test_a_rebuild_stops_instead_of_raising_when_the_worker_is_lost(
+         node_state, enabled_owner):
+     import chain_state
+ 
++    _store_canonical_block()
+     enabled_owner.rebuild_genesis = lambda *a, **k: None
++    enabled_owner.for_replay = lambda store: enabled_owner
+     enabled_owner.build_proposal = _lose
+-    result = chain_state.rebuild_state_from_blockchain(start_block=0)
++    with patch.object(TauConsensusEngine, "verify_block_header", lambda *a, **k: True):
++        result = chain_state.rebuild_state_from_blockchain(start_block=0)
+     assert not result.ok
+     assert "evaluation failed" in (result.reason or "")
+ 
