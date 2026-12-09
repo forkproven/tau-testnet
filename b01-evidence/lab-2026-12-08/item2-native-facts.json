@@ -1,0 +1,27 @@
+{
+ "engine": "native tau (tau-lang build-Release nanobind, CPython 3.14)",
+ "python": "/home/hatch/workspace/audit-tau/venv314-twonode/bin/python",
+ "tree": "/home/hatch/workspace/audit-tau/b01-f2f3-run/tree",
+ "clause_seed_s": 2.0751796639997337,
+ "arrival_eval_gross2000": {
+  "n": 128,
+  "min": 0.019081892999565753,
+  "median": 0.03673839200018847,
+  "p95": 0.0923493039999812,
+  "p99": 0.1591259180004272,
+  "max": 0.17340108000007604,
+  "mean": 0.0476293503906291,
+  "sum": 6.096556850000525
+ },
+ "clock_skip_eval": {
+  "n": 128,
+  "min": 0.016813669999464764,
+  "median": 0.023184111000318808,
+  "p95": 0.08436522800002422,
+  "p99": 0.11569921799946314,
+  "max": 0.12083247800001118,
+  "mean": 0.036837218796911486,
+  "sum": 4.71516400600467
+ },
+ "note": "Per-evaluation wall time of ONE composition-clause step on the resident spec (transfer rule + genesis consensus + composition clause). A production clock step additionally pays the engine apply/bookkeeping measured in item2-facts.json (scripted-evaluator harness)."
+}
