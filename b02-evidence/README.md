@@ -1,22 +1,34 @@
 # Bounty 02 evidence records — forkproven (#42)
 
-This branch is the tree the runs below executed, with the
-records they produced. It answers the standing objection that
-the Bounty 02 figures rest on private runs: every script and
-test of the runs is in this tree, and the head of this branch
-is what a reader can run.
+This branch carries the scripts, tests, view code and run
+records behind the Bounty 02 figures, at the content the
+runs executed, so none of them rests on a private run any
+more. It answers the standing objection that the figures
+are unverifiable: the harness, the scale scripts, the
+tests, the view code and the full recorded facts are all
+here. One limit is stated under "Snapshot note": three
+large shared files could not be written through the
+connector, so this branch's head is not yet the complete
+run tree; the remaining step is a plain git push of the
+lab snapshot.
 
-Tree: main `569b09de890dd22011caef4e8d2470eb5d7dce36` with the
-shipped `getactiverules` view (the PR #151 line) applied on
-top, three-way against the e4430fc base the view was built
-on. The only port the new pin forced is a rename in
+The runs executed on: main
+`569b09de890dd22011caef4e8d2470eb5d7dce36` with the
+shipped `getactiverules` view (the PR #151 line) applied
+on top, three-way against the e4430fc base the view was
+built on. The only port the new pin forced is a rename in
 `consensus/engine.py`: main's `tx_receipt_key` replaces
-`_receipt_lookup_key` (identical body), 2 call sites in the
-view's harvest block. Records are dated 2026-12-09. Raw node
-data directories are not included; the harness regenerates
-them into a scratch directory on every run.
+`_receipt_lookup_key` (identical body), 2 call sites in
+the view's harvest block. Records are dated 2026-12-09.
+Raw node data directories are not included; the harness
+regenerates them into a scratch directory on every run.
 
 ## Re-run the checks
+
+These are the exact commands the records were produced
+with, run in the full run tree (main 569b09d + the view;
+see "Snapshot note" for which files this branch already
+carries at that content):
 
 ```sh
 python scripts/e2e_b02_maintainer.py --dir <scratch>
@@ -97,15 +109,41 @@ every height, outcome rows 10/10 equal):
 
 ## Snapshot note
 
-This branch was published as a file snapshot of the run
-tree through the GitHub connector, on top of the fork's
-main (c2b8c47e0734, upstream main at 2026-11-17). Every
-file of the run tree is present with the run's content
-(517 files). Two binary assets of the upstream tree are
-not carried (the connector accepts UTF-8 files only):
-`android/gradle/wrapper/gradle-wrapper.jar` and
-`docs/images/TauNet_banner.png`. Neither is read by the
-harness, the view, or the tests above. A snapshot cannot
-delete files, so any file upstream deleted between
-2026-11-17 and 569b09d may remain on this branch from the
-base; no such file is part of the run surface above.
+This branch was assembled through the GitHub connector on
+top of the fork's main (c2b8c47e0734, upstream main at
+2026-11-17). Carried at the runs' content: everything in
+`b02-evidence/`, the 13 view files (commands/getactiverules.py,
+commands/getpaymentconditions.py, consensus/active_rules.py,
+consensus/spec_verify.py, the seven B02 test files, the two
+harness scripts), the scale and probe scripts, and the
+modified shared files app/container.py,
+commands/createblock.py, commands/gettaustate.py,
+commands/gettxstatus.py, server.py,
+tau_speculation_worker.py, tests/conftest.py,
+tests/test_worker_lost.py and scripts/e2e_authority.py.
+
+Not carried, for three distinct connector limits:
+
+- `consensus/engine.py` (190 KB), `chain_state.py`
+  (154 KB) and `db.py` (162 KB) exceed the connector's
+  ~128 KB single-argument cap, and the bulk snapshot API
+  (push_files) is refused on this repository
+  (git/trees: 403 Resource not accessible by integration).
+  On this branch they still read as the 2026-11-17 base.
+  What the runs changed in them is small and is itemised
+  in the record: the `tx_receipt_key` rename (2 call
+  sites) in engine.py; `_record_rule_view_data` in
+  chain_state.py; `record_rule_outcomes` /
+  `get_rule_outcome` / `record_spec_snapshots` in db.py.
+- `.github/workflows/ci.yml`: the connector app has no
+  workflows permission (403). Its B02 delta is 5 lines
+  (three native test files added to a step, two
+  --deselect lines).
+- The remaining upstream files that moved between
+  2026-11-17 and 569b09d, and two binary assets
+  (`android/gradle/wrapper/gradle-wrapper.jar`,
+  `docs/images/TauNet_banner.png`).
+
+The complete run tree (517 files) is preserved in the
+lab; publishing it here in full takes one git push of
+that snapshot, which the connector cannot perform.
