@@ -476,6 +476,111 @@ def init_db():
                     PRIMARY KEY (retractable_id, block_hash, outcome)
                 );
             ''')
+            # Payout rules + conditional grants (Bounty 01, issue #63):
+            # both books are bound into consensus_meta_hash, so their
+            # rows are written in the canonical transaction, like the
+            # retractable book.
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS payout_rules_v1 (
+                    rule_id           TEXT PRIMARY KEY,
+                    owner_pubkey      TEXT NOT NULL UNIQUE,
+                    max_per_execution INTEGER NOT NULL,
+                    max_per_period    INTEGER NOT NULL,
+                    recipients_json   TEXT NOT NULL,
+                    period_kind       INTEGER NOT NULL,
+                    anchor_ts         INTEGER NOT NULL,
+                    sequence_number   INTEGER NOT NULL,
+                    period_index      INTEGER NOT NULL,
+                    spent_in_period   INTEGER NOT NULL,
+                    settlements_json  TEXT NOT NULL,
+                    due               INTEGER NOT NULL DEFAULT 0,
+                    on_arrival        INTEGER NOT NULL DEFAULT 0,
+                    locked            INTEGER NOT NULL DEFAULT 0,
+                    end_period_index  INTEGER,
+                    max_fires         INTEGER,
+                    max_total         INTEGER,
+                    held              INTEGER NOT NULL DEFAULT 0,
+                    held_drawn_total  INTEGER NOT NULL DEFAULT 0,
+                    fires             INTEGER NOT NULL DEFAULT 0,
+                    total_spent       INTEGER NOT NULL DEFAULT 0
+                );
+            ''')
+            cur = conn.execute("PRAGMA table_info(payout_rules_v1);")
+            payout_cols = {row[1] for row in cur.fetchall()}
+            # Additive (the grants_v1 cap-group pattern): the full
+            # terms payload and the book counters. The original
+            # projection carried none of them, so PayoutBook.restore
+            # rebuilt triggered rules with default terms, their ids
+            # did not recompute, and a node that had applied an
+            # install could never load its own chain again; for
+            # rules whose ids did recompute the counters were
+            # silently zeroed. Existing rows default to a plain
+            # rule with zero counters, which is exactly what the
+            # old projection could represent.
+            for col, ddl in (
+                ("due", "INTEGER NOT NULL DEFAULT 0"),
+                ("on_arrival", "INTEGER NOT NULL DEFAULT 0"),
+                ("locked", "INTEGER NOT NULL DEFAULT 0"),
+                ("end_period_index", "INTEGER"),
+                ("max_fires", "INTEGER"),
+                ("max_total", "INTEGER"),
+                ("held", "INTEGER NOT NULL DEFAULT 0"),
+                ("held_drawn_total", "INTEGER NOT NULL DEFAULT 0"),
+                ("fires", "INTEGER NOT NULL DEFAULT 0"),
+                ("total_spent", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if payout_cols and col not in payout_cols:
+                    conn.execute(
+                        f"ALTER TABLE payout_rules_v1 ADD COLUMN {col} {ddl};"
+                    )
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS grants_v1 (
+                    grant_id        TEXT PRIMARY KEY,
+                    sender_pubkey   TEXT NOT NULL,
+                    recipient_pubkey TEXT NOT NULL,
+                    total           INTEGER NOT NULL,
+                    cap_per_period  INTEGER NOT NULL,
+                    opens_at        INTEGER NOT NULL,
+                    deadline        INTEGER NOT NULL,
+                    sequence_number INTEGER NOT NULL,
+                    remaining       INTEGER NOT NULL,
+                    period_index    INTEGER NOT NULL,
+                    drawn_in_period INTEGER NOT NULL,
+                    last_draw_ts    INTEGER NOT NULL,
+                    refunded        INTEGER NOT NULL,
+                    cap_group       TEXT NOT NULL DEFAULT '',
+                    cap_group_cap   INTEGER NOT NULL DEFAULT 0
+                );
+            ''')
+            cur = conn.execute("PRAGMA table_info(grants_v1);")
+            grant_cols = {row[1] for row in cur.fetchall()}
+            if grant_cols and "cap_group" not in grant_cols:
+                # Additive: existing rows default to no cap group,
+                # which reads as an ungrouped grant.
+                conn.execute(
+                    "ALTER TABLE grants_v1 ADD COLUMN cap_group TEXT NOT NULL DEFAULT '';"
+                )
+                conn.execute(
+                    "ALTER TABLE grants_v1 ADD COLUMN cap_group_cap INTEGER NOT NULL DEFAULT 0;"
+                )
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS payout_events (
+                    entry_id     TEXT NOT NULL,
+                    block_hash   TEXT NOT NULL,
+                    block_number INTEGER NOT NULL,
+                    outcome      TEXT NOT NULL,
+                    PRIMARY KEY (entry_id, block_hash, outcome)
+                );
+            ''')
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS grant_events (
+                    grant_id     TEXT NOT NULL,
+                    block_hash   TEXT NOT NULL,
+                    block_number INTEGER NOT NULL,
+                    outcome      TEXT NOT NULL,
+                    PRIMARY KEY (grant_id, block_hash, outcome)
+                );
+            ''')
             conn.execute('''
                 CREATE TABLE IF NOT EXISTS peers (
                     peer_id      TEXT PRIMARY KEY,
@@ -2243,7 +2348,7 @@ def set_chain_state_value(key: str, value: str) -> None:
             )
 
 
-def save_canonical_state_atomically(head_hash: str, head_num: int, balances: Dict[str, int], sequences: Dict[str, int], application_rules: str, consensus_rules: str, active_consensus_id: str, pending_updates: List[Dict], votes: List[Dict], scheduled: List[tuple[int, str]], archival: List[str], active_validators: List[str] | None = None, quorum_policy: str | None = None, eligibility_mode: str | None = None, fee_beneficiary: str | None = None, last_transfer_ts: Dict[str, int] | None = None, rule_offers: List[Dict] | None = None, rule_clauses: List[Dict] | None = None, max_rule_txs_per_block: int | None = None, approval_requests: List[Dict] | None = None, approval_slots_active: bool | None = None, retractable_transfers: Dict | None = None, rule_change_requests: List[Dict] | None = None):
+def save_canonical_state_atomically(head_hash: str, head_num: int, balances: Dict[str, int], sequences: Dict[str, int], application_rules: str, consensus_rules: str, active_consensus_id: str, pending_updates: List[Dict], votes: List[Dict], scheduled: List[tuple[int, str]], archival: List[str], active_validators: List[str] | None = None, quorum_policy: str | None = None, eligibility_mode: str | None = None, fee_beneficiary: str | None = None, last_transfer_ts: Dict[str, int] | None = None, rule_offers: List[Dict] | None = None, rule_clauses: List[Dict] | None = None, max_rule_txs_per_block: int | None = None, approval_requests: List[Dict] | None = None, approval_slots_active: bool | None = None, retractable_transfers: Dict | None = None, rule_change_requests: List[Dict] | None = None, payout_rules: Dict | None = None, grants: Dict | None = None):
     """
     Saves the chain state to the database atomically with Full Replace semantics for accounts, and new v2 update tracking.
 
@@ -2281,6 +2386,8 @@ def save_canonical_state_atomically(head_hash: str, head_num: int, balances: Dic
                 approval_requests=approval_requests,
                 approval_slots_active=approval_slots_active,
                 retractable_transfers=retractable_transfers,
+                payout_rules=payout_rules,
+                grants=grants,
                 rule_change_requests=rule_change_requests,
             )
         _confirm_rule_clauses({'rule_clauses': rule_clauses})
@@ -2346,7 +2453,7 @@ def _confirm_rule_clauses(canonical) -> None:
         plan.confirm()
 
 
-def _write_canonical_state_rows(head_hash: str, head_num: int, balances: Dict[str, int], sequences: Dict[str, int], application_rules: str, consensus_rules: str, active_consensus_id: str, pending_updates: List[Dict], votes: List[Dict], scheduled: List[tuple[int, str]], archival: List[str], active_validators: List[str] | None = None, quorum_policy: str | None = None, eligibility_mode: str | None = None, fee_beneficiary: str | None = None, last_transfer_ts: Dict[str, int] | None = None, rule_offers: List[Dict] | None = None, rule_clauses: List[Dict] | None = None, max_rule_txs_per_block: int | None = None, approval_requests: List[Dict] | None = None, approval_slots_active: bool | None = None, retractable_transfers: Dict | None = None, rule_change_requests: List[Dict] | None = None):
+def _write_canonical_state_rows(head_hash: str, head_num: int, balances: Dict[str, int], sequences: Dict[str, int], application_rules: str, consensus_rules: str, active_consensus_id: str, pending_updates: List[Dict], votes: List[Dict], scheduled: List[tuple[int, str]], archival: List[str], active_validators: List[str] | None = None, quorum_policy: str | None = None, eligibility_mode: str | None = None, fee_beneficiary: str | None = None, last_transfer_ts: Dict[str, int] | None = None, rule_offers: List[Dict] | None = None, rule_clauses: List[Dict] | None = None, max_rule_txs_per_block: int | None = None, approval_requests: List[Dict] | None = None, approval_slots_active: bool | None = None, retractable_transfers: Dict | None = None, rule_change_requests: List[Dict] | None = None, payout_rules: Dict | None = None, grants: Dict | None = None):
     """The row writes, WITHOUT a transaction of its own.
 
     Callers own the transaction. `save_canonical_state_atomically` gives it
@@ -2554,6 +2661,10 @@ def _write_canonical_state_rows(head_hash: str, head_num: int, balances: Dict[st
 
     if retractable_transfers is not None:
         _write_retractable_rows(retractable_transfers)
+    if payout_rules is not None:
+        _write_payout_rows(payout_rules)
+    if grants is not None:
+        _write_grant_rows(grants)
 
     if max_rule_txs_per_block is not None:
         # Governance-activated value; persisted verbatim so a reload
@@ -2620,6 +2731,218 @@ def load_retractable_state() -> tuple[List[tuple], int, bytes]:
         count,
         acc,
     )
+
+
+def _write_payout_rows(state: Dict) -> None:
+    """Full replace of the installed payout-rule rows.
+
+    The row carries the book's full snapshot payload: the complete
+    terms (triggers, the section 6A lock, the end conditions) and
+    every counter, so `PayoutBook.restore` rebuilds each rule
+    byte-identically -- its id recomputes -- with its state intact.
+    """
+    _db_conn.execute('DELETE FROM payout_rules_v1')
+    # K-05: the sweep cursor rides in the snapshot rows as a sentinel
+    # (no rule_id); it is stored in a one-row meta table, not as a rule.
+    _sweep_cursor = None
+    _rule_rows = []
+    for _row in state['rows']:
+        if 'rule_id' not in _row and 'sweep_cursor' in _row:
+            _sweep_cursor = _row.get('sweep_cursor')
+        else:
+            _rule_rows.append(_row)
+    _db_conn.execute(
+        'CREATE TABLE IF NOT EXISTS payout_book_meta '
+        '(key TEXT PRIMARY KEY, value TEXT)')
+    _db_conn.execute(
+        'INSERT OR REPLACE INTO payout_book_meta (key, value) '
+        'VALUES (?, ?)',
+        ('sweep_cursor', '' if _sweep_cursor is None else str(_sweep_cursor)))
+    for row in _rule_rows:
+        _db_conn.execute(
+            'INSERT INTO payout_rules_v1 '
+            '(rule_id, owner_pubkey, max_per_execution, max_per_period, '
+            'recipients_json, period_kind, anchor_ts, sequence_number, '
+            'period_index, spent_in_period, settlements_json, '
+            'due, on_arrival, locked, end_period_index, max_fires, '
+            'max_total, held, held_drawn_total, fires, total_spent) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+            '?, ?, ?, ?, ?)',
+            (
+                row['rule_id'],
+                row['owner'],
+                int(row['max_per_execution']),
+                int(row['max_per_period']),
+                json.dumps(list(row['recipients'])),
+                int(row['period_kind']),
+                int(row['anchor_ts']),
+                int(row['sequence_number']),
+                int(row['period_index']),
+                int(row['spent_in_period']),
+                json.dumps(list(row['settlements'])),
+                1 if row.get('due') else 0,
+                1 if row.get('on_arrival') else 0,
+                1 if row.get('locked') else 0,
+                (None if row.get('end_period_index') is None
+                 else int(row['end_period_index'])),
+                (None if row.get('max_fires') is None
+                 else int(row['max_fires'])),
+                (None if row.get('max_total') is None
+                 else int(row['max_total'])),
+                int(row.get('held', 0)),
+                int(row.get('held_drawn_total', 0)),
+                int(row.get('fires', 0)),
+                int(row.get('total_spent', 0)),
+            )
+        )
+
+
+def load_payout_state() -> List[Dict]:
+    """The installed payout-rule rows as dicts, exactly as stored."""
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        rows = _db_conn.execute(
+            'SELECT rule_id, owner_pubkey, max_per_execution, max_per_period, '
+            'recipients_json, period_kind, anchor_ts, sequence_number, '
+            'period_index, spent_in_period, settlements_json, '
+            'due, on_arrival, locked, end_period_index, max_fires, '
+            'max_total, held, held_drawn_total, fires, total_spent '
+            'FROM payout_rules_v1 ORDER BY owner_pubkey'
+        ).fetchall()
+    out = []
+    for r in rows:
+        out.append({
+            'rule_id': r[0], 'owner': r[1],
+            'max_per_execution': int(r[2]), 'max_per_period': int(r[3]),
+            'recipients': json.loads(r[4]),
+            'period_kind': int(r[5]), 'anchor_ts': int(r[6]),
+            'sequence_number': int(r[7]), 'period_index': int(r[8]),
+            'spent_in_period': int(r[9]), 'settlements': json.loads(r[10]),
+            'due': bool(r[11]), 'on_arrival': bool(r[12]),
+            'locked': bool(r[13]),
+            'end_period_index': (None if r[14] is None else int(r[14])),
+            'max_fires': (None if r[15] is None else int(r[15])),
+            'max_total': (None if r[16] is None else int(r[16])),
+            'held': int(r[17]), 'held_drawn_total': int(r[18]),
+            'fires': int(r[19]), 'total_spent': int(r[20]),
+        })
+    # K-05: re-attach the sweep cursor sentinel, when one was stored,
+    # so PayoutBook.restore rebuilds the book with its cursor intact.
+    try:
+        with _db_lock:
+            meta = _db_conn.execute(
+                'SELECT value FROM payout_book_meta WHERE key = ?',
+                ('sweep_cursor',)).fetchone()
+    except Exception:
+        meta = None
+    if meta is not None:
+        out.append({'sweep_cursor': meta[0] or None})
+    return out
+
+
+def _write_grant_rows(state: Dict) -> None:
+    """Full replace of the grant rows."""
+    _db_conn.execute('DELETE FROM grants_v1')
+    for row in state['rows']:
+        _db_conn.execute(
+            'INSERT INTO grants_v1 '
+            '(grant_id, sender_pubkey, recipient_pubkey, total, '
+            'cap_per_period, opens_at, deadline, sequence_number, '
+            'remaining, period_index, drawn_in_period, last_draw_ts, '
+            'refunded, cap_group, cap_group_cap) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            (
+                row['grant_id'],
+                row['sender'],
+                row['recipient'],
+                int(row['total']),
+                int(row['cap_per_period']),
+                int(row['opens_at']),
+                int(row['deadline']),
+                int(row['sequence_number']),
+                int(row['remaining']),
+                int(row['period_index']),
+                int(row['drawn_in_period']),
+                int(row['last_draw_ts']),
+                int(row['refunded']),
+                str(row.get('cap_group', '') or ''),
+                int(row.get('cap_group_cap', 0)),
+            )
+        )
+
+
+def load_grant_state() -> List[Dict]:
+    """The grant rows as dicts, exactly as stored."""
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        rows = _db_conn.execute(
+            'SELECT grant_id, sender_pubkey, recipient_pubkey, total, '
+            'cap_per_period, opens_at, deadline, sequence_number, '
+            'remaining, period_index, drawn_in_period, last_draw_ts, '
+            'refunded, cap_group, cap_group_cap '
+            'FROM grants_v1 ORDER BY grant_id'
+        ).fetchall()
+    keys = (
+        'grant_id', 'sender', 'recipient', 'total', 'cap_per_period',
+        'opens_at', 'deadline', 'sequence_number', 'remaining',
+        'period_index', 'drawn_in_period', 'last_draw_ts', 'refunded',
+        'cap_group', 'cap_group_cap',
+    )
+    out = []
+    for r in rows:
+        d = dict(zip(keys, r))
+        for k in keys[3:]:
+            if k == 'cap_group':
+                d[k] = str(d[k] or '')
+            else:
+                d[k] = int(d[k])
+        d['refunded'] = bool(d['refunded'])
+        out.append(d)
+    return out
+
+
+def record_payout_events(block_hash: str, block_number: int, events) -> None:
+    """Node-local history of what a block did to payout rules.
+
+    Diagnostic only: a failure is logged and never reaches block commit.
+    """
+    if not events:
+        return
+    try:
+        if _db_conn is None:
+            init_db()
+        with _db_lock:
+            with _db_conn:
+                _db_conn.executemany(
+                    'INSERT OR IGNORE INTO payout_events '
+                    '(entry_id, block_hash, block_number, outcome) VALUES (?, ?, ?, ?)',
+                    [(eid, block_hash, int(block_number), outcome) for eid, outcome in events],
+                )
+    except Exception:
+        logger.exception("could not record payout events")
+
+
+def record_grant_events(block_hash: str, block_number: int, events) -> None:
+    """Node-local history of what a block did to grants.
+
+    Diagnostic only: a failure is logged and never reaches block commit.
+    """
+    if not events:
+        return
+    try:
+        if _db_conn is None:
+            init_db()
+        with _db_lock:
+            with _db_conn:
+                _db_conn.executemany(
+                    'INSERT OR IGNORE INTO grant_events '
+                    '(grant_id, block_hash, block_number, outcome) VALUES (?, ?, ?, ?)',
+                    [(gid, block_hash, int(block_number), outcome) for gid, outcome in events],
+                )
+    except Exception:
+        logger.exception("could not record grant events")
 
 
 def get_open_retractables(address: str, role: str = "all") -> List[Dict]:
