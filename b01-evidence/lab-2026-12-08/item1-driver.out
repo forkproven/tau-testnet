@@ -1,0 +1,867 @@
+[96m[TAU SEND] source=seed-transfer-rule -> o0 i0[0m
+[92malways (o1[t]:bv[24] = ((i1[t]:bv[24] + { #x000000 }:bv[24]) & ((i1[t]:bv[24] + { #x000000 }:bv[24]) | { #x000000 }:bv[24]))).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+o0[0] := F
+u[0]  := always o1[t]:bv[24] = i1[t]:bv[24]
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o1[t]:bv[24] = i1[t]:bv[24]
+
+Updated specification (134 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24])
+
+[96m[TAU SEND] source=seed-genesis-consensus -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+o0[1] := F
+o1[1] := 0
+u[1]  := always (o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o7[t]:bv[16] = { 1 }:bv[16]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o9[t]:bv[24] = { 10 }:bv[24]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o6[t]:bv[16] = i10[t]:bv[16]
+
+Updated specification (229 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+[96m[TAU SEND] source=stage-b-composition-clause -> o0 i0[0m
+[92malways ( (i30[t]:bv[16] = { #x0001 }:bv[16] -> (o20[t]:bv[24] = { #x000003 }:bv[24] && o21[t]:bv[24] = ((i1[t]:bv[24] * { #x000046 }:bv[24]) / { #x000064 }:bv[24]) && o22[t]:bv[24] = { #x000000 }:bv[24] && o23[t]:bv[24] = ((i1[t]:bv[24] * { #x000014 }:bv[24]) / { #x000064 }:bv[24]) && o24[t]:bv[24] = { #x0000ff }:bv[24] && o25[t]:bv[24] = ((i1[t]:bv[24] * { #x00000a }:bv[24]) / { #x000064 }:bv[24]) && o26[t]:bv[24] = { #x000001 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i30[t]:bv[16] = { #x0002 }:bv[16] && i5[t]:bv[64] >= { #x000000006b10b100 }:bv[64] && i26[t]:bv[24] + i1[t]:bv[24] <= { #x000096 }:bv[24]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = i1[t]:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && (((i30[t]:bv[16] = { #x0002 }:bv[16] && (i5[t]:bv[64] < { #x000000006b10b100 }:bv[64] || i26[t]:bv[24] + i1[t]:bv[24] > { #x000096 }:bv[24])) || (i30[t]:bv[16] = { #x0003 }:bv[16] && (i32[t]:bv[64] < { #x00000000000000fa }:bv[64] || i31[t]:bv[24] = { #x000000 }:bv[24]))) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) && ((i30[t]:bv[16] = { #x0003 }:bv[16] && i32[t]:bv[64] >= { #x00000000000000fa }:bv[64] && i31[t]:bv[24] > { #x000000 }:bv[24]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = i31[t]:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000002 }:bv[24])) ) .[0m
+o0[2] := F
+o1[2] := 0
+o6[2] := 0
+o7[2] := 1
+o9[2] := 10
+u[2]  := always ((i30[t]:bv[16] != { 1 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o26[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]*{ 70 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && i1[t]:bv[24]*{ 10 }:bv[24]/{ 100 }:bv[24] = o25[t]:bv[24] && o24[t]:bv[24] = { 255 }:bv[24] && o20[t]:bv[24] = { 3 }:bv[24] && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o23[t]:bv[24]) && (i30[t]:bv[16] != { 2 }:bv[16] || i5[t]:bv[64] < { 1796256000 }:bv[64] || { 150 }:bv[24] < i26[t]:bv[24]+i1[t]:bv[24] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24] && o21[t]:bv[24] = i1[t]:bv[24]) && ((i30[t]:bv[16] != { 2 }:bv[16] || i5[t]:bv[64] !< { 1796256000 }:bv[64] && { 150 }:bv[24] !< i26[t]:bv[24]+i1[t]:bv[24]) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] != 0 && i32[t]:bv[64] !< { 250 }:bv[64]) || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] = 0 || i32[t]:bv[64] < { 250 }:bv[64] || o22[t]:bv[24] = 0 && o21[t]:bv[24] = i31[t]:bv[24] && o37[t]:bv[24] = { 2 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]))
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i30[t]:bv[16] != { 1 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o23[t]:bv[24] && o20[t]:bv[24] = { 3 }:bv[24] && o24[t]:bv[24] = { 255 }:bv[24] && o26[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]*{ 10 }:bv[24]/{ 100 }:bv[24] = o25[t]:bv[24] && o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 70 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24]) && (i30[t]:bv[16] != { 2 }:bv[16] || { 150 }:bv[24] < i26[t]:bv[24]+i1[t]:bv[24] || i5[t]:bv[64] < { 1796256000 }:bv[64] || o37[t]:bv[24] = { 1 }:bv[24] && o21[t]:bv[24] = i1[t]:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24]) && ((i30[t]:bv[16] != { 2 }:bv[16] || { 150 }:bv[24] !< i26[t]:bv[24]+i1[t]:bv[24] && i5[t]:bv[64] !< { 1796256000 }:bv[64]) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] != 0 && i32[t]:bv[64] !< { 250 }:bv[64]) || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] = 0 || i32[t]:bv[64] < { 250 }:bv[64] || o37[t]:bv[24] = { 2 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = i31[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24])
+
+Updated specification (1305 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 1 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o26[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]*{ 70 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && i1[t]:bv[24]*{ 10 }:bv[24]/{ 100 }:bv[24] = o25[t]:bv[24] && o24[t]:bv[24] = { 255 }:bv[24] && o20[t]:bv[24] = { 3 }:bv[24] && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o23[t]:bv[24]) && (i30[t]:bv[16] != { 2 }:bv[16] || i5[t]:bv[64] < { 1796256000 }:bv[64] || { 150 }:bv[24] < i26[t]:bv[24]+i1[t]:bv[24] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24] && o21[t]:bv[24] = i1[t]:bv[24]) && ((i30[t]:bv[16] != { 2 }:bv[16] || i5[t]:bv[64] !< { 1796256000 }:bv[64] && { 150 }:bv[24] !< i26[t]:bv[24]+i1[t]:bv[24]) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] != 0 && i32[t]:bv[64] !< { 250 }:bv[64]) || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] = 0 || i32[t]:bv[64] < { 250 }:bv[64] || o22[t]:bv[24] = 0 && o21[t]:bv[24] = i31[t]:bv[24] && o37[t]:bv[24] = { 2 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]))
+
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[3]  := T
+o1[3]  := 0
+o20[3] := 3
+o21[3] := 0
+o22[3] := 0
+o23[3] := 0
+o24[3] := 255
+o25[3] := 0
+o26[3] := 1
+o37[3] := 1
+o6[3]  := 0
+o7[3]  := 1
+o9[3]  := 10
+u[3]   := F
+0 0 0 0 sum 0 resid 0 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[4]  := T
+o1[4]  := 1
+o20[4] := 3
+o21[4] := 0
+o22[4] := 0
+o23[4] := 0
+o24[4] := 255
+o25[4] := 0
+o26[4] := 1
+o37[4] := 1
+o6[4]  := 0
+o7[4]  := 1
+o9[4]  := 10
+u[4]   := F
+1 0 0 0 sum 0 resid 1 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m99[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[5]  := T
+o1[5]  := 99
+o20[5] := 3
+o21[5] := 69
+o22[5] := 0
+o23[5] := 19
+o24[5] := 255
+o25[5] := 9
+o26[5] := 1
+o37[5] := 1
+o6[5]  := 0
+o7[5]  := 1
+o9[5]  := 10
+u[5]   := F
+99 69 19 9 sum 97 resid 2 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m100[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[6]  := T
+o1[6]  := 100
+o20[6] := 3
+o21[6] := 70
+o22[6] := 0
+o23[6] := 20
+o24[6] := 255
+o25[6] := 10
+o26[6] := 1
+o37[6] := 1
+o6[6]  := 0
+o7[6]  := 1
+o9[6]  := 10
+u[6]   := F
+100 70 20 10 sum 100 resid 0 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m101[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[7]  := T
+o1[7]  := 101
+o20[7] := 3
+o21[7] := 70
+o22[7] := 0
+o23[7] := 20
+o24[7] := 255
+o25[7] := 10
+o26[7] := 1
+o37[7] := 1
+o6[7]  := 0
+o7[7]  := 1
+o9[7]  := 10
+u[7]   := F
+101 70 20 10 sum 100 resid 1 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m2000[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[8]  := T
+o1[8]  := 2000
+o20[8] := 3
+o21[8] := 1400
+o22[8] := 0
+o23[8] := 400
+o24[8] := 255
+o25[8] := 200
+o26[8] := 1
+o37[8] := 1
+o6[8]  := 0
+o7[8]  := 1
+o9[8]  := 10
+u[8]   := F
+2000 1400 400 200 sum 2000 resid 0 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m8388[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[9]  := T
+o1[9]  := 8388
+o20[9] := 3
+o21[9] := 5871
+o22[9] := 0
+o23[9] := 1677
+o24[9] := 255
+o25[9] := 838
+o26[9] := 1
+o37[9] := 1
+o6[9]  := 0
+o7[9]  := 1
+o9[9]  := 10
+u[9]   := F
+8388 5871 1677 838 sum 8386 resid 2 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m8389[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[10]  := T
+o1[10]  := 8389
+o20[10] := 3
+o21[10] := 5872
+o22[10] := 0
+o23[10] := 1677
+o24[10] := 255
+o25[10] := 838
+o26[10] := 1
+o37[10] := 1
+o6[10]  := 0
+o7[10]  := 1
+o9[10]  := 10
+u[10]   := F
+8389 5872 1677 838 sum 8387 resid 2 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m8390[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[11]  := T
+o1[11]  := 8390
+o20[11] := 3
+o21[11] := 5873
+o22[11] := 0
+o23[11] := 1678
+o24[11] := 255
+o25[11] := 839
+o26[11] := 1
+o37[11] := 1
+o6[11]  := 0
+o7[11]  := 1
+o9[11]  := 10
+u[11]   := F
+8390 5873 1678 839 sum 8390 resid 0 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m10000[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[12]  := T
+o1[12]  := 10000
+o20[12] := 3
+o21[12] := 7000
+o22[12] := 0
+o23[12] := 2000
+o24[12] := 255
+o25[12] := 1000
+o26[12] := 1
+o37[12] := 1
+o6[12]  := 0
+o7[12]  := 1
+o9[12]  := 10
+u[12]   := F
+10000 7000 2000 1000 sum 10000 resid 0 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m100000[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[13]  := T
+o1[13]  := 100000
+o20[13] := 3
+o21[13] := 70000
+o22[13] := 0
+o23[13] := 20000
+o24[13] := 255
+o25[13] := 10000
+o26[13] := 1
+o37[13] := 1
+o6[13]  := 0
+o7[13]  := 1
+o9[13]  := 10
+u[13]   := F
+100000 70000 20000 10000 sum 100000 resid 0 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m239674[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[14]  := T
+o1[14]  := 239674
+o20[14] := 3
+o21[14] := 167771
+o22[14] := 0
+o23[14] := 47934
+o24[14] := 255
+o25[14] := 23967
+o26[14] := 1
+o37[14] := 1
+o6[14]  := 0
+o7[14]  := 1
+o9[14]  := 10
+u[14]   := F
+239674 167771 47934 23967 sum 239672 resid 2 floor_ok True
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m239675[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[15]  := T
+o1[15]  := 239675
+o20[15] := 3
+o21[15] := 0
+o22[15] := 0
+o23[15] := 47935
+o24[15] := 255
+o25[15] := 23967
+o26[15] := 1
+o37[15] := 1
+o6[15]  := 0
+o7[15]  := 1
+o9[15]  := 10
+u[15]   := F
+239675 0 47935 23967 sum 71902 resid 167773 floor_ok False
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m239676[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[16]  := T
+o1[16]  := 239676
+o20[16] := 3
+o21[16] := 1
+o22[16] := 0
+o23[16] := 47935
+o24[16] := 255
+o25[16] := 23967
+o26[16] := 1
+o37[16] := 1
+o6[16]  := 0
+o7[16]  := 1
+o9[16]  := 10
+u[16]   := F
+239676 1 47935 23967 sum 71903 resid 167773 floor_ok False
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m300000[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[17]  := T
+o1[17]  := 300000
+o20[17] := 3
+o21[17] := 42227
+o22[17] := 0
+o23[17] := 60000
+o24[17] := 255
+o25[17] := 30000
+o26[17] := 1
+o37[17] := 1
+o6[17]  := 0
+o7[17]  := 1
+o9[17]  := 10
+u[17]   := F
+300000 42227 60000 30000 sum 132227 resid 167773 floor_ok False
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m838860[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[18]  := T
+o1[18]  := 838860
+o20[18] := 3
+o21[18] := 83885
+o22[18] := 0
+o23[18] := 167772
+o24[18] := 255
+o25[18] := 83886
+o26[18] := 1
+o37[18] := 1
+o6[18]  := 0
+o7[18]  := 1
+o9[18]  := 10
+u[18]   := F
+838860 83885 167772 83886 sum 335543 resid 503317 floor_ok False
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m838861[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[19]  := T
+o1[19]  := 838861
+o20[19] := 3
+o21[19] := 83886
+o22[19] := 0
+o23[19] := 0
+o24[19] := 255
+o25[19] := 83886
+o26[19] := 1
+o37[19] := 1
+o6[19]  := 0
+o7[19]  := 1
+o9[19]  := 10
+u[19]   := F
+838861 83886 0 83886 sum 167772 resid 671089 floor_ok False
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m838862[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[20]  := T
+o1[20]  := 838862
+o20[20] := 3
+o21[20] := 83886
+o22[20] := 0
+o23[20] := 0
+o24[20] := 255
+o25[20] := 83886
+o26[20] := 1
+o37[20] := 1
+o6[20]  := 0
+o7[20]  := 1
+o9[20]  := 10
+u[20]   := F
+838862 83886 0 83886 sum 167772 resid 671090 floor_ok False
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m1677721[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[21]  := T
+o1[21]  := 1677721
+o20[21] := 3
+o21[21] := 167771
+o22[21] := 0
+o23[21] := 167772
+o24[21] := 255
+o25[21] := 167772
+o26[21] := 1
+o37[21] := 1
+o6[21]  := 0
+o7[21]  := 1
+o9[21]  := 10
+u[21]   := F
+1677721 167771 167772 167772 sum 503315 resid 1174406 floor_ok False
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m1677722[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[22]  := T
+o1[22]  := 1677722
+o20[22] := 3
+o21[22] := 0
+o22[22] := 0
+o23[22] := 0
+o24[22] := 255
+o25[22] := 0
+o26[22] := 1
+o37[22] := 1
+o6[22]  := 0
+o7[22]  := 1
+o9[22]  := 10
+u[22]   := F
+1677722 0 0 0 sum 0 resid 1677722 floor_ok False
+[96m[TAU SEND] source=item1-boundary i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1-boundary i1[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1-boundary i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1-boundary i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1-boundary i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1-boundary i32[0m
+[92m0[0m
+o0[23]  := T
+o1[23]  := 16777215
+o20[23] := 3
+o21[23] := 167771
+o22[23] := 0
+o23[23] := 167771
+o24[23] := 255
+o25[23] := 167772
+o26[23] := 1
+o37[23] := 1
+o6[23]  := 0
+o7[23]  := 1
+o9[23]  := 10
+u[23]   := F
+16777215 167771 167771 167772 sum 503314 resid 16273901 floor_ok False
+WROTE /home/hatch/workspace/audit-tau/lab-2026-12-08/item1-facts.json

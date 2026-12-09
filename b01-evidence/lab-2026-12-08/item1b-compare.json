@@ -1,0 +1,24 @@
+{
+ "comparability_item1_vs_today_old": {
+  "overlap_amounts": [
+   0,
+   1,
+   99,
+   100,
+   101
+  ],
+  "differing_amounts": []
+ },
+ "boundary_new": {
+  "rows": 21,
+  "non_exact_amounts": [],
+  "max_residual": 2
+ },
+ "regression": {
+  "amounts_compared": 1401,
+  "range": "0..1000 (all) + sample of 400 in 1001..10000, seed 20261208",
+  "old_vs_new_differing_amounts": [],
+  "old_form_floor_mismatches": [],
+  "new_form_floor_mismatches": []
+ }
+}

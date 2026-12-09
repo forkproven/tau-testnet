@@ -1,0 +1,48 @@
+{
+ "2000": {
+  "legs": [
+   [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    1400
+   ],
+   [
+    "held:d616f9d74ae82d354b75020c5a5fab755f49ddd8f6586e710a48b933f9753783",
+    400
+   ],
+   [
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    200
+   ]
+  ],
+  "total": 2000
+ },
+ "239675": {
+  "error": "PayoutShapeError: a leg amount must be positive",
+  "effect": "_step_triggered_payout returns None -> arrival settles nothing (credit stands, no split, no settlement recorded)"
+ },
+ "300000": {
+  "legs": [
+   [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    42227
+   ],
+   [
+    "held:d616f9d74ae82d354b75020c5a5fab755f49ddd8f6586e710a48b933f9753783",
+    60000
+   ],
+   [
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    30000
+   ]
+  ],
+  "total": 132227
+ },
+ "838861": {
+  "error": "PayoutShapeError: a leg amount must be positive",
+  "effect": "_step_triggered_payout returns None -> arrival settles nothing (credit stands, no split, no settlement recorded)"
+ },
+ "1677722": {
+  "error": "PayoutShapeError: a leg amount must be positive",
+  "effect": "_step_triggered_payout returns None -> arrival settles nothing (credit stands, no split, no settlement recorded)"
+ }
+}

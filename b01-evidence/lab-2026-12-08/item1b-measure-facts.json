@@ -1,0 +1,27 @@
+{
+ "main_tree": "/home/hatch/workspace/audit-tau/chk-main",
+ "counter": "chk-main consensus/rule_fragment.parse_rule_unit (same counter as 2026-12-07 item1_measure.py)",
+ "MAX_OFFER_RULE_BYTES": 8192,
+ "measures": [
+  {
+   "label": "composition clause (canonical unit, as seeded)",
+   "nodes": 139,
+   "depth": 15,
+   "comparisons": 31,
+   "unit_bytes_counter": 1419,
+   "text_bytes": 1419,
+   "op0_screen_error": "rule has 139 nodes; the limit is 32 per rule.",
+   "passes_offer_byte_screen": true
+  },
+  {
+   "label": "composition clause (decomposed arrival legs, item1b)",
+   "nodes": 175,
+   "depth": 19,
+   "comparisons": 31,
+   "unit_bytes_counter": 1809,
+   "text_bytes": 1809,
+   "op0_screen_error": "rule has 175 nodes; the limit is 32 per rule.",
+   "passes_offer_byte_screen": true
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "main_tree": "/home/hatch/workspace/audit-tau/chk-main",
+ "limits": {
+  "total_nodes": 80,
+  "rule_nodes": 32,
+  "rule_depth": 8,
+  "rule_bytes": 1024,
+  "occurrences": 10
+ },
+ "MAX_OFFER_RULE_BYTES": 8192,
+ "measures": [
+  {
+   "label": "composition clause (canonical unit, as seeded)",
+   "nodes": 139,
+   "depth": 15,
+   "comparisons": 31,
+   "unit_bytes_counter": 1419,
+   "text_bytes": 1419,
+   "op0_screen_error": "rule has 139 nodes; the limit is 32 per rule.",
+   "passes_offer_byte_screen": true
+  },
+  {
+   "label": "composition clause (raw COMPOSITION_CLAUSE_V2)",
+   "nodes": 139,
+   "depth": 15,
+   "comparisons": 31,
+   "unit_bytes_counter": 1418,
+   "text_bytes": 1418,
+   "op0_screen_error": "rule has 139 nodes; the limit is 32 per rule.",
+   "passes_offer_byte_screen": true
+  },
+  {
+   "label": "locked percentage-route template (canonical)",
+   "nodes": 15,
+   "depth": 6,
+   "comparisons": 3,
+   "unit_bytes_counter": 165,
+   "text_bytes": 165,
+   "op0_screen_error": null,
+   "passes_offer_byte_screen": true
+  }
+ ],
+ "seeded_total_if_counted": {
+  "nodes": 154,
+  "note": "composition clause + locked percentage-route template, if seeded units count toward the shared total_nodes limit of 80"
+ }
+}
