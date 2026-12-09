@@ -1,0 +1,80 @@
+{
+ "regression": {
+  "amounts": 1401,
+  "differing_amounts": [],
+  "old_form_floor_mismatches": [],
+  "new_form_floor_mismatches": []
+ },
+ "boundary": {
+  "amounts": 12,
+  "differing_amounts": [
+   {
+    "amount": 838861,
+    "old": [
+     1,
+     null,
+     0,
+     0
+    ],
+    "new": [
+     1,
+     null,
+     167772,
+     0
+    ]
+   },
+   {
+    "amount": 838862,
+    "old": [
+     1,
+     null,
+     0,
+     0
+    ],
+    "new": [
+     1,
+     null,
+     167772,
+     0
+    ]
+   },
+   {
+    "amount": 1677722,
+    "old": [
+     1,
+     null,
+     0,
+     0
+    ],
+    "new": [
+     1,
+     null,
+     335544,
+     0
+    ]
+   },
+   {
+    "amount": 16777215,
+    "old": [
+     1,
+     null,
+     167771,
+     0
+    ],
+    "new": [
+     1,
+     null,
+     3355443,
+     0
+    ]
+   }
+  ],
+  "old_form_floor_mismatches": [
+   838861,
+   838862,
+   1677722,
+   16777215
+  ],
+  "new_form_floor_mismatches": []
+ }
+}

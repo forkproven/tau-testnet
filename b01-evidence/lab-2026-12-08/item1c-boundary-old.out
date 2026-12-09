@@ -1,0 +1,464 @@
+[96m[TAU SEND] source=seed-transfer-rule -> o0 i0[0m
+[92malways (o1[t]:bv[24] = ((i1[t]:bv[24] + { #x000000 }:bv[24]) & ((i1[t]:bv[24] + { #x000000 }:bv[24]) | { #x000000 }:bv[24]))).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+o0[0] := F
+u[0]  := always o1[t]:bv[24] = i1[t]:bv[24]
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o1[t]:bv[24] = i1[t]:bv[24]
+
+Updated specification (134 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24])
+
+[96m[TAU SEND] source=seed-genesis-consensus -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+o0[1] := F
+o1[1] := 0
+u[1]  := always (o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o7[t]:bv[16] = { 1 }:bv[16]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o9[t]:bv[24] = { 10 }:bv[24]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o6[t]:bv[16] = i10[t]:bv[16]
+
+Updated specification (229 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+[96m[TAU SEND] source=item1c-template-clause -> o0 i0[0m
+[92malways (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = ((i1[t]:bv[24] * { #x000014 }:bv[24]) / { #x000064 }:bv[24]) && o22[t]:bv[24] = { #x000000 }:bv[24]).[0m
+o0[2] := F
+o1[2] := 0
+o6[2] := 0
+o7[2] := 1
+o9[2] := 10
+u[2]  := always (o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o22[t]:bv[24] = 0
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o20[t]:bv[24] = { 1 }:bv[24]
+
+Updated specification (343 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24])
+
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[3]  := T
+o1[3]  := 0
+o20[3] := 1
+o21[3] := 0
+o22[3] := 0
+o6[3]  := 0
+o7[3]  := 1
+o9[3]  := 10
+u[3]   := F
+0 0 expected 0 floor_ok True
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[4]  := T
+o1[4]  := 1
+o20[4] := 1
+o21[4] := 0
+o22[4] := 0
+o6[4]  := 0
+o7[4]  := 1
+o9[4]  := 10
+u[4]   := F
+1 0 expected 0 floor_ok True
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m99[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[5]  := T
+o1[5]  := 99
+o20[5] := 1
+o21[5] := 19
+o22[5] := 0
+o6[5]  := 0
+o7[5]  := 1
+o9[5]  := 10
+u[5]   := F
+99 19 expected 19 floor_ok True
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m100[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[6]  := T
+o1[6]  := 100
+o20[6] := 1
+o21[6] := 20
+o22[6] := 0
+o6[6]  := 0
+o7[6]  := 1
+o9[6]  := 10
+u[6]   := F
+100 20 expected 20 floor_ok True
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m101[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[7]  := T
+o1[7]  := 101
+o20[7] := 1
+o21[7] := 20
+o22[7] := 0
+o6[7]  := 0
+o7[7]  := 1
+o9[7]  := 10
+u[7]   := F
+101 20 expected 20 floor_ok True
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m10000[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[8]  := T
+o1[8]  := 10000
+o20[8] := 1
+o21[8] := 2000
+o22[8] := 0
+o6[8]  := 0
+o7[8]  := 1
+o9[8]  := 10
+u[8]   := F
+10000 2000 expected 2000 floor_ok True
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m300000[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[9]  := T
+o1[9]  := 300000
+o20[9] := 1
+o21[9] := 60000
+o22[9] := 0
+o6[9]  := 0
+o7[9]  := 1
+o9[9]  := 10
+u[9]   := F
+300000 60000 expected 60000 floor_ok True
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m838860[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[10]  := T
+o1[10]  := 838860
+o20[10] := 1
+o21[10] := 167772
+o22[10] := 0
+o6[10]  := 0
+o7[10]  := 1
+o9[10]  := 10
+u[10]   := F
+838860 167772 expected 167772 floor_ok True
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m838861[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[11]  := T
+o1[11]  := 838861
+o20[11] := 1
+o21[11] := 0
+o22[11] := 0
+o6[11]  := 0
+o7[11]  := 1
+o9[11]  := 10
+u[11]   := F
+838861 0 expected 167772 floor_ok False
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m838862[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[12]  := T
+o1[12]  := 838862
+o20[12] := 1
+o21[12] := 0
+o22[12] := 0
+o6[12]  := 0
+o7[12]  := 1
+o9[12]  := 10
+u[12]   := F
+838862 0 expected 167772 floor_ok False
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m1677722[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[13]  := T
+o1[13]  := 1677722
+o20[13] := 1
+o21[13] := 0
+o22[13] := 0
+o6[13]  := 0
+o7[13]  := 1
+o9[13]  := 10
+u[13]   := F
+1677722 0 expected 335544 floor_ok False
+[96m[TAU SEND] source=item1c i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=item1c i1[0m
+[92m16777215[0m
+[96m[TAU SEND] source=item1c i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=item1c i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=item1c i26[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i27[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i28[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i29[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i30[0m
+[92m1[0m
+[96m[TAU SEND] source=item1c i31[0m
+[92m0[0m
+[96m[TAU SEND] source=item1c i32[0m
+[92m0[0m
+o0[14]  := T
+o1[14]  := 16777215
+o20[14] := 1
+o21[14] := 167771
+o22[14] := 0
+o6[14]  := 0
+o7[14]  := 1
+o9[14]  := 10
+u[14]   := F
+16777215 167771 expected 3355443 floor_ok False
+WROTE /home/hatch/workspace/audit-tau/lab-2026-12-08/item1c-boundary-old.json rows 12

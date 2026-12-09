@@ -1,0 +1,215 @@
+{
+ "engine": "native tau (tau-lang build-Release nanobind, CPython 3.14)",
+ "python": "/home/hatch/workspace/audit-tau/venv314-twonode/bin/python",
+ "tree": "/home/hatch/workspace/audit-tau/b01-f2f3-run/tree",
+ "form": "new",
+ "mode": "boundary",
+ "clause": "TEMPLATE_PERCENTAGE_ROUTE_CLAUSE with decomposed leg (item1c-texts.json)",
+ "evaluation": "tau_manager.communicate_with_tau_multi with consensus.payouts.payout_values, trigger_kind=1 (identical path to item1b_driver.py)",
+ "rows": [
+  {
+   "amount": 0,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 0,
+   "idx_o22": 0,
+   "expected_floor_leg": 0,
+   "matches_floor_math": true,
+   "legcheck": {
+    "error": "PayoutShapeError: a leg amount must be positive"
+   }
+  },
+  {
+   "amount": 1,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 0,
+   "idx_o22": 0,
+   "expected_floor_leg": 0,
+   "matches_floor_math": true,
+   "legcheck": {
+    "error": "PayoutShapeError: a leg amount must be positive"
+   }
+  },
+  {
+   "amount": 99,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 19,
+   "idx_o22": 0,
+   "expected_floor_leg": 19,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      19
+     ]
+    ],
+    "total": 19
+   }
+  },
+  {
+   "amount": 100,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 20,
+   "idx_o22": 0,
+   "expected_floor_leg": 20,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      20
+     ]
+    ],
+    "total": 20
+   }
+  },
+  {
+   "amount": 101,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 20,
+   "idx_o22": 0,
+   "expected_floor_leg": 20,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      20
+     ]
+    ],
+    "total": 20
+   }
+  },
+  {
+   "amount": 10000,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 2000,
+   "idx_o22": 0,
+   "expected_floor_leg": 2000,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      2000
+     ]
+    ],
+    "total": 2000
+   }
+  },
+  {
+   "amount": 300000,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 60000,
+   "idx_o22": 0,
+   "expected_floor_leg": 60000,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      60000
+     ]
+    ],
+    "total": 60000
+   }
+  },
+  {
+   "amount": 838860,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 167772,
+   "idx_o22": 0,
+   "expected_floor_leg": 167772,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      167772
+     ]
+    ],
+    "total": 167772
+   }
+  },
+  {
+   "amount": 838861,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 167772,
+   "idx_o22": 0,
+   "expected_floor_leg": 167772,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      167772
+     ]
+    ],
+    "total": 167772
+   }
+  },
+  {
+   "amount": 838862,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 167772,
+   "idx_o22": 0,
+   "expected_floor_leg": 167772,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      167772
+     ]
+    ],
+    "total": 167772
+   }
+  },
+  {
+   "amount": 1677722,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 335544,
+   "idx_o22": 0,
+   "expected_floor_leg": 335544,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      335544
+     ]
+    ],
+    "total": 335544
+   }
+  },
+  {
+   "amount": 16777215,
+   "o20_count": 1,
+   "o37_verdict": null,
+   "leg20_route_o21": 3355443,
+   "idx_o22": 0,
+   "expected_floor_leg": 3355443,
+   "matches_floor_math": true,
+   "legcheck": {
+    "legs": [
+     [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      3355443
+     ]
+    ],
+    "total": 3355443
+   }
+  }
+ ]
+}
