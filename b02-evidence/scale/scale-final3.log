@@ -1,0 +1,8 @@
+[stagea] Exporting the working tree into /home/hatch/workspace/audit-tau/b02-rerun-569/scale-final3/nodeA
+[stagea] Exporting the working tree into /home/hatch/workspace/audit-tau/b02-rerun-569/scale-final3/nodeB
+[stagea] Exporting the working tree into /home/hatch/workspace/audit-tau/b02-rerun-569/scale-final3/nodeC
+[stagea] Exporting the working tree into /home/hatch/workspace/audit-tau/b02-rerun-569/scale-final3/nodeD
+[stagea] Provisioned: approval slots active from genesis, one validator, alice and bob funded, four trees (A, B, C=replay, D=fork).
+rules accepted: 10; journal 36; refusal: {"status": "error", "command": "sendtx", "error": {"code": "RULE_BUDGET", "message": "user_tx rule exceeds the shared rule budget: the shared spec already holds 10 accepted rules; the limit is 10."}}
+  batches 5: journal 286, height 15, 598s
+  batches 10: journal 536, height 20, 2212s
