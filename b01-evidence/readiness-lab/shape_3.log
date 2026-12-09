@@ -1,0 +1,1 @@
+SCREEN FAIL synthetic-m3 {'variant': 'synthetic-m3', 'comparisons': 33, 'bytes': 1498, 'screen': 'clause has 33 comparisons; the limit is 32', 'bytes_ok': True, 'seeded': False}

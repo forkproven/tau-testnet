@@ -1,0 +1,8 @@
+{
+ "variant": "synthetic-m6",
+ "comparisons": 39,
+ "bytes": 1775,
+ "screen": "clause has 39 comparisons; the limit is 32",
+ "bytes_ok": true,
+ "seeded": false
+}

@@ -1,0 +1,5102 @@
+[96m[TAU SEND] source=seed-transfer-rule -> o0 i0[0m
+[92malways (o1[t]:bv[24] = ((i1[t]:bv[24] + { #x000000 }:bv[24]) & ((i1[t]:bv[24] + { #x000000 }:bv[24]) | { #x000000 }:bv[24]))).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+o0[0] := F
+u[0]  := always o1[t]:bv[24] = i1[t]:bv[24]
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o1[t]:bv[24] = i1[t]:bv[24]
+
+Updated specification (134 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24])
+
+[96m[TAU SEND] source=seed-genesis-consensus -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+o0[1] := F
+o1[1] := 0
+u[1]  := always (o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o7[t]:bv[16] = { 1 }:bv[16]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o9[t]:bv[24] = { 10 }:bv[24]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o6[t]:bv[16] = i10[t]:bv[16]
+
+Updated specification (229 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+[96m[TAU SEND] source=seed-variant-clause -> o0 i0[0m
+[92malways ( (i30[t]:bv[16] = { #x0001 }:bv[16] -> (o20[t]:bv[24] = { #x000003 }:bv[24] && o21[t]:bv[24] = (((i1[t]:bv[24] / { #x000064 }:bv[24]) * { #x000046 }:bv[24]) + (((i1[t]:bv[24] - ((i1[t]:bv[24] / { #x000064 }:bv[24]) * { #x000064 }:bv[24])) * { #x000046 }:bv[24]) / { #x000064 }:bv[24])) && o22[t]:bv[24] = { #x000000 }:bv[24] && o23[t]:bv[24] = (((i1[t]:bv[24] / { #x000064 }:bv[24]) * { #x000014 }:bv[24]) + (((i1[t]:bv[24] - ((i1[t]:bv[24] / { #x000064 }:bv[24]) * { #x000064 }:bv[24])) * { #x000014 }:bv[24]) / { #x000064 }:bv[24])) && o24[t]:bv[24] = { #x0000ff }:bv[24] && o25[t]:bv[24] = (((i1[t]:bv[24] / { #x000064 }:bv[24]) * { #x00000a }:bv[24]) + (((i1[t]:bv[24] - ((i1[t]:bv[24] / { #x000064 }:bv[24]) * { #x000064 }:bv[24])) * { #x00000a }:bv[24]) / { #x000064 }:bv[24])) && o26[t]:bv[24] = { #x000001 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i30[t]:bv[16] = { #x0002 }:bv[16] && i5[t]:bv[64] >= { #x000000006b10b100 }:bv[64] && i26[t]:bv[24] + i1[t]:bv[24] <= { #x000096 }:bv[24]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = i1[t]:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && (((i30[t]:bv[16] = { #x0002 }:bv[16] && (i5[t]:bv[64] < { #x000000006b10b100 }:bv[64] || i26[t]:bv[24] + i1[t]:bv[24] > { #x000096 }:bv[24])) || (i30[t]:bv[16] = { #x0003 }:bv[16] && (i32[t]:bv[64] < { #x00000000000000fa }:bv[64] || i31[t]:bv[24] = { #x000000 }:bv[24]))) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) && ((i30[t]:bv[16] = { #x0003 }:bv[16] && i32[t]:bv[64] >= { #x00000000000000fa }:bv[64] && i31[t]:bv[24] > { #x000000 }:bv[24]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = i31[t]:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000002 }:bv[24])) ) .[0m
+o0[2] := F
+o1[2] := 0
+o6[2] := 0
+o7[2] := 1
+o9[2] := 10
+u[2]  := always ((i30[t]:bv[16] != { 1 }:bv[16] || i1[t]:bv[24]/{ 100 }:bv[24]*{ 20 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 20 }:bv[24]/{ 100 }:bv[24] = o23[t]:bv[24] && o37[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]/{ 100 }:bv[24]*{ 70 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 70 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o22[t]:bv[24] = 0 && o26[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]/{ 100 }:bv[24]*{ 10 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 10 }:bv[24]/{ 100 }:bv[24] = o25[t]:bv[24] && o24[t]:bv[24] = { 255 }:bv[24] && o20[t]:bv[24] = { 3 }:bv[24]) && (i30[t]:bv[16] != { 2 }:bv[16] || i5[t]:bv[64] < { 1796256000 }:bv[64] || { 150 }:bv[24] < i26[t]:bv[24]+i1[t]:bv[24] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24] && o21[t]:bv[24] = i1[t]:bv[24]) && ((i30[t]:bv[16] != { 2 }:bv[16] || i5[t]:bv[64] !< { 1796256000 }:bv[64] && { 150 }:bv[24] !< i26[t]:bv[24]+i1[t]:bv[24]) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] != 0 && i32[t]:bv[64] !< { 250 }:bv[64]) || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] = 0 || i32[t]:bv[64] < { 250 }:bv[64] || o22[t]:bv[24] = 0 && o21[t]:bv[24] = i31[t]:bv[24] && o37[t]:bv[24] = { 2 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]))
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i30[t]:bv[16] != { 1 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]/{ 100 }:bv[24]*{ 10 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 10 }:bv[24]/{ 100 }:bv[24] = o25[t]:bv[24] && o20[t]:bv[24] = { 3 }:bv[24] && o24[t]:bv[24] = { 255 }:bv[24] && o26[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]/{ 100 }:bv[24]*{ 70 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 70 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o22[t]:bv[24] = 0 && i1[t]:bv[24]/{ 100 }:bv[24]*{ 20 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 20 }:bv[24]/{ 100 }:bv[24] = o23[t]:bv[24]) && (i30[t]:bv[16] != { 2 }:bv[16] || { 150 }:bv[24] < i26[t]:bv[24]+i1[t]:bv[24] || i5[t]:bv[64] < { 1796256000 }:bv[64] || o37[t]:bv[24] = { 1 }:bv[24] && o21[t]:bv[24] = i1[t]:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24]) && ((i30[t]:bv[16] != { 2 }:bv[16] || { 150 }:bv[24] !< i26[t]:bv[24]+i1[t]:bv[24] && i5[t]:bv[64] !< { 1796256000 }:bv[64]) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] != 0 && i32[t]:bv[64] !< { 250 }:bv[64]) || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] = 0 || i32[t]:bv[64] < { 250 }:bv[64] || o37[t]:bv[24] = { 2 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = i31[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24])
+
+Updated specification (1566 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 1 }:bv[16] || i1[t]:bv[24]/{ 100 }:bv[24]*{ 20 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 20 }:bv[24]/{ 100 }:bv[24] = o23[t]:bv[24] && o37[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]/{ 100 }:bv[24]*{ 70 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 70 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o22[t]:bv[24] = 0 && o26[t]:bv[24] = { 1 }:bv[24] && i1[t]:bv[24]/{ 100 }:bv[24]*{ 10 }:bv[24]+(i1[t]:bv[24]-i1[t]:bv[24]/{ 100 }:bv[24]*{ 100 }:bv[24])*{ 10 }:bv[24]/{ 100 }:bv[24] = o25[t]:bv[24] && o24[t]:bv[24] = { 255 }:bv[24] && o20[t]:bv[24] = { 3 }:bv[24]) && (i30[t]:bv[16] != { 2 }:bv[16] || i5[t]:bv[64] < { 1796256000 }:bv[64] || { 150 }:bv[24] < i26[t]:bv[24]+i1[t]:bv[24] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24] && o21[t]:bv[24] = i1[t]:bv[24]) && ((i30[t]:bv[16] != { 2 }:bv[16] || i5[t]:bv[64] !< { 1796256000 }:bv[64] && { 150 }:bv[24] !< i26[t]:bv[24]+i1[t]:bv[24]) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] != 0 && i32[t]:bv[64] !< { 250 }:bv[64]) || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] != { 3 }:bv[16] || i31[t]:bv[24] = 0 || i32[t]:bv[64] < { 250 }:bv[64] || o22[t]:bv[24] = 0 && o21[t]:bv[24] = i31[t]:bv[24] && o37[t]:bv[24] = { 2 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]))
+
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[3]  := T
+o1[3]  := 0
+o20[3] := 1
+o21[3] := 500
+o22[3] := 0
+o23[3] := 0
+o24[3] := 0
+o25[3] := 0
+o26[3] := 0
+o37[3] := 2
+o6[3]  := 0
+o7[3]  := 1
+o9[3]  := 10
+u[3]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[4]  := T
+o1[4]  := 0
+o20[4] := 0
+o21[4] := 0
+o22[4] := 0
+o23[4] := 0
+o24[4] := 0
+o25[4] := 0
+o26[4] := 0
+o37[4] := 0
+o6[4]  := 0
+o7[4]  := 1
+o9[4]  := 10
+u[4]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[5]  := T
+o1[5]  := 0
+o20[5] := 1
+o21[5] := 500
+o22[5] := 0
+o23[5] := 0
+o24[5] := 0
+o25[5] := 0
+o26[5] := 0
+o37[5] := 2
+o6[5]  := 0
+o7[5]  := 1
+o9[5]  := 10
+u[5]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[6]  := T
+o1[6]  := 0
+o20[6] := 1
+o21[6] := 500
+o22[6] := 0
+o23[6] := 0
+o24[6] := 0
+o25[6] := 0
+o26[6] := 0
+o37[6] := 2
+o6[6]  := 0
+o7[6]  := 1
+o9[6]  := 10
+u[6]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[7]  := T
+o1[7]  := 0
+o20[7] := 1
+o21[7] := 500
+o22[7] := 0
+o23[7] := 0
+o24[7] := 0
+o25[7] := 0
+o26[7] := 0
+o37[7] := 2
+o6[7]  := 0
+o7[7]  := 1
+o9[7]  := 10
+u[7]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[8]  := T
+o1[8]  := 0
+o20[8] := 1
+o21[8] := 500
+o22[8] := 0
+o23[8] := 0
+o24[8] := 0
+o25[8] := 0
+o26[8] := 0
+o37[8] := 2
+o6[8]  := 0
+o7[8]  := 1
+o9[8]  := 10
+u[8]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[9]  := T
+o1[9]  := 0
+o20[9] := 1
+o21[9] := 500
+o22[9] := 0
+o23[9] := 0
+o24[9] := 0
+o25[9] := 0
+o26[9] := 0
+o37[9] := 2
+o6[9]  := 0
+o7[9]  := 1
+o9[9]  := 10
+u[9]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[10]  := T
+o1[10]  := 0
+o20[10] := 1
+o21[10] := 500
+o22[10] := 0
+o23[10] := 0
+o24[10] := 0
+o25[10] := 0
+o26[10] := 0
+o37[10] := 2
+o6[10]  := 0
+o7[10]  := 1
+o9[10]  := 10
+u[10]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[11]  := T
+o1[11]  := 0
+o20[11] := 1
+o21[11] := 500
+o22[11] := 0
+o23[11] := 0
+o24[11] := 0
+o25[11] := 0
+o26[11] := 0
+o37[11] := 2
+o6[11]  := 0
+o7[11]  := 1
+o9[11]  := 10
+u[11]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[12]  := T
+o1[12]  := 0
+o20[12] := 1
+o21[12] := 500
+o22[12] := 0
+o23[12] := 0
+o24[12] := 0
+o25[12] := 0
+o26[12] := 0
+o37[12] := 2
+o6[12]  := 0
+o7[12]  := 1
+o9[12]  := 10
+u[12]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[13]  := T
+o1[13]  := 0
+o20[13] := 1
+o21[13] := 500
+o22[13] := 0
+o23[13] := 0
+o24[13] := 0
+o25[13] := 0
+o26[13] := 0
+o37[13] := 2
+o6[13]  := 0
+o7[13]  := 1
+o9[13]  := 10
+u[13]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[14]  := T
+o1[14]  := 0
+o20[14] := 1
+o21[14] := 500
+o22[14] := 0
+o23[14] := 0
+o24[14] := 0
+o25[14] := 0
+o26[14] := 0
+o37[14] := 2
+o6[14]  := 0
+o7[14]  := 1
+o9[14]  := 10
+u[14]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[15]  := T
+o1[15]  := 0
+o20[15] := 1
+o21[15] := 500
+o22[15] := 0
+o23[15] := 0
+o24[15] := 0
+o25[15] := 0
+o26[15] := 0
+o37[15] := 2
+o6[15]  := 0
+o7[15]  := 1
+o9[15]  := 10
+u[15]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[16]  := T
+o1[16]  := 0
+o20[16] := 1
+o21[16] := 500
+o22[16] := 0
+o23[16] := 0
+o24[16] := 0
+o25[16] := 0
+o26[16] := 0
+o37[16] := 2
+o6[16]  := 0
+o7[16]  := 1
+o9[16]  := 10
+u[16]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[17]  := T
+o1[17]  := 0
+o20[17] := 1
+o21[17] := 500
+o22[17] := 0
+o23[17] := 0
+o24[17] := 0
+o25[17] := 0
+o26[17] := 0
+o37[17] := 2
+o6[17]  := 0
+o7[17]  := 1
+o9[17]  := 10
+u[17]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[18]  := T
+o1[18]  := 0
+o20[18] := 1
+o21[18] := 500
+o22[18] := 0
+o23[18] := 0
+o24[18] := 0
+o25[18] := 0
+o26[18] := 0
+o37[18] := 2
+o6[18]  := 0
+o7[18]  := 1
+o9[18]  := 10
+u[18]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[19]  := T
+o1[19]  := 0
+o20[19] := 1
+o21[19] := 500
+o22[19] := 0
+o23[19] := 0
+o24[19] := 0
+o25[19] := 0
+o26[19] := 0
+o37[19] := 2
+o6[19]  := 0
+o7[19]  := 1
+o9[19]  := 10
+u[19]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[20]  := T
+o1[20]  := 0
+o20[20] := 1
+o21[20] := 500
+o22[20] := 0
+o23[20] := 0
+o24[20] := 0
+o25[20] := 0
+o26[20] := 0
+o37[20] := 2
+o6[20]  := 0
+o7[20]  := 1
+o9[20]  := 10
+u[20]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[21]  := T
+o1[21]  := 0
+o20[21] := 1
+o21[21] := 500
+o22[21] := 0
+o23[21] := 0
+o24[21] := 0
+o25[21] := 0
+o26[21] := 0
+o37[21] := 2
+o6[21]  := 0
+o7[21]  := 1
+o9[21]  := 10
+u[21]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[22]  := T
+o1[22]  := 0
+o20[22] := 1
+o21[22] := 500
+o22[22] := 0
+o23[22] := 0
+o24[22] := 0
+o25[22] := 0
+o26[22] := 0
+o37[22] := 2
+o6[22]  := 0
+o7[22]  := 1
+o9[22]  := 10
+u[22]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[23]  := T
+o1[23]  := 0
+o20[23] := 1
+o21[23] := 500
+o22[23] := 0
+o23[23] := 0
+o24[23] := 0
+o25[23] := 0
+o26[23] := 0
+o37[23] := 2
+o6[23]  := 0
+o7[23]  := 1
+o9[23]  := 10
+u[23]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[24]  := T
+o1[24]  := 0
+o20[24] := 1
+o21[24] := 500
+o22[24] := 0
+o23[24] := 0
+o24[24] := 0
+o25[24] := 0
+o26[24] := 0
+o37[24] := 2
+o6[24]  := 0
+o7[24]  := 1
+o9[24]  := 10
+u[24]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[25]  := T
+o1[25]  := 0
+o20[25] := 1
+o21[25] := 500
+o22[25] := 0
+o23[25] := 0
+o24[25] := 0
+o25[25] := 0
+o26[25] := 0
+o37[25] := 2
+o6[25]  := 0
+o7[25]  := 1
+o9[25]  := 10
+u[25]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[26]  := T
+o1[26]  := 0
+o20[26] := 1
+o21[26] := 500
+o22[26] := 0
+o23[26] := 0
+o24[26] := 0
+o25[26] := 0
+o26[26] := 0
+o37[26] := 2
+o6[26]  := 0
+o7[26]  := 1
+o9[26]  := 10
+u[26]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[27]  := T
+o1[27]  := 0
+o20[27] := 1
+o21[27] := 500
+o22[27] := 0
+o23[27] := 0
+o24[27] := 0
+o25[27] := 0
+o26[27] := 0
+o37[27] := 2
+o6[27]  := 0
+o7[27]  := 1
+o9[27]  := 10
+u[27]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[28]  := T
+o1[28]  := 0
+o20[28] := 1
+o21[28] := 500
+o22[28] := 0
+o23[28] := 0
+o24[28] := 0
+o25[28] := 0
+o26[28] := 0
+o37[28] := 2
+o6[28]  := 0
+o7[28]  := 1
+o9[28]  := 10
+u[28]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[29]  := T
+o1[29]  := 0
+o20[29] := 1
+o21[29] := 500
+o22[29] := 0
+o23[29] := 0
+o24[29] := 0
+o25[29] := 0
+o26[29] := 0
+o37[29] := 2
+o6[29]  := 0
+o7[29]  := 1
+o9[29]  := 10
+u[29]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[30]  := T
+o1[30]  := 0
+o20[30] := 1
+o21[30] := 500
+o22[30] := 0
+o23[30] := 0
+o24[30] := 0
+o25[30] := 0
+o26[30] := 0
+o37[30] := 2
+o6[30]  := 0
+o7[30]  := 1
+o9[30]  := 10
+u[30]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[31]  := T
+o1[31]  := 0
+o20[31] := 1
+o21[31] := 500
+o22[31] := 0
+o23[31] := 0
+o24[31] := 0
+o25[31] := 0
+o26[31] := 0
+o37[31] := 2
+o6[31]  := 0
+o7[31]  := 1
+o9[31]  := 10
+u[31]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[32]  := T
+o1[32]  := 0
+o20[32] := 1
+o21[32] := 500
+o22[32] := 0
+o23[32] := 0
+o24[32] := 0
+o25[32] := 0
+o26[32] := 0
+o37[32] := 2
+o6[32]  := 0
+o7[32]  := 1
+o9[32]  := 10
+u[32]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[33]  := T
+o1[33]  := 0
+o20[33] := 1
+o21[33] := 500
+o22[33] := 0
+o23[33] := 0
+o24[33] := 0
+o25[33] := 0
+o26[33] := 0
+o37[33] := 2
+o6[33]  := 0
+o7[33]  := 1
+o9[33]  := 10
+u[33]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[34]  := T
+o1[34]  := 0
+o20[34] := 1
+o21[34] := 500
+o22[34] := 0
+o23[34] := 0
+o24[34] := 0
+o25[34] := 0
+o26[34] := 0
+o37[34] := 2
+o6[34]  := 0
+o7[34]  := 1
+o9[34]  := 10
+u[34]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[35]  := T
+o1[35]  := 0
+o20[35] := 1
+o21[35] := 500
+o22[35] := 0
+o23[35] := 0
+o24[35] := 0
+o25[35] := 0
+o26[35] := 0
+o37[35] := 2
+o6[35]  := 0
+o7[35]  := 1
+o9[35]  := 10
+u[35]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[36]  := T
+o1[36]  := 0
+o20[36] := 1
+o21[36] := 500
+o22[36] := 0
+o23[36] := 0
+o24[36] := 0
+o25[36] := 0
+o26[36] := 0
+o37[36] := 2
+o6[36]  := 0
+o7[36]  := 1
+o9[36]  := 10
+u[36]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[37]  := T
+o1[37]  := 0
+o20[37] := 1
+o21[37] := 500
+o22[37] := 0
+o23[37] := 0
+o24[37] := 0
+o25[37] := 0
+o26[37] := 0
+o37[37] := 2
+o6[37]  := 0
+o7[37]  := 1
+o9[37]  := 10
+u[37]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[38]  := T
+o1[38]  := 0
+o20[38] := 1
+o21[38] := 500
+o22[38] := 0
+o23[38] := 0
+o24[38] := 0
+o25[38] := 0
+o26[38] := 0
+o37[38] := 2
+o6[38]  := 0
+o7[38]  := 1
+o9[38]  := 10
+u[38]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[39]  := T
+o1[39]  := 0
+o20[39] := 1
+o21[39] := 500
+o22[39] := 0
+o23[39] := 0
+o24[39] := 0
+o25[39] := 0
+o26[39] := 0
+o37[39] := 2
+o6[39]  := 0
+o7[39]  := 1
+o9[39]  := 10
+u[39]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[40]  := T
+o1[40]  := 0
+o20[40] := 1
+o21[40] := 500
+o22[40] := 0
+o23[40] := 0
+o24[40] := 0
+o25[40] := 0
+o26[40] := 0
+o37[40] := 2
+o6[40]  := 0
+o7[40]  := 1
+o9[40]  := 10
+u[40]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[41]  := T
+o1[41]  := 0
+o20[41] := 1
+o21[41] := 500
+o22[41] := 0
+o23[41] := 0
+o24[41] := 0
+o25[41] := 0
+o26[41] := 0
+o37[41] := 2
+o6[41]  := 0
+o7[41]  := 1
+o9[41]  := 10
+u[41]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[42]  := T
+o1[42]  := 0
+o20[42] := 1
+o21[42] := 500
+o22[42] := 0
+o23[42] := 0
+o24[42] := 0
+o25[42] := 0
+o26[42] := 0
+o37[42] := 2
+o6[42]  := 0
+o7[42]  := 1
+o9[42]  := 10
+u[42]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[43]  := T
+o1[43]  := 0
+o20[43] := 1
+o21[43] := 500
+o22[43] := 0
+o23[43] := 0
+o24[43] := 0
+o25[43] := 0
+o26[43] := 0
+o37[43] := 2
+o6[43]  := 0
+o7[43]  := 1
+o9[43]  := 10
+u[43]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[44]  := T
+o1[44]  := 0
+o20[44] := 1
+o21[44] := 500
+o22[44] := 0
+o23[44] := 0
+o24[44] := 0
+o25[44] := 0
+o26[44] := 0
+o37[44] := 2
+o6[44]  := 0
+o7[44]  := 1
+o9[44]  := 10
+u[44]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[45]  := T
+o1[45]  := 0
+o20[45] := 1
+o21[45] := 500
+o22[45] := 0
+o23[45] := 0
+o24[45] := 0
+o25[45] := 0
+o26[45] := 0
+o37[45] := 2
+o6[45]  := 0
+o7[45]  := 1
+o9[45]  := 10
+u[45]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[46]  := T
+o1[46]  := 0
+o20[46] := 1
+o21[46] := 500
+o22[46] := 0
+o23[46] := 0
+o24[46] := 0
+o25[46] := 0
+o26[46] := 0
+o37[46] := 2
+o6[46]  := 0
+o7[46]  := 1
+o9[46]  := 10
+u[46]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[47]  := T
+o1[47]  := 0
+o20[47] := 1
+o21[47] := 500
+o22[47] := 0
+o23[47] := 0
+o24[47] := 0
+o25[47] := 0
+o26[47] := 0
+o37[47] := 2
+o6[47]  := 0
+o7[47]  := 1
+o9[47]  := 10
+u[47]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[48]  := T
+o1[48]  := 0
+o20[48] := 1
+o21[48] := 500
+o22[48] := 0
+o23[48] := 0
+o24[48] := 0
+o25[48] := 0
+o26[48] := 0
+o37[48] := 2
+o6[48]  := 0
+o7[48]  := 1
+o9[48]  := 10
+u[48]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[49]  := T
+o1[49]  := 0
+o20[49] := 1
+o21[49] := 500
+o22[49] := 0
+o23[49] := 0
+o24[49] := 0
+o25[49] := 0
+o26[49] := 0
+o37[49] := 2
+o6[49]  := 0
+o7[49]  := 1
+o9[49]  := 10
+u[49]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[50]  := T
+o1[50]  := 0
+o20[50] := 1
+o21[50] := 500
+o22[50] := 0
+o23[50] := 0
+o24[50] := 0
+o25[50] := 0
+o26[50] := 0
+o37[50] := 2
+o6[50]  := 0
+o7[50]  := 1
+o9[50]  := 10
+u[50]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[51]  := T
+o1[51]  := 0
+o20[51] := 1
+o21[51] := 500
+o22[51] := 0
+o23[51] := 0
+o24[51] := 0
+o25[51] := 0
+o26[51] := 0
+o37[51] := 2
+o6[51]  := 0
+o7[51]  := 1
+o9[51]  := 10
+u[51]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[52]  := T
+o1[52]  := 0
+o20[52] := 1
+o21[52] := 500
+o22[52] := 0
+o23[52] := 0
+o24[52] := 0
+o25[52] := 0
+o26[52] := 0
+o37[52] := 2
+o6[52]  := 0
+o7[52]  := 1
+o9[52]  := 10
+u[52]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[53]  := T
+o1[53]  := 0
+o20[53] := 1
+o21[53] := 500
+o22[53] := 0
+o23[53] := 0
+o24[53] := 0
+o25[53] := 0
+o26[53] := 0
+o37[53] := 2
+o6[53]  := 0
+o7[53]  := 1
+o9[53]  := 10
+u[53]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[54]  := T
+o1[54]  := 0
+o20[54] := 1
+o21[54] := 500
+o22[54] := 0
+o23[54] := 0
+o24[54] := 0
+o25[54] := 0
+o26[54] := 0
+o37[54] := 2
+o6[54]  := 0
+o7[54]  := 1
+o9[54]  := 10
+u[54]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[55]  := T
+o1[55]  := 0
+o20[55] := 1
+o21[55] := 500
+o22[55] := 0
+o23[55] := 0
+o24[55] := 0
+o25[55] := 0
+o26[55] := 0
+o37[55] := 2
+o6[55]  := 0
+o7[55]  := 1
+o9[55]  := 10
+u[55]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[56]  := T
+o1[56]  := 0
+o20[56] := 1
+o21[56] := 500
+o22[56] := 0
+o23[56] := 0
+o24[56] := 0
+o25[56] := 0
+o26[56] := 0
+o37[56] := 2
+o6[56]  := 0
+o7[56]  := 1
+o9[56]  := 10
+u[56]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[57]  := T
+o1[57]  := 0
+o20[57] := 1
+o21[57] := 500
+o22[57] := 0
+o23[57] := 0
+o24[57] := 0
+o25[57] := 0
+o26[57] := 0
+o37[57] := 2
+o6[57]  := 0
+o7[57]  := 1
+o9[57]  := 10
+u[57]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[58]  := T
+o1[58]  := 0
+o20[58] := 1
+o21[58] := 500
+o22[58] := 0
+o23[58] := 0
+o24[58] := 0
+o25[58] := 0
+o26[58] := 0
+o37[58] := 2
+o6[58]  := 0
+o7[58]  := 1
+o9[58]  := 10
+u[58]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[59]  := T
+o1[59]  := 0
+o20[59] := 1
+o21[59] := 500
+o22[59] := 0
+o23[59] := 0
+o24[59] := 0
+o25[59] := 0
+o26[59] := 0
+o37[59] := 2
+o6[59]  := 0
+o7[59]  := 1
+o9[59]  := 10
+u[59]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[60]  := T
+o1[60]  := 0
+o20[60] := 1
+o21[60] := 500
+o22[60] := 0
+o23[60] := 0
+o24[60] := 0
+o25[60] := 0
+o26[60] := 0
+o37[60] := 2
+o6[60]  := 0
+o7[60]  := 1
+o9[60]  := 10
+u[60]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[61]  := T
+o1[61]  := 0
+o20[61] := 1
+o21[61] := 500
+o22[61] := 0
+o23[61] := 0
+o24[61] := 0
+o25[61] := 0
+o26[61] := 0
+o37[61] := 2
+o6[61]  := 0
+o7[61]  := 1
+o9[61]  := 10
+u[61]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[62]  := T
+o1[62]  := 0
+o20[62] := 1
+o21[62] := 500
+o22[62] := 0
+o23[62] := 0
+o24[62] := 0
+o25[62] := 0
+o26[62] := 0
+o37[62] := 2
+o6[62]  := 0
+o7[62]  := 1
+o9[62]  := 10
+u[62]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[63]  := T
+o1[63]  := 0
+o20[63] := 1
+o21[63] := 500
+o22[63] := 0
+o23[63] := 0
+o24[63] := 0
+o25[63] := 0
+o26[63] := 0
+o37[63] := 2
+o6[63]  := 0
+o7[63]  := 1
+o9[63]  := 10
+u[63]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[64]  := T
+o1[64]  := 0
+o20[64] := 1
+o21[64] := 500
+o22[64] := 0
+o23[64] := 0
+o24[64] := 0
+o25[64] := 0
+o26[64] := 0
+o37[64] := 2
+o6[64]  := 0
+o7[64]  := 1
+o9[64]  := 10
+u[64]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[65]  := T
+o1[65]  := 0
+o20[65] := 1
+o21[65] := 500
+o22[65] := 0
+o23[65] := 0
+o24[65] := 0
+o25[65] := 0
+o26[65] := 0
+o37[65] := 2
+o6[65]  := 0
+o7[65]  := 1
+o9[65]  := 10
+u[65]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[66]  := T
+o1[66]  := 0
+o20[66] := 1
+o21[66] := 500
+o22[66] := 0
+o23[66] := 0
+o24[66] := 0
+o25[66] := 0
+o26[66] := 0
+o37[66] := 2
+o6[66]  := 0
+o7[66]  := 1
+o9[66]  := 10
+u[66]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[67]  := T
+o1[67]  := 0
+o20[67] := 1
+o21[67] := 500
+o22[67] := 0
+o23[67] := 0
+o24[67] := 0
+o25[67] := 0
+o26[67] := 0
+o37[67] := 2
+o6[67]  := 0
+o7[67]  := 1
+o9[67]  := 10
+u[67]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[68]  := T
+o1[68]  := 0
+o20[68] := 1
+o21[68] := 500
+o22[68] := 0
+o23[68] := 0
+o24[68] := 0
+o25[68] := 0
+o26[68] := 0
+o37[68] := 2
+o6[68]  := 0
+o7[68]  := 1
+o9[68]  := 10
+u[68]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[69]  := T
+o1[69]  := 0
+o20[69] := 1
+o21[69] := 500
+o22[69] := 0
+o23[69] := 0
+o24[69] := 0
+o25[69] := 0
+o26[69] := 0
+o37[69] := 2
+o6[69]  := 0
+o7[69]  := 1
+o9[69]  := 10
+u[69]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[70]  := T
+o1[70]  := 0
+o20[70] := 1
+o21[70] := 500
+o22[70] := 0
+o23[70] := 0
+o24[70] := 0
+o25[70] := 0
+o26[70] := 0
+o37[70] := 2
+o6[70]  := 0
+o7[70]  := 1
+o9[70]  := 10
+u[70]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m500[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m250[0m
+o0[71]  := T
+o1[71]  := 0
+o20[71] := 1
+o21[71] := 500
+o22[71] := 0
+o23[71] := 0
+o24[71] := 0
+o25[71] := 0
+o26[71] := 0
+o37[71] := 2
+o6[71]  := 0
+o7[71]  := 1
+o9[71]  := 10
+u[71]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[72]  := T
+o1[72]  := 0
+o20[72] := 0
+o21[72] := 0
+o22[72] := 0
+o23[72] := 0
+o24[72] := 0
+o25[72] := 0
+o26[72] := 0
+o37[72] := 0
+o6[72]  := 0
+o7[72]  := 1
+o9[72]  := 10
+u[72]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[73]  := T
+o1[73]  := 0
+o20[73] := 0
+o21[73] := 0
+o22[73] := 0
+o23[73] := 0
+o24[73] := 0
+o25[73] := 0
+o26[73] := 0
+o37[73] := 0
+o6[73]  := 0
+o7[73]  := 1
+o9[73]  := 10
+u[73]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[74]  := T
+o1[74]  := 0
+o20[74] := 0
+o21[74] := 0
+o22[74] := 0
+o23[74] := 0
+o24[74] := 0
+o25[74] := 0
+o26[74] := 0
+o37[74] := 0
+o6[74]  := 0
+o7[74]  := 1
+o9[74]  := 10
+u[74]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[75]  := T
+o1[75]  := 0
+o20[75] := 0
+o21[75] := 0
+o22[75] := 0
+o23[75] := 0
+o24[75] := 0
+o25[75] := 0
+o26[75] := 0
+o37[75] := 0
+o6[75]  := 0
+o7[75]  := 1
+o9[75]  := 10
+u[75]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[76]  := T
+o1[76]  := 0
+o20[76] := 0
+o21[76] := 0
+o22[76] := 0
+o23[76] := 0
+o24[76] := 0
+o25[76] := 0
+o26[76] := 0
+o37[76] := 0
+o6[76]  := 0
+o7[76]  := 1
+o9[76]  := 10
+u[76]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[77]  := T
+o1[77]  := 0
+o20[77] := 0
+o21[77] := 0
+o22[77] := 0
+o23[77] := 0
+o24[77] := 0
+o25[77] := 0
+o26[77] := 0
+o37[77] := 0
+o6[77]  := 0
+o7[77]  := 1
+o9[77]  := 10
+u[77]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[78]  := T
+o1[78]  := 0
+o20[78] := 0
+o21[78] := 0
+o22[78] := 0
+o23[78] := 0
+o24[78] := 0
+o25[78] := 0
+o26[78] := 0
+o37[78] := 0
+o6[78]  := 0
+o7[78]  := 1
+o9[78]  := 10
+u[78]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[79]  := T
+o1[79]  := 0
+o20[79] := 0
+o21[79] := 0
+o22[79] := 0
+o23[79] := 0
+o24[79] := 0
+o25[79] := 0
+o26[79] := 0
+o37[79] := 0
+o6[79]  := 0
+o7[79]  := 1
+o9[79]  := 10
+u[79]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[80]  := T
+o1[80]  := 0
+o20[80] := 0
+o21[80] := 0
+o22[80] := 0
+o23[80] := 0
+o24[80] := 0
+o25[80] := 0
+o26[80] := 0
+o37[80] := 0
+o6[80]  := 0
+o7[80]  := 1
+o9[80]  := 10
+u[80]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[81]  := T
+o1[81]  := 0
+o20[81] := 0
+o21[81] := 0
+o22[81] := 0
+o23[81] := 0
+o24[81] := 0
+o25[81] := 0
+o26[81] := 0
+o37[81] := 0
+o6[81]  := 0
+o7[81]  := 1
+o9[81]  := 10
+u[81]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[82]  := T
+o1[82]  := 0
+o20[82] := 0
+o21[82] := 0
+o22[82] := 0
+o23[82] := 0
+o24[82] := 0
+o25[82] := 0
+o26[82] := 0
+o37[82] := 0
+o6[82]  := 0
+o7[82]  := 1
+o9[82]  := 10
+u[82]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[83]  := T
+o1[83]  := 0
+o20[83] := 0
+o21[83] := 0
+o22[83] := 0
+o23[83] := 0
+o24[83] := 0
+o25[83] := 0
+o26[83] := 0
+o37[83] := 0
+o6[83]  := 0
+o7[83]  := 1
+o9[83]  := 10
+u[83]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[84]  := T
+o1[84]  := 0
+o20[84] := 0
+o21[84] := 0
+o22[84] := 0
+o23[84] := 0
+o24[84] := 0
+o25[84] := 0
+o26[84] := 0
+o37[84] := 0
+o6[84]  := 0
+o7[84]  := 1
+o9[84]  := 10
+u[84]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[85]  := T
+o1[85]  := 0
+o20[85] := 0
+o21[85] := 0
+o22[85] := 0
+o23[85] := 0
+o24[85] := 0
+o25[85] := 0
+o26[85] := 0
+o37[85] := 0
+o6[85]  := 0
+o7[85]  := 1
+o9[85]  := 10
+u[85]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[86]  := T
+o1[86]  := 0
+o20[86] := 0
+o21[86] := 0
+o22[86] := 0
+o23[86] := 0
+o24[86] := 0
+o25[86] := 0
+o26[86] := 0
+o37[86] := 0
+o6[86]  := 0
+o7[86]  := 1
+o9[86]  := 10
+u[86]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[87]  := T
+o1[87]  := 0
+o20[87] := 0
+o21[87] := 0
+o22[87] := 0
+o23[87] := 0
+o24[87] := 0
+o25[87] := 0
+o26[87] := 0
+o37[87] := 0
+o6[87]  := 0
+o7[87]  := 1
+o9[87]  := 10
+u[87]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[88]  := T
+o1[88]  := 0
+o20[88] := 0
+o21[88] := 0
+o22[88] := 0
+o23[88] := 0
+o24[88] := 0
+o25[88] := 0
+o26[88] := 0
+o37[88] := 0
+o6[88]  := 0
+o7[88]  := 1
+o9[88]  := 10
+u[88]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[89]  := T
+o1[89]  := 0
+o20[89] := 0
+o21[89] := 0
+o22[89] := 0
+o23[89] := 0
+o24[89] := 0
+o25[89] := 0
+o26[89] := 0
+o37[89] := 0
+o6[89]  := 0
+o7[89]  := 1
+o9[89]  := 10
+u[89]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[90]  := T
+o1[90]  := 0
+o20[90] := 0
+o21[90] := 0
+o22[90] := 0
+o23[90] := 0
+o24[90] := 0
+o25[90] := 0
+o26[90] := 0
+o37[90] := 0
+o6[90]  := 0
+o7[90]  := 1
+o9[90]  := 10
+u[90]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[91]  := T
+o1[91]  := 0
+o20[91] := 0
+o21[91] := 0
+o22[91] := 0
+o23[91] := 0
+o24[91] := 0
+o25[91] := 0
+o26[91] := 0
+o37[91] := 0
+o6[91]  := 0
+o7[91]  := 1
+o9[91]  := 10
+u[91]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[92]  := T
+o1[92]  := 0
+o20[92] := 0
+o21[92] := 0
+o22[92] := 0
+o23[92] := 0
+o24[92] := 0
+o25[92] := 0
+o26[92] := 0
+o37[92] := 0
+o6[92]  := 0
+o7[92]  := 1
+o9[92]  := 10
+u[92]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[93]  := T
+o1[93]  := 0
+o20[93] := 0
+o21[93] := 0
+o22[93] := 0
+o23[93] := 0
+o24[93] := 0
+o25[93] := 0
+o26[93] := 0
+o37[93] := 0
+o6[93]  := 0
+o7[93]  := 1
+o9[93]  := 10
+u[93]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[94]  := T
+o1[94]  := 0
+o20[94] := 0
+o21[94] := 0
+o22[94] := 0
+o23[94] := 0
+o24[94] := 0
+o25[94] := 0
+o26[94] := 0
+o37[94] := 0
+o6[94]  := 0
+o7[94]  := 1
+o9[94]  := 10
+u[94]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[95]  := T
+o1[95]  := 0
+o20[95] := 0
+o21[95] := 0
+o22[95] := 0
+o23[95] := 0
+o24[95] := 0
+o25[95] := 0
+o26[95] := 0
+o37[95] := 0
+o6[95]  := 0
+o7[95]  := 1
+o9[95]  := 10
+u[95]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[96]  := T
+o1[96]  := 0
+o20[96] := 0
+o21[96] := 0
+o22[96] := 0
+o23[96] := 0
+o24[96] := 0
+o25[96] := 0
+o26[96] := 0
+o37[96] := 0
+o6[96]  := 0
+o7[96]  := 1
+o9[96]  := 10
+u[96]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[97]  := T
+o1[97]  := 0
+o20[97] := 0
+o21[97] := 0
+o22[97] := 0
+o23[97] := 0
+o24[97] := 0
+o25[97] := 0
+o26[97] := 0
+o37[97] := 0
+o6[97]  := 0
+o7[97]  := 1
+o9[97]  := 10
+u[97]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[98]  := T
+o1[98]  := 0
+o20[98] := 0
+o21[98] := 0
+o22[98] := 0
+o23[98] := 0
+o24[98] := 0
+o25[98] := 0
+o26[98] := 0
+o37[98] := 0
+o6[98]  := 0
+o7[98]  := 1
+o9[98]  := 10
+u[98]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[99]  := T
+o1[99]  := 0
+o20[99] := 0
+o21[99] := 0
+o22[99] := 0
+o23[99] := 0
+o24[99] := 0
+o25[99] := 0
+o26[99] := 0
+o37[99] := 0
+o6[99]  := 0
+o7[99]  := 1
+o9[99]  := 10
+u[99]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[100]  := T
+o1[100]  := 0
+o20[100] := 0
+o21[100] := 0
+o22[100] := 0
+o23[100] := 0
+o24[100] := 0
+o25[100] := 0
+o26[100] := 0
+o37[100] := 0
+o6[100]  := 0
+o7[100]  := 1
+o9[100]  := 10
+u[100]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[101]  := T
+o1[101]  := 0
+o20[101] := 0
+o21[101] := 0
+o22[101] := 0
+o23[101] := 0
+o24[101] := 0
+o25[101] := 0
+o26[101] := 0
+o37[101] := 0
+o6[101]  := 0
+o7[101]  := 1
+o9[101]  := 10
+u[101]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[102]  := T
+o1[102]  := 0
+o20[102] := 0
+o21[102] := 0
+o22[102] := 0
+o23[102] := 0
+o24[102] := 0
+o25[102] := 0
+o26[102] := 0
+o37[102] := 0
+o6[102]  := 0
+o7[102]  := 1
+o9[102]  := 10
+u[102]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[103]  := T
+o1[103]  := 0
+o20[103] := 0
+o21[103] := 0
+o22[103] := 0
+o23[103] := 0
+o24[103] := 0
+o25[103] := 0
+o26[103] := 0
+o37[103] := 0
+o6[103]  := 0
+o7[103]  := 1
+o9[103]  := 10
+u[103]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[104]  := T
+o1[104]  := 0
+o20[104] := 0
+o21[104] := 0
+o22[104] := 0
+o23[104] := 0
+o24[104] := 0
+o25[104] := 0
+o26[104] := 0
+o37[104] := 0
+o6[104]  := 0
+o7[104]  := 1
+o9[104]  := 10
+u[104]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[105]  := T
+o1[105]  := 0
+o20[105] := 0
+o21[105] := 0
+o22[105] := 0
+o23[105] := 0
+o24[105] := 0
+o25[105] := 0
+o26[105] := 0
+o37[105] := 0
+o6[105]  := 0
+o7[105]  := 1
+o9[105]  := 10
+u[105]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[106]  := T
+o1[106]  := 0
+o20[106] := 0
+o21[106] := 0
+o22[106] := 0
+o23[106] := 0
+o24[106] := 0
+o25[106] := 0
+o26[106] := 0
+o37[106] := 0
+o6[106]  := 0
+o7[106]  := 1
+o9[106]  := 10
+u[106]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[107]  := T
+o1[107]  := 0
+o20[107] := 0
+o21[107] := 0
+o22[107] := 0
+o23[107] := 0
+o24[107] := 0
+o25[107] := 0
+o26[107] := 0
+o37[107] := 0
+o6[107]  := 0
+o7[107]  := 1
+o9[107]  := 10
+u[107]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[108]  := T
+o1[108]  := 0
+o20[108] := 0
+o21[108] := 0
+o22[108] := 0
+o23[108] := 0
+o24[108] := 0
+o25[108] := 0
+o26[108] := 0
+o37[108] := 0
+o6[108]  := 0
+o7[108]  := 1
+o9[108]  := 10
+u[108]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[109]  := T
+o1[109]  := 0
+o20[109] := 0
+o21[109] := 0
+o22[109] := 0
+o23[109] := 0
+o24[109] := 0
+o25[109] := 0
+o26[109] := 0
+o37[109] := 0
+o6[109]  := 0
+o7[109]  := 1
+o9[109]  := 10
+u[109]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[110]  := T
+o1[110]  := 0
+o20[110] := 0
+o21[110] := 0
+o22[110] := 0
+o23[110] := 0
+o24[110] := 0
+o25[110] := 0
+o26[110] := 0
+o37[110] := 0
+o6[110]  := 0
+o7[110]  := 1
+o9[110]  := 10
+u[110]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[111]  := T
+o1[111]  := 0
+o20[111] := 0
+o21[111] := 0
+o22[111] := 0
+o23[111] := 0
+o24[111] := 0
+o25[111] := 0
+o26[111] := 0
+o37[111] := 0
+o6[111]  := 0
+o7[111]  := 1
+o9[111]  := 10
+u[111]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[112]  := T
+o1[112]  := 0
+o20[112] := 0
+o21[112] := 0
+o22[112] := 0
+o23[112] := 0
+o24[112] := 0
+o25[112] := 0
+o26[112] := 0
+o37[112] := 0
+o6[112]  := 0
+o7[112]  := 1
+o9[112]  := 10
+u[112]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[113]  := T
+o1[113]  := 0
+o20[113] := 0
+o21[113] := 0
+o22[113] := 0
+o23[113] := 0
+o24[113] := 0
+o25[113] := 0
+o26[113] := 0
+o37[113] := 0
+o6[113]  := 0
+o7[113]  := 1
+o9[113]  := 10
+u[113]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[114]  := T
+o1[114]  := 0
+o20[114] := 0
+o21[114] := 0
+o22[114] := 0
+o23[114] := 0
+o24[114] := 0
+o25[114] := 0
+o26[114] := 0
+o37[114] := 0
+o6[114]  := 0
+o7[114]  := 1
+o9[114]  := 10
+u[114]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[115]  := T
+o1[115]  := 0
+o20[115] := 0
+o21[115] := 0
+o22[115] := 0
+o23[115] := 0
+o24[115] := 0
+o25[115] := 0
+o26[115] := 0
+o37[115] := 0
+o6[115]  := 0
+o7[115]  := 1
+o9[115]  := 10
+u[115]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[116]  := T
+o1[116]  := 0
+o20[116] := 0
+o21[116] := 0
+o22[116] := 0
+o23[116] := 0
+o24[116] := 0
+o25[116] := 0
+o26[116] := 0
+o37[116] := 0
+o6[116]  := 0
+o7[116]  := 1
+o9[116]  := 10
+u[116]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[117]  := T
+o1[117]  := 0
+o20[117] := 0
+o21[117] := 0
+o22[117] := 0
+o23[117] := 0
+o24[117] := 0
+o25[117] := 0
+o26[117] := 0
+o37[117] := 0
+o6[117]  := 0
+o7[117]  := 1
+o9[117]  := 10
+u[117]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[118]  := T
+o1[118]  := 0
+o20[118] := 0
+o21[118] := 0
+o22[118] := 0
+o23[118] := 0
+o24[118] := 0
+o25[118] := 0
+o26[118] := 0
+o37[118] := 0
+o6[118]  := 0
+o7[118]  := 1
+o9[118]  := 10
+u[118]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[119]  := T
+o1[119]  := 0
+o20[119] := 0
+o21[119] := 0
+o22[119] := 0
+o23[119] := 0
+o24[119] := 0
+o25[119] := 0
+o26[119] := 0
+o37[119] := 0
+o6[119]  := 0
+o7[119]  := 1
+o9[119]  := 10
+u[119]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[120]  := T
+o1[120]  := 0
+o20[120] := 0
+o21[120] := 0
+o22[120] := 0
+o23[120] := 0
+o24[120] := 0
+o25[120] := 0
+o26[120] := 0
+o37[120] := 0
+o6[120]  := 0
+o7[120]  := 1
+o9[120]  := 10
+u[120]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[121]  := T
+o1[121]  := 0
+o20[121] := 0
+o21[121] := 0
+o22[121] := 0
+o23[121] := 0
+o24[121] := 0
+o25[121] := 0
+o26[121] := 0
+o37[121] := 0
+o6[121]  := 0
+o7[121]  := 1
+o9[121]  := 10
+u[121]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[122]  := T
+o1[122]  := 0
+o20[122] := 0
+o21[122] := 0
+o22[122] := 0
+o23[122] := 0
+o24[122] := 0
+o25[122] := 0
+o26[122] := 0
+o37[122] := 0
+o6[122]  := 0
+o7[122]  := 1
+o9[122]  := 10
+u[122]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[123]  := T
+o1[123]  := 0
+o20[123] := 0
+o21[123] := 0
+o22[123] := 0
+o23[123] := 0
+o24[123] := 0
+o25[123] := 0
+o26[123] := 0
+o37[123] := 0
+o6[123]  := 0
+o7[123]  := 1
+o9[123]  := 10
+u[123]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[124]  := T
+o1[124]  := 0
+o20[124] := 0
+o21[124] := 0
+o22[124] := 0
+o23[124] := 0
+o24[124] := 0
+o25[124] := 0
+o26[124] := 0
+o37[124] := 0
+o6[124]  := 0
+o7[124]  := 1
+o9[124]  := 10
+u[124]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[125]  := T
+o1[125]  := 0
+o20[125] := 0
+o21[125] := 0
+o22[125] := 0
+o23[125] := 0
+o24[125] := 0
+o25[125] := 0
+o26[125] := 0
+o37[125] := 0
+o6[125]  := 0
+o7[125]  := 1
+o9[125]  := 10
+u[125]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[126]  := T
+o1[126]  := 0
+o20[126] := 0
+o21[126] := 0
+o22[126] := 0
+o23[126] := 0
+o24[126] := 0
+o25[126] := 0
+o26[126] := 0
+o37[126] := 0
+o6[126]  := 0
+o7[126]  := 1
+o9[126]  := 10
+u[126]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[127]  := T
+o1[127]  := 0
+o20[127] := 0
+o21[127] := 0
+o22[127] := 0
+o23[127] := 0
+o24[127] := 0
+o25[127] := 0
+o26[127] := 0
+o37[127] := 0
+o6[127]  := 0
+o7[127]  := 1
+o9[127]  := 10
+u[127]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[128]  := T
+o1[128]  := 0
+o20[128] := 0
+o21[128] := 0
+o22[128] := 0
+o23[128] := 0
+o24[128] := 0
+o25[128] := 0
+o26[128] := 0
+o37[128] := 0
+o6[128]  := 0
+o7[128]  := 1
+o9[128]  := 10
+u[128]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[129]  := T
+o1[129]  := 0
+o20[129] := 0
+o21[129] := 0
+o22[129] := 0
+o23[129] := 0
+o24[129] := 0
+o25[129] := 0
+o26[129] := 0
+o37[129] := 0
+o6[129]  := 0
+o7[129]  := 1
+o9[129]  := 10
+u[129]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[130]  := T
+o1[130]  := 0
+o20[130] := 0
+o21[130] := 0
+o22[130] := 0
+o23[130] := 0
+o24[130] := 0
+o25[130] := 0
+o26[130] := 0
+o37[130] := 0
+o6[130]  := 0
+o7[130]  := 1
+o9[130]  := 10
+u[130]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[131]  := T
+o1[131]  := 0
+o20[131] := 0
+o21[131] := 0
+o22[131] := 0
+o23[131] := 0
+o24[131] := 0
+o25[131] := 0
+o26[131] := 0
+o37[131] := 0
+o6[131]  := 0
+o7[131]  := 1
+o9[131]  := 10
+u[131]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[132]  := T
+o1[132]  := 0
+o20[132] := 0
+o21[132] := 0
+o22[132] := 0
+o23[132] := 0
+o24[132] := 0
+o25[132] := 0
+o26[132] := 0
+o37[132] := 0
+o6[132]  := 0
+o7[132]  := 1
+o9[132]  := 10
+u[132]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[133]  := T
+o1[133]  := 0
+o20[133] := 0
+o21[133] := 0
+o22[133] := 0
+o23[133] := 0
+o24[133] := 0
+o25[133] := 0
+o26[133] := 0
+o37[133] := 0
+o6[133]  := 0
+o7[133]  := 1
+o9[133]  := 10
+u[133]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[134]  := T
+o1[134]  := 0
+o20[134] := 0
+o21[134] := 0
+o22[134] := 0
+o23[134] := 0
+o24[134] := 0
+o25[134] := 0
+o26[134] := 0
+o37[134] := 0
+o6[134]  := 0
+o7[134]  := 1
+o9[134]  := 10
+u[134]   := F
+[96m[TAU SEND] source=readiness-shape i2[0m
+[92m16777215[0m
+[96m[TAU SEND] source=readiness-shape i5[0m
+[92m1796467200[0m
+[96m[TAU SEND] source=readiness-shape i1[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i3[0m
+[92m{ #x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i12[0m
+[92m{ #xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa }:bv[384][0m
+[96m[TAU SEND] source=readiness-shape i26[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i27[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i28[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i29[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i30[0m
+[92m3[0m
+[96m[TAU SEND] source=readiness-shape i31[0m
+[92m0[0m
+[96m[TAU SEND] source=readiness-shape i32[0m
+[92m0[0m
+o0[135]  := T
+o1[135]  := 0
+o20[135] := 0
+o21[135] := 0
+o22[135] := 0
+o23[135] := 0
+o24[135] := 0
+o25[135] := 0
+o26[135] := 0
+o37[135] := 0
+o6[135]  := 0
+o7[135]  := 1
+o9[135]  := 10
+u[135]   := F
+DONE real-decomposed 31 2 0 0.0216

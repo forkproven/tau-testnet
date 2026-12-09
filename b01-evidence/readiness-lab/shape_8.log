@@ -1,0 +1,1 @@
+SCREEN FAIL synthetic-m8 {'variant': 'synthetic-m8', 'comparisons': 43, 'bytes': 1949, 'screen': 'clause has 43 comparisons; the limit is 32', 'bytes_ok': True, 'seeded': False}

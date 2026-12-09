@@ -1,0 +1,1 @@
+SCREEN FAIL synthetic-m4 {'variant': 'synthetic-m4', 'comparisons': 35, 'bytes': 1577, 'screen': 'clause has 35 comparisons; the limit is 32', 'bytes_ok': True, 'seeded': False}
