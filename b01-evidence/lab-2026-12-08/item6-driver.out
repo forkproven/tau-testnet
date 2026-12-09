@@ -1,0 +1,291 @@
+{
+ "tree": "/home/hatch/workspace/audit-tau/gap-widen-2026-12-07/b01-k05/tree",
+ "partA": {
+  "anchor_2027_01_31_starts": [
+   "2027-01-31T00:00:00Z",
+   "2027-02-28T00:00:00Z",
+   "2027-03-31T00:00:00Z",
+   "2027-04-30T00:00:00Z",
+   "2027-05-31T00:00:00Z",
+   "2027-06-30T00:00:00Z",
+   "2027-07-31T00:00:00Z"
+  ],
+  "anchor_2028_01_31_starts": [
+   "2028-01-31T00:00:00Z",
+   "2028-02-29T00:00:00Z",
+   "2028-03-31T00:00:00Z",
+   "2028-04-30T00:00:00Z"
+  ],
+  "anchor_2026_01_31_p1": "2026-02-28T00:00:00Z",
+  "anchor_2027_03_31_starts": [
+   "2027-03-31T00:00:00Z",
+   "2027-04-30T00:00:00Z",
+   "2027-05-31T00:00:00Z",
+   "2027-06-30T00:00:00Z"
+  ],
+  "anchor_2027_02_28_p1": "2027-03-28T00:00:00Z",
+  "index_at_boundaries_anchor_2027_01_31": {
+   "2027-01-30T23:59:59Z": -1,
+   "2027-01-31T00:00:00Z": 0,
+   "2027-02-27T23:59:59Z": 0,
+   "2027-02-28T00:00:00Z": 1,
+   "2027-03-30T23:59:59Z": 1,
+   "2027-03-31T00:00:00Z": 2,
+   "2027-04-29T23:59:59Z": 2,
+   "2027-04-30T00:00:00Z": 3,
+   "2027-05-31T00:00:00Z": 4
+  },
+  "period0_length_days": 28,
+  "window_exact_period_length": [
+   "2027-01-31T00:00:00Z",
+   "2027-02-28T00:00:00Z"
+  ],
+  "window_one_second_too_long": "raised: window extends past the period end"
+ },
+ "partB": {
+  "feb2027_anchor31": {
+   "anchor": "2027-01-31T00:00:00Z",
+   "rule_id": "d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1",
+   "final_fires": 5,
+   "final_sink": 50,
+   "final_settlements": [
+    "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0",
+    "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:1",
+    "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:2",
+    "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:3",
+    "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:4"
+   ],
+   "steps": [
+    {
+     "ts": "2027-01-30T23:59:59Z",
+     "due_period_at_ts": null,
+     "expected_fire_period": null,
+     "fires_delta": 0,
+     "sink_delta": 0,
+     "settlements": [],
+     "period_index_after": -1
+    },
+    {
+     "ts": "2027-01-31T00:00:00Z",
+     "due_period_at_ts": 0,
+     "expected_fire_period": 0,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0"
+     ],
+     "period_index_after": 0
+    },
+    {
+     "ts": "2027-02-27T23:59:59Z",
+     "due_period_at_ts": null,
+     "expected_fire_period": null,
+     "fires_delta": 0,
+     "sink_delta": 0,
+     "settlements": [
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0"
+     ],
+     "period_index_after": 0
+    },
+    {
+     "ts": "2027-02-28T00:00:00Z",
+     "due_period_at_ts": 1,
+     "expected_fire_period": 1,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:1"
+     ],
+     "period_index_after": 1
+    },
+    {
+     "ts": "2027-02-28T00:00:01Z",
+     "due_period_at_ts": null,
+     "expected_fire_period": null,
+     "fires_delta": 0,
+     "sink_delta": 0,
+     "settlements": [
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:1"
+     ],
+     "period_index_after": 1
+    },
+    {
+     "ts": "2027-03-30T23:59:59Z",
+     "due_period_at_ts": null,
+     "expected_fire_period": null,
+     "fires_delta": 0,
+     "sink_delta": 0,
+     "settlements": [
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:1"
+     ],
+     "period_index_after": 1
+    },
+    {
+     "ts": "2027-03-31T00:00:00Z",
+     "due_period_at_ts": 2,
+     "expected_fire_period": 2,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:1",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:2"
+     ],
+     "period_index_after": 2
+    },
+    {
+     "ts": "2027-04-30T00:00:00Z",
+     "due_period_at_ts": 3,
+     "expected_fire_period": 3,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:1",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:2",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:3"
+     ],
+     "period_index_after": 3
+    },
+    {
+     "ts": "2027-05-31T00:00:00Z",
+     "due_period_at_ts": 4,
+     "expected_fire_period": 4,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:0",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:1",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:2",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:3",
+      "clock:d0111981d0cd550bda5a5bde84393bd00ccea97607bccd71c95a2d648cbda9c1:4"
+     ],
+     "period_index_after": 4
+    }
+   ]
+  },
+  "feb2028_leap_anchor31": {
+   "anchor": "2028-01-31T00:00:00Z",
+   "rule_id": "7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a",
+   "final_fires": 3,
+   "final_sink": 30,
+   "final_settlements": [
+    "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:0",
+    "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:1",
+    "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:2"
+   ],
+   "steps": [
+    {
+     "ts": "2028-01-31T00:00:00Z",
+     "due_period_at_ts": 0,
+     "expected_fire_period": 0,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:0"
+     ],
+     "period_index_after": 0
+    },
+    {
+     "ts": "2028-02-28T23:59:59Z",
+     "due_period_at_ts": null,
+     "expected_fire_period": null,
+     "fires_delta": 0,
+     "sink_delta": 0,
+     "settlements": [
+      "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:0"
+     ],
+     "period_index_after": 0
+    },
+    {
+     "ts": "2028-02-29T00:00:00Z",
+     "due_period_at_ts": 1,
+     "expected_fire_period": 1,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:0",
+      "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:1"
+     ],
+     "period_index_after": 1
+    },
+    {
+     "ts": "2028-03-31T00:00:00Z",
+     "due_period_at_ts": 2,
+     "expected_fire_period": 2,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:0",
+      "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:1",
+      "clock:7ae549be40f30d7b00d59c633a23aab962f0c5951ee0f46ddf4921e1ab8fa72a:2"
+     ],
+     "period_index_after": 2
+    }
+   ]
+  },
+  "end_period_on_boundary": {
+   "anchor": "2027-01-31T00:00:00Z",
+   "rule_id": "36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc",
+   "final_fires": 2,
+   "final_sink": 20,
+   "final_settlements": [
+    "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:0",
+    "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:1"
+   ],
+   "steps": [
+    {
+     "ts": "2027-01-31T00:00:00Z",
+     "due_period_at_ts": 0,
+     "expected_fire_period": 0,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:0"
+     ],
+     "period_index_after": 0
+    },
+    {
+     "ts": "2027-02-28T00:00:00Z",
+     "due_period_at_ts": 1,
+     "expected_fire_period": 1,
+     "fires_delta": 1,
+     "sink_delta": 10,
+     "settlements": [
+      "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:0",
+      "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:1"
+     ],
+     "period_index_after": 1
+    },
+    {
+     "ts": "2027-03-31T00:00:00Z",
+     "due_period_at_ts": null,
+     "expected_fire_period": null,
+     "fires_delta": 0,
+     "sink_delta": 0,
+     "settlements": [
+      "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:0",
+      "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:1"
+     ],
+     "period_index_after": 1
+    },
+    {
+     "ts": "2027-04-30T00:00:00Z",
+     "due_period_at_ts": null,
+     "expected_fire_period": null,
+     "fires_delta": 0,
+     "sink_delta": 0,
+     "settlements": [
+      "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:0",
+      "clock:36144a1d133149a4ef75de409a18114dac31fe3e3929edab116510c53921e1dc:1"
+     ],
+     "period_index_after": 1
+    }
+   ]
+  }
+ }
+}
+WROTE item6-facts.json

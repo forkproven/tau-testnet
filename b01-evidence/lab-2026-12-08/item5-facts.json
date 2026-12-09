@@ -1,0 +1,234 @@
+{
+ "tree": "/home/hatch/workspace/audit-tau/gap-widen-2026-12-07/b01-k05/tree",
+ "python": "/home/hatch/workspace/audit-tau/venv314-twonode/bin/python",
+ "clause": "decomposed composition clause (item1b-texts.json new_decomposed_clause), seeded once into the native resident spec",
+ "seed_spec_s": 1.6282062649997897,
+ "reps": 3,
+ "runs": [
+  {
+   "rep": 0,
+   "install_block_s": 2.1035540469999887,
+   "blocks": [
+    {
+     "height": 21,
+     "block_total_s": 2.973718611999857,
+     "native_eval_calls": 128,
+     "native_eval_s": 2.732865855998398,
+     "native_eval_each": {
+      "n": 128,
+      "min": 0.01791658100000859,
+      "median": 0.01960264400008782,
+      "p95": 0.03008983600011561,
+      "max": 0.06414469800006373,
+      "mean": 0.021350514499987483,
+      "sum": 2.732865855998398
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 128,
+     "settle_clock_s": 0.0014146169987725443,
+     "errors": [],
+     "cursor": "94d55ed6fa361a5866d6a17c89668986f4b011f5c27a65ae7a4fc74821ee7ef5b19313eff7183e558e7075dbf0def203",
+     "sink_balance": 64000
+    },
+    {
+     "height": 22,
+     "block_total_s": 3.097449310999991,
+     "native_eval_calls": 128,
+     "native_eval_s": 2.844399069999781,
+     "native_eval_each": {
+      "n": 128,
+      "min": 0.017893996999873707,
+      "median": 0.020357162499976766,
+      "p95": 0.03225369699998737,
+      "max": 0.0485361930000181,
+      "mean": 0.02222186773437329,
+      "sum": 2.844399069999781
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 128,
+     "settle_clock_s": 0.0014113410002210003,
+     "errors": [],
+     "cursor": "b13f7bbb810be8e61624e5a347e77b978affe6dc0565724b701921572fe42ad329fbcebae3224b2ac3447777db6e3a0e",
+     "sink_balance": 128000
+    },
+    {
+     "height": 23,
+     "block_total_s": 1.3167773749999014,
+     "native_eval_calls": 44,
+     "native_eval_s": 1.2073503359999904,
+     "native_eval_each": {
+      "n": 44,
+      "min": 0.019654852000030587,
+      "median": 0.025142159499978334,
+      "p95": 0.0481756920000862,
+      "max": 0.05406367599994155,
+      "mean": 0.027439780363636146,
+      "sum": 1.2073503359999904
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 44,
+     "settle_clock_s": 0.000736827999844536,
+     "errors": [],
+     "cursor": null,
+     "sink_balance": 150000
+    }
+   ],
+   "snapshot_rows": 301,
+   "snapshot_plus_root_s": 0.005775184999947669,
+   "root_prefix": "6c9c6346fbf86170",
+   "total_fires": 300,
+   "sink_final": 150000,
+   "all_owners_fired_once_held0_spent500": true
+  },
+  {
+   "rep": 1,
+   "install_block_s": 2.82952049000005,
+   "blocks": [
+    {
+     "height": 21,
+     "block_total_s": 4.104542688000038,
+     "native_eval_calls": 128,
+     "native_eval_s": 3.808353625999871,
+     "native_eval_each": {
+      "n": 128,
+      "min": 0.017878754000093977,
+      "median": 0.021896073499874547,
+      "p95": 0.05930674100000033,
+      "max": 0.08310079099987888,
+      "mean": 0.02975276270312399,
+      "sum": 3.808353625999871
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 128,
+     "settle_clock_s": 0.0014138929993805505,
+     "errors": [],
+     "cursor": "94d55ed6fa361a5866d6a17c89668986f4b011f5c27a65ae7a4fc74821ee7ef5b19313eff7183e558e7075dbf0def203",
+     "sink_balance": 64000
+    },
+    {
+     "height": 22,
+     "block_total_s": 3.1916846560000067,
+     "native_eval_calls": 128,
+     "native_eval_s": 2.9162192129997493,
+     "native_eval_each": {
+      "n": 128,
+      "min": 0.017929750999883254,
+      "median": 0.01994602499996745,
+      "p95": 0.04935132800005704,
+      "max": 0.0880061889999979,
+      "mean": 0.02278296260156054,
+      "sum": 2.9162192129997493
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 128,
+     "settle_clock_s": 0.0013516299977709423,
+     "errors": [],
+     "cursor": "b13f7bbb810be8e61624e5a347e77b978affe6dc0565724b701921572fe42ad329fbcebae3224b2ac3447777db6e3a0e",
+     "sink_balance": 128000
+    },
+    {
+     "height": 23,
+     "block_total_s": 1.114264662999858,
+     "native_eval_calls": 44,
+     "native_eval_s": 1.0124108819998128,
+     "native_eval_each": {
+      "n": 44,
+      "min": 0.017949119999912,
+      "median": 0.020919761999948605,
+      "p95": 0.035751970999854166,
+      "max": 0.038210294000009526,
+      "mean": 0.023009338227268472,
+      "sum": 1.0124108819998128
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 44,
+     "settle_clock_s": 0.0004611249999015854,
+     "errors": [],
+     "cursor": null,
+     "sink_balance": 150000
+    }
+   ],
+   "snapshot_rows": 301,
+   "snapshot_plus_root_s": 0.003848671000014292,
+   "root_prefix": "6c9c6346fbf86170",
+   "total_fires": 300,
+   "sink_final": 150000,
+   "all_owners_fired_once_held0_spent500": true
+  },
+  {
+   "rep": 2,
+   "install_block_s": 2.577696789999891,
+   "blocks": [
+    {
+     "height": 21,
+     "block_total_s": 3.171253858,
+     "native_eval_calls": 128,
+     "native_eval_s": 2.922227721001491,
+     "native_eval_each": {
+      "n": 128,
+      "min": 0.01794046800000615,
+      "median": 0.01988626050001585,
+      "p95": 0.04860983399998986,
+      "max": 0.07450130400002308,
+      "mean": 0.022829904070324147,
+      "sum": 2.922227721001491
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 128,
+     "settle_clock_s": 0.0014354780007579393,
+     "errors": [],
+     "cursor": "94d55ed6fa361a5866d6a17c89668986f4b011f5c27a65ae7a4fc74821ee7ef5b19313eff7183e558e7075dbf0def203",
+     "sink_balance": 64000
+    },
+    {
+     "height": 22,
+     "block_total_s": 3.060016164999979,
+     "native_eval_calls": 128,
+     "native_eval_s": 2.815626808999923,
+     "native_eval_each": {
+      "n": 128,
+      "min": 0.01809930599984,
+      "median": 0.020619165999960387,
+      "p95": 0.02892787100017813,
+      "max": 0.049661875000083455,
+      "mean": 0.0219970844453119,
+      "sum": 2.815626808999923
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 128,
+     "settle_clock_s": 0.0014554219999354245,
+     "errors": [],
+     "cursor": "b13f7bbb810be8e61624e5a347e77b978affe6dc0565724b701921572fe42ad329fbcebae3224b2ac3447777db6e3a0e",
+     "sink_balance": 128000
+    },
+    {
+     "height": 23,
+     "block_total_s": 1.0226794279999467,
+     "native_eval_calls": 44,
+     "native_eval_s": 0.922110031000102,
+     "native_eval_each": {
+      "n": 44,
+      "min": 0.01822348299992882,
+      "median": 0.019485177999968073,
+      "p95": 0.028923533999886786,
+      "max": 0.030232029999979204,
+      "mean": 0.020957046159093228,
+      "sum": 0.922110031000102
+     },
+     "base_calls": 0,
+     "settle_clock_calls": 44,
+     "settle_clock_s": 0.000512139000420575,
+     "errors": [],
+     "cursor": null,
+     "sink_balance": 150000
+    }
+   ],
+   "snapshot_rows": 301,
+   "snapshot_plus_root_s": 0.0037580050000087795,
+   "root_prefix": "6c9c6346fbf86170",
+   "total_fires": 300,
+   "sink_final": 150000,
+   "all_owners_fired_once_held0_spent500": true
+  }
+ ]
+}
