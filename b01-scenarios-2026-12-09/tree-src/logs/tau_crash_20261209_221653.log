@@ -1,0 +1,9 @@
+--- TAU ENGINE CRASH DUMP ---
+Time: 2026-12-09T22:16:53.434983+00:00
+Error Type: TauEngineCrash
+Error Message: Failed to create Tau interpreter (explicit update_spec request): the command was not found on PATH (name=ltlsynt); ltlsynt not found on PATH; install Spot (>= 2.16) -- realizability is UNKNOWN; Tau specification is not executable: no strategy was synthesised (see `realizable`)
+--- IO HISTORY (last 3 lines) ---
+[2026-12-09 22:16:53.415] NATIVE STDOUT <<< [explicit update_spec request] ERROR: the command was not found on PATH (name=ltlsynt)
+[2026-12-09 22:16:53.415] NATIVE STDOUT <<< [explicit update_spec request] ERROR: ltlsynt not found on PATH; install Spot (>= 2.16) -- realizability is UNKNOWN
+[2026-12-09 22:16:53.415] NATIVE STDOUT <<< [explicit update_spec request] ERROR: Tau specification is not executable: no strategy was synthesised (see `realizable`)
+--- END OF DUMP ---
