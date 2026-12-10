@@ -1,0 +1,32 @@
+payee_entries [('aaaa', 21, 500), ('cccc', 23, 300)]
+coverage {'scope': 'installed_rules_only', 'installed_rules': 2, 'records_scanned': 4, 'removed_or_replaced_rules_retained': False, 'empty_means': 'no installed rule records a payment to this address; never-paid, paid by a since-removed rule, and before this node synced are not distinguished', 'book_root': 'bcde557c396e8efb42363d4c227c2b4becd16ad677a1e7dded336b6c44695013'}
+bundle_bytes 1878 verifies True row_records_count 3
+bundle_mentions_carol_rule False bundle_mentions_dave_leg True
+alice_records 3 full_reveal_root_matches True full_reveal_bytes 657
+after_remove_entries [('aaaa', 500)] coverage 1 3
+kept_carol_bundle_vs_old_root True vs_new_root False
+never_paid_entries []
+
+base_record_bytes 243
+add origin_kind_enum(1char key 'src':'c'): +10 B/record, x512/rule +5120 B, x4096x512 +21.0 MB
+add origin_kind_word('origin':'clock'): +17 B/record, x512/rule +8704 B, x4096x512 +35.7 MB
+add funding_source('fund':'free'/'held'): +14 B/record, x512/rule +7168 B, x4096x512 +29.4 MB
+add gross('gross':500000): +15 B/record, x512/rule +7680 B, x4096x512 +31.5 MB
+add block_ts('ts':1767225600): +16 B/record, x512/rule +8192 B, x4096x512 +33.6 MB
+add executor_96hex: +110 B/record, x512/rule +56320 B, x4096x512 +230.7 MB
+add fee_beneficiary_96hex+fee: +117 B/record, x512/rule +59904 B, x4096x512 +245.4 MB
+add period_index: +12 B/record, x512/rule +6144 B, x4096x512 +25.2 MB
+leg_kind_int 1legs +2 B; leg_kind_word +6 B
+leg_kind_int 4legs +8 B; leg_kind_word +24 B
+leg_by_index_instead_of_address 146 vs base 243 delta -97
+payload_strips_unknown True
+
+declared_index_entries_worst 32768 typical_1recip 4096
+declared_entry_canonical_B 292 worst_book_MB 9.568256 typical_MB 1.196032
+per_recipient_subroot_entry_B 104 per_rule_8recip_B 832 book_worst_MB 3.407872
+per_leg_index_entry_B 332 worst_4096x512x4legs_GB 2.785017856 typical_4096entries_MB 1.359872
+unbounded weekly clock typical 244B: 12688 B/rule/year (+key ~77-237B each)
+unbounded daily clock typical 244B: 89060 B/rule/year (+key ~77-237B each)
+unbounded busy arrival/submitted 10/day 286B: 1043900 B/rule/year (+key ~77-237B each)
+unbounded full-book clock at meter 256/blk 30s: records B/yr 65.6621568 GB/yr typical; worst-clock 587B: 157.9659264 GB/yr
+cap512 generation ceiling: records max 2097152 example-shape row book GB ~0.76, worst ~2.08 (consolidated 16.2)

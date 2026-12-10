@@ -1,0 +1,41 @@
+== 1. payee page: slice-before-build vs build-all (256x512, all hit)
+old build-all page100 : 2.283 s
+new slice page100     : 0.061 s  (37.5x faster)
+absent payee page100  : 0.042 s
+4096x512 arithmetic   : old ~36.5 s/page, new ~0.97 s/page
+
+== 2. submitted id canonical bytes (record + key copies)
+128 printable, no quote/backslash: key canonical 237 B, record id canonical 130 B
+128 control chars (now refused): key canonical 877 B, record id canonical 770 B
+control id refused: settlement id must be printable ASCII without double-quote or backslash (128 bytes canonical, the storage bound)
+
+== 3. pacing overflow-refuse
+spent=16777116 gross=200: bv[24] sum wraps to 100 (guard i26+i1<=150 would pass); overflow-refuse=True
+spent=16777116 gross=99: sum exact 16777215, overflow-refuse=False
+
+== 4. horizon per kind
+day   end=208: accepted
+day   end=209: refused
+day   end=299: refused
+day   end=300: refused
+week  end=208: accepted
+week  end=209: refused
+week  end=299: refused
+week  end=300: refused
+month end=208: accepted
+month end=209: accepted
+month end=299: accepted
+month end=300: refused
+
+== 5. renewal carry-over
+early renewal settlements: ['clock:e9a83f665e3d58ca496838c5ef04783857afb42b3544d18eab323d5d1658cceb:0']
+due in paid period: None, due next period: 1
+
+== 6. meter composition
+1000 loop attempts admitted 128, then 1000 sweep attempts admitted 128, total 256 (cap 256)
+
+== 7. cursor cap
+longest issuable cursor: 462 hex chars (cap 462)
+bv24 max 16777215, 4-leg exec ceiling 67108860
+
+probe ok

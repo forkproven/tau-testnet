@@ -18,7 +18,10 @@ update is section 12.7–12.12 and the appendix, added the same day
 after a further audit of our own definitions (index comment
 7590301510). The second announced update is section 16, added the
 same day after three further internal audits; where section 16
-conflicts with earlier sections, section 16 wins.
+conflicts with earlier sections, section 16 wins. The third
+announced update is section 17, added 2026-12-11 after ten
+further internal audits; where section 17 conflicts with earlier
+sections, section 17 wins.
 
 Base: main `569b09de`. Evidence branch `b01-evidence-2026-12-09`;
 rebased tree branch `b01-implementation-569` (base `569b09de`, head
@@ -27,7 +30,11 @@ rebased tree branch `b01-implementation-569` (base `569b09de`, head
 the combined second-update tree (seven payout/B01 files, the new
 packet-shape file, and the miner wake file) 70 passed, 3 skipped,
 2 calendar-flow failures by the 208-period horizon refusal,
-stated in section 16.6 — not hidden, not test-edited.
+stated in section 16.6 — not hidden, not test-edited. On the
+third-update built tree, the full payout, B01, and K-05 test
+files: 125 passed, 27 skipped, 0 failed, including 16 new
+closure tests, 10 new payee-completeness tests, and both
+calendar-flow tests, stated in section 17.12.
 
 ## 1. Model: policy in the rule, machinery in the node
 
@@ -1670,6 +1677,687 @@ image's `TAU_LANG_REF`; parser
 `external/parser` submodule at that ref, inherited through the
 engine pin and not pinned by this repo's Dockerfile; evidence
 heads as section 16.8.
+
+## 17. Third announced update (2026-12-11)
+
+Ten further internal audits, records under
+`b01-book-start-2026-12-11/`, `b01-archive-reorg-2026-12-11/`,
+`b01-cohort-delay-2026-12-11/`, `b01-db-roundtrip-fix-2026-12-11/`,
+`b01-proof-rpc-2026-12-11/`, `b01-p0-horizon-repr-2026-12-11/`,
+`b01-p1-adversarial-2026-12-11/`, and
+`b01-p01-closures-2026-12-11/`,
+`b01-payee-completeness-2026-12-11/`, and
+`b01-payee-completeness-build-2026-12-11/` on this branch. Where this section
+conflicts with earlier sections, this section wins. Built and
+measured in the lab tree, not only proposed: the database
+projection fix with stored root and full-verify start, the
+payment-proof RPC read with an enforced answer bound, one
+256-evaluation meter for the whole payout family, the payee page
+slicing before entry construction with a cursor length cap,
+submitted-id and representability bounds with overflow-refusing
+pacing, a per-kind install horizon (month 299), one-id
+renewal carry-over, payee completeness (declared-recipient
+index plus per-recipient subroots), and record origin and
+timestamp fields. Stated open, not built, in section 17.11:
+dirty-row writes, start shape validation, cursor format v2, the
+late-renewal gap, the submitted pays-once reset across
+reinstall, root recompute at cap shape, and the resident-text
+cap. No approval is claimed and no implementation pull request
+is opened before a design decision.
+
+### 17.1 Book storage and start integrity; projection defect found and fixed
+
+The book is held whole in memory and restored whole at start;
+rows persist in a keyed table (`rule_id` primary key, owner
+unique), one rule reads by owner in 0.020 ms at one record and
+1.165 ms at the 512-record cap, and the payee read is a scan
+(section 17.7 prices its worst case and its closure). A lazy
+row-keyed live book with O(1) unverified start is rejected at
+the stated 4,096-rule scale: measured full-verify start is
+0.42 s at a full book with one record per rule, 3.73 s at 16
+records per rule, and about 64 s by arithmetic at the
+512-record cap book-wide, a shape that needs about 2.1 million
+settlements to reach; the lazy book would save under a second
+of boot in the typical full-book case and verify nothing, at
+the price of due-order, root-leaf, and rollback machinery the
+cap does not need. The per-block cost is the real term, not
+start: snapshot plus full-table replace is 0.2255 s per block
+at 4,096x1, 1.2472 s at 4,096x16, and about 17.25 s by
+arithmetic at 4,096x512, paid on every accepted block whether
+or not the book changed (dirty-row closure, section 17.11).
+
+One defect found by round-trip measurement outranked the
+architecture question and is fixed. The database projection
+dropped four root-covered fields — `clock_retries`,
+`installed_period`, `clock_attempts`, `clock_attempts_period`
+— so a rule installed through the live apply path with
+`clock_retries = 2` could not restart from its own database at
+all (the restored id did not recompute), and every
+live-installed rule restarted with a silently different root
+because its install period was dropped. The four fields are
+now columns in `payout_rules_v1`, added by the same additive
+migration pattern as `records_json` and `held`, written and
+read back by the canonical row write and load, and carried by
+the one-row facade read, which had the same omission. After
+the fix, the same live install — due rule, two declared
+retries, one spent by a sweep refusal in the install period —
+restarts with an identical root and identical snapshot rows,
+steps again through the sweep, and exhausts its remaining
+retry budget on schedule; the budget is not reset by a
+restart. Existing databases migrate additively: old rows
+default to no retries, no install period, no attempts, exactly
+what the old projection could represent, and root as before.
+
+The book root and rule/record counts are now stored in
+`payout_book_meta` in the same transaction as the rows, and
+start verifies the restored book against them by default,
+refusing to load on mismatch — tampering a stored held balance
+is refused at boot with both roots named — at the full-verify
+start cost stated above. A database written before the stored
+root boots unverified as before and gains a stored root at the
+next canonical write; deleting the stored meta likewise boots
+unverified, stated, not hidden. The stored root is integrity
+against corruption and stale or partial writes, not against a
+writer who rewrites rows and root together; that anchor
+remains the head state hash. What restore let through before
+is measured, 47 cases: negative or inflated held, records over
+cap, bogus verdicts, negative legs (the payee read then
+returned a -500 entry), duplicate ids, a 4,097-rule book — all
+restored with a changed root and nothing comparing it. The
+stored-root comparison catches every root-changing case in
+that list at boot. Normalised fields (empty verdict read as
+paid, float amounts truncated, string held coerced) attest as
+their normalised form; the root does not claim byte-level
+identity with stored JSON. Shape validation beyond the root
+comparison is a measured prototype, not built
+(section 17.11).
+
+### 17.2 Record archive and the proof RPC read, bound 8,192
+
+Removal and replacement delete the node's copy, never the
+verifiability of a copy the payee already holds, measured: a
+bundle taken while the rule is installed verifies offline
+against the pre-removal root after removal and after
+replacement, and does not verify against the current root —
+the anchor is the root of the block that carried the payment.
+The payee read after removal returns nothing and old records
+do not leak into a replacement row. Archiving all 512 payments
+of one rule costs the payee 146,147 B as one shared final
+archive (285.4 B per payment, records once plus row payload
+and one row proof; the verifier recomputes the records root),
+not 1,275,428 B of separate bundles; per-payment bundles
+measure 1,774 B at one rule and 2,705 B at a full book with
+one record per rule, at most 21 hashes. The alternatives are
+priced and not adopted: records also carried in the block body
+cost 62,464 B per block typical and 150,272 B worst at full
+clock meter, duplicated in history forever (65.7 GB per year
+typical and 158 GB worst as a churn bound, not a steady
+state); a root-only archive entry in state measures 310 B per
+removed rule but is unbounded across generations (1,000,000
+removals are 310 MB of hot state) and still needs the record
+fetched before removal. Kept-bundle archive stands: node cost
+after removal zero, payee cost one fetch while installed,
+failure mode a payee who never fetched, stated plainly.
+
+The owed exposure is built: an external payee fetches one
+payment's bundle from a node with
+`getpayouts <owner> proof <settlement_id>`, byte-identical to
+the book API's bundle, in the same expensive rate-limit tier
+as the page read (burst 2, refill 0.5/s, concurrency 2),
+because serving a proof restores the whole persisted book.
+The settlement id is the verbatim remainder of the command
+line, never lower-cased, so a submitted raw id with spaces and
+mixed case round-trips. Named errors: `PAYOUT_RECORD_NOT_FOUND`
+for an installed rule with no such record,
+`PAYOUT_RULE_NOT_INSTALLED` when no rule is installed for the
+owner — its message states that removed or replaced rules are
+not retained and the bundle must be fetched before removal —
+`PAYOUT_PROOF_TOO_LARGE` over the bound, and
+`PAYOUT_PROOF_UNAVAILABLE` when persisted rows do not
+reproduce the stored root, rather than serving a proof under
+a root the node cannot vouch for. The answer bound is
+enforced in the book API itself
+(`MAX_PAYMENT_PROOF_BYTES = 8192`, canonical-JSON bytes), so
+no caller can be handed an unbounded answer and over-bound is
+a named error, never a truncated bundle. Worst legitimate
+shape measured 5,368 B (4,096 rules, target at the 512-record
+cap, 8 recipients, worst record, sweep cursor set, 21
+hashes); enforcement is demonstrated with a digit-stuffed
+terms shape whose bundle is 10,535 B and is refused by name.
+Terms integers are now bounded at install (section 17.8),
+which closes that corner for new installations.
+
+What a verifying bundle does not prove, all measured: a bundle
+from a self-built book verifies against its own root, so the
+caller must supply a root chained to a header `state_hash`
+(section 16.3), never the bundle's own `book_root` field;
+inclusion is not validity — a restored row with a negative leg
+produces a verifying bundle, and validity remains the header
+chain's claim; uncommitted fields (`row_index`, extra fields)
+are ignored, not rejected, so consumers must read only the
+committed fields (owner, rule id, record index, record, row
+payload, sweep cursor, root). Verification is 43.5
+microseconds; generation is O(book) — 0.203 s at 4,096x1,
+3.016 s at the 256x512 sample, about 48 s by arithmetic at
+4,096x512 — because it recomputes every row leaf. The
+expensive tier is therefore load-bearing, and a cached
+row-leaf layer is the named closure (section 17.11), not
+built. The verifier itself has no input caps; capping proof
+length at 21, hash width at 64 hex, and legs at 4 before
+hashing is a one-line-class hygiene item, stated.
+
+### 17.3 Due-cohort delay table; service rate stated neutrally
+
+Installed scale is unchanged: book cap 4,096 enforced at
+admission and apply, sweep floor 128 attempts per block
+fee-free. Delay, sweep only, exact arithmetic; the 2 s column
+is block-count times interval only and is not demonstrated
+throughput, because measured full-meter evaluation wall
+already exceeds 2 s per block.
+
+| Due cohort | Blocks at 128/block | At most from due, 30 s | At most from due, 2 s |
+|---:|---:|---:|---:|
+| 4,096 | 32 | 960 s = 16 min | 64 s |
+| 10,000 | 79 | 2,370 s = 39 min 30 s | 158 s |
+| 100,000 | 782 | 23,460 s = 6 h 31 min | 1,564 s |
+| 1,000,000 | 7,813 | 234,390 s = 2 d 17 h 6 min 30 s | 15,626 s |
+
+Rows past 4,096 are arithmetic conditional on a future cap
+change, for which no governance dial exists today; they are
+labelled arithmetic, never measurement. A presenter-paid pull
+meter of a further 128 per block halves those block counts
+where presenters cover it (4,096 drains in 16 blocks, 100,000
+in 391, 1,000,000 in 3,907); it is a ceiling, not the floor,
+and section 17.6 now bounds the family total. Sustained floor
+at 30 s is 128 x 2,880 = 368,640 attempts per day theoretical,
+cap-bound in practice: a 4,096 book cannot produce that many
+settlements, and the figure bounds attempts including
+insufficient re-attempts. A daily cohort of 100,000 drains
+inside one daily period; a daily cohort of 1,000,000 exceeds
+daily capacity and the backlog grows without bound at this
+meter, stated as a service-rate limit of the formula.
+Refusing or insufficient cohorts consume attempts, so N reads
+as N plus refusals.
+
+Service rate is part of any scale claim, stated neutrally at
+equal cohort size and equal 30 s interval, floor rates only:
+at 16 per block the same cohorts need 256 / 625 / 6,250 /
+62,500 blocks — exactly 8x the delay of a 128-per-block floor
+up to ceiling rounding (368,640 against 46,080 attempts per
+day). A book that can hold N accounts but services 16 per
+block still needs ceil(N/16) blocks to drain N simultaneously
+due; storage capacity and service rate are different axes,
+and a scale statement is incomplete without its drain delay
+attached. What binds first at 100,000 is not delay, which
+stays inside one daily period, but distinct resident texts
+(single-digit break if the proposed 2-text cap is not
+adopted), root recompute at record-cap shape (already about
+42 s arithmetic at 4,096, about 17 min extrapolated at
+100,000; closure is a per-row root cache, not built),
+combined sweep-plus-pull per-block wall at typical shape
+(about 28.9–29.9 s extrapolated of a 30 s interval), and
+worst-case storage (about 50.7 GB canonical extrapolated
+floor; typical about 95.5 MB).
+
+### 17.4 Record and storage bounds, absolute
+
+Record shape `{id, block, legs, verdict, held_delta}`, at most
+4 legs, 96-hex recipients, amounts at most 16,777,215.
+Measured canonical-JSON sizes: typical clock 1 leg 244 B,
+typical submitted 2 legs 391 B, worst clock 587 B, worst
+submitted 748 B (4 legs, 8-digit amounts, 128-character raw
+id, 6-digit block height). The 128 cap was characters, not
+bytes: a 128-character raw id of control characters expanded
+the record to 1,388 B and the settlement key by the same
+640 B, taking the section 16.2 envelope from about 2.08 GB to
+about 4.76 GB canonical arithmetic — the 2.08 GB figure was a
+printable-shape bound, not the absolute bound, and is
+corrected here. The closure is built (section 17.8): the
+submitted raw id is at most 128 characters, printable ASCII
+without quote or backslash, checked in the one parse function
+shared by admission and apply, so 128 characters are exactly
+128 canonical bytes per copy and the 2.08 GB envelope
+(2,077,458,453 B decomposed: records 1,572,868,096 B,
+settlement keys 499,126,272 B, row overhead 5,464,085 B) is
+the absolute bound. Spaces remain legal; non-ASCII, tab,
+quote, and backslash ids that were legal before are now
+refused by name, stated as a refusal of previously legal ids.
+Settled keys are untouched.
+
+Outside that envelope, stated: clock-family ids-only keys
+(missed, insufficient, skip at cap) consume no record slot and
+are never pruned — over the horizon a rule can add about 627
+such keys, about 50 KB per rule and about 205 MB book-wide on
+top of the envelope, for a rule that also holds 512 submitted
+records; pre-amendment rows have no horizon bound on this
+term. SQLite page overhead and in-memory book size at cap
+remain unmeasured; canonical bytes are a floor. Reaching the
+envelope needs about 2.1 million settlements; it is a
+provisioning bound, not a forecast, and the typical full book
+is 3.9 MB. Both sentences belong together. Nobody pays for
+storage: install and submitted/pull pay the standard
+transaction fee, arrival rides the crediting transaction's
+fee, clock firings are fee-free, and no fee is earmarked for
+the nodes that replicate the book — a subsidy from node
+operators, sized by the envelope, stated rather than
+discovered from it. Mitigations are priced in the record:
+record cap 512 to 256 halves the worst canonical size to
+about 1.04 GB and halves installation lifetime; prune-by-age
+keeping the last 64 records with keys kept floors at about
+0.70 GB because keys dominate; a per-record fee deters dust
+and churn but does not internalise storage without a rent or
+distribution mechanism that does not exist.
+
+### 17.5 Reorg and tamper read semantics
+
+Stated in one place, measured at book and persisted-row level.
+Records are book state, written in the same canonical-state
+transaction as balances and the tip; a crash leaves the whole
+block or none of it, demonstrated at database level by
+rollback leaving the prior branch's rows and root intact.
+Reorg rebuilds state by replay of the new branch and
+full-replaces the payout rows, so a read after a reorg returns
+the new branch's records only — never a merge, never the
+orphaned branch. A pagination cursor is bound to payee and
+book state; any settlement, install, removal, or reorg
+between pages makes it stale with the named error
+`cursor is stale: the payout book changed since it was issued`,
+never a shifted page; the same-branch control pages normally.
+A kept bundle from an orphaned branch still verifies against
+that branch's root and does not verify against the new
+branch's root; canonicality comes from the header chain, not
+from the bundle. Tampering with a kept copy is rejected by
+the root in every measured variant — amount, recipient,
+verdict, block height, `held_delta`, leg dropped or added,
+record index, records count, sweep cursor, book root, proof
+hash, proof side — with the untampered control verifying; a
+false supplied `payout_rules_root` in the meta components is
+ignored and replaced by the bundle's own root, and a tampered
+record yields no state hash. Pays-once holds across crash,
+restart, and reorg, measured: duplicate submitted, clock, and
+arrival ids are refused by name, restart from database
+reproduces the root and refuses replay, and the stored-root
+check refuses a tampered held balance at boot. What is
+code-read, not probed: the reorg path itself and crash
+atomicity are existing node machinery; no live two-node reorg
+run or crash injection stands behind this, and none is
+claimed.
+
+### 17.6 One meter for the payout family: 256 per block
+
+The heaviest block was not 128 sweep plus 128 pull. Payout
+transactions are fast-lane, the rule-transaction budget does
+not count them, block reservation is 1,000 transactions, and
+submitted and arrival evaluations carried no meter: 128 sweep
+plus 128 pull plus 872 submitted is 1,128 clause evaluations,
+about 101.5 s at the posted 0.09 s per step (2 resident
+texts), before root, snapshot, and database rows. At typical
+shape with sweep and pull only the block is 15.2 / 23.4 /
+27.3 s on the slowest-median, evaluation-rate, and p95 bases
+and fits; at 4,096x16 it is 29.6 s on the p95 basis before
+any extra loop work; at cap shape root, snapshot, and
+full-replace alone are about 90.9 s arithmetic. Every fit is
+conditional on the resident-text cap or on owners sharing
+texts: at 8 distinct texts the 256 metered evaluations alone
+are 66.6 s arithmetic (section 17.11).
+
+Built: sweep, pull, submitted, and arrival share one total of
+256 evaluations per block, with the loop family (pull,
+submitted, arrival, which runs before the sweep) bounded at
+128 and 128 reserved for the block-end sweep, so a submitted
+flood cannot push a clock period past its due point, which
+never catches up. Refusal semantics, all named, pays-once
+intact: submitted and pull are refused before evaluation with
+the meter named and the settlement id unburned, and the same
+id settles in a later block exactly once; arrival keeps its
+credit, settles nothing, and logs the named deferral with the
+arrival id unburned — stated plainly, there is no arrival
+retry mechanism because the crediting transaction cannot
+enter twice, so a meter refusal loses that credit's routing
+rather than deferring it, and what is guaranteed is no
+double-pay and no silence; the sweep defers through its
+persistent cursor without consuming the due point. Counting
+is conservative: a step the meter admits counts even if the
+clause then refuses. Grant evaluation is not payout family
+and is not in this meter. Submitted throughput per block is
+now explicit and deferrable, which is the stated price.
+
+### 17.7 Payee read: slice before building, cursor length cap
+
+Pagination bounded the answer, not the work, measured: an
+all-hit page of 100 cost 1.78 s at the 256x512 sample because
+every entry was built before slicing, about 28.4 s arithmetic
+per page at 4,096x512, and full pagination of the worst payee
+was 20,972 pages at about 166 h arithmetic — a denial-of-
+service surface and a usability failure at the same time,
+mitigated only by the expensive-RPC tier. Built: the scan
+counts matches and materialises only the requested page's
+entries, on both the book path and the persisted-rows path,
+entry order identical to the full list; the persisted path
+parses each row once instead of three passes. Measured at the
+sample, page of 100: 2.283 s before, 0.061 s after, 37.5x on
+that run (26.7x on an earlier run; shared-machine variance,
+same order); absent payee 0.042 s. Arithmetic at 4,096x512:
+about 36.5 s per page before, about 0.97 s after. Stated:
+full pagination remains O(pages x scan); a scan-position
+cursor (format v2) and a payee index are not built
+(section 17.11). The index prototype measured about 324 B per
+entry as built, about 680 MB arithmetic at 2,097,152 entries,
+and stays rejected at stated scale.
+
+Cursor abuse, measured: foreign payee, stale state, uppercase
+hex, odd length, empty, offset beyond entry count, and offset
+10^30 are refused by name, as are malformed limits. The
+checksum is unkeyed, so anyone can mint a cursor for any
+offset given payee and current state — jump-to-any-page over
+public book state, not a leak, but "issued by the node" must
+never be assumed; replay of one cursor is unbounded while
+state is unchanged, which is why the rate limiter is
+load-bearing. Built: a cursor length cap of 462 hex
+characters, the longest cursor the format can issue, checked
+before hex-decoding.
+
+### 17.8 Representability bounds and overflow-refusing pacing
+
+Disclosed in section 16.10, now guarded. The defect class:
+caps, gross, held, and balances had no upper bound, feeds were
+unmasked, and a value above 16,777,215 read at bv[24] wrapped
+modulo 2^24, so a pacing guard `i26 + i1 <= 150` passed on
+wrapped arithmetic, the shipped percentage templates paid the
+wrong leg from gross 838,861, and held of exactly 2^24 read as
+0 so the refund never fired and funds stayed behind the
+replace/remove refusal. Node caps always bound the legs in
+exact integer arithmetic; what wrapped was the owner's clause
+policy, not a consensus cap or another account's funds, stated
+exactly. Widening feeds to bv[64] was rejected as the smallest
+closure: it breaks the evidence clause's typing and does not
+raise the maximum leg.
+
+Built, with the 1,809 B evidence clause byte-identical:
+install bounds `max_per_execution <= 67,108,860` (four bv[24]
+legs; the standing `max_per_period >= max_per_execution`
+invariant makes the effective per-execution bound
+16,777,215, and the four-leg ceiling is the representability
+cap refused when crossed), `max_per_period <= 16,777,215` so
+the spent feed is exact, `max_total <= 2^64-1`, and
+`anchor_ts <= 253402300799`; gross bounded
+`0 <= gross <= 16,777,215` in the shared parse, admission and
+apply identical (apply previously did not check negative);
+a settlement taking held past 16,777,215 refused by name
+before staging on every engine path, with a book-level
+backstop, so the held-equals-2^24 trap is impossible for new
+installations and draw-down is never refused by this bound;
+overflow-refusing pacing — `spent + gross >= 2^24` refused
+before evaluation on all three paths (submitted named with id
+unburned and retry next period, clock consuming the due point
+as missed or retry, arrival keeping its credit with a named
+log, pull left to the sweep, which refuses it as missed in
+the same block because spent does not fall inside a period);
+defensive feed clamping saturating the bv[24] feeds at
+16,777,215, which never fires for new installations and turns
+legacy-row wrap into saturation, stated as a deterministic
+behaviour change; and the example percentage templates
+rewritten in exact division form. Every bound is tested at
+its edge, accepted at the maximum and refused at maximum
+plus one. Stated not supported: period throughput and held
+accumulation above 16,777,215 for new installations; if that
+becomes a product need, the path is prescribed widths and a
+new clause, not loosening the bound. Legacy rows above the
+bounds still restore; held above the maximum drains in
+clamped refund legs instead of locking.
+
+### 17.9 Horizon per kind, month 299; renewal carry-over
+
+The 208-period install cap and a 25-year monthly standing
+payment could not both hold: end period 299 (300 monthly
+payments) and 4799 were refused by name, which is exactly the
+two calendar-flow failures stated in section 16.6. Built:
+the horizon is per period kind, `{day: 208, week: 208,
+month: 299}`, read by the install gate and the due-period
+backstop, with the error naming the kind's number. Day and
+week are unchanged; month 299 is 300 firings inclusive. The
+worst-case storage envelope does not rise, because 300 paid
+firings stay under the 512-record cap; a 600-period monthly
+horizon would buy no dense payments, since the record cap
+refuses the 513th settlement — one installation's dense
+monthly maximum is 512 payments, about 42.7 years, whatever
+the horizon. Horizon is a live-row and re-consent bound, not
+a cumulative storage bound. The calendar flow test was
+re-scoped inside the horizon (end 4799 to end 299, jumping to
+period 299); the 62-schedule by 4,800-period helper grid to
+Dec 2399 is untouched, and the dense 300-period 25-year test
+passes as written. Rows installed before the amendment
+without an install period remain horizon-unbounded, as
+before, stated.
+
+Renewal, measured before the closure: renewing early, inside
+a period the old rule already paid, paid that period again
+under the new rule id; the safe window was exactly the first
+period after expiry; renewing late skipped periods
+permanently; reinstalling identical terms reset every counter
+and replayed submitted, clock, and arrival ids. Built, small:
+when install replaces a rule that already paid (paid or
+refund verdict) the current period, the new row is seeded
+ids-only with that period's clock id under the new rule id,
+so early renewal does not double-pay, the next period fires
+normally, renewal at expiry plus one is unaffected, skip and
+missed carry nothing, and identical-terms reinstall inside a
+paid period does not refire. Export the proof archive before
+renewal: the old row's payee read does not survive it
+(section 17.2). Drain held before expiry: replace and remove
+stay refused while held is above zero, and a clause that
+allows refund only through the clock path locks held after
+the horizon passes; held carry-over across replace would
+change that stated refusal and is a separate decision, not
+folded in silently.
+
+### 17.10 Payee completeness and record origin/timestamp, built
+
+Audited first, then built, records
+`b01-payee-completeness-2026-12-11/` and
+`b01-payee-completeness-build-2026-12-11/`. Before this build a
+payee could prove inclusion of each payment held and read a
+coverage-labelled scan of the installed book, but could not
+prove a negative — no other payment to me in a range — from
+anything the node serves: an inclusion bundle reveals one
+rule's path and says nothing about other owners' rules, a
+settlement with no leg to the payee never appears in the payee
+read, a removed rule's records are deleted so empty is
+indistinguishable from never-paid, and a rule that installs,
+pays, and removes inside a range is invisible at both
+endpoints. Completeness inside one rule was provable by full
+reveal against the committed records root and count, but no
+read served it, and the scan page was not Merkle-bound to the
+root it names.
+
+Both layers are now built, not proposed. Layer 1 is a sorted
+declared-recipient index — entries `(payee, owner, rule_id)`,
+one per declared recipient per installed rule, at most
+4,096 x 8 = 32,768 entries at 292 B canonical each — whose
+root and count are bound in the book root (v3 preimage: rows
+root, declared root, sweep cursor, declared count, rows
+count), so the count a range proof relies on cannot be chosen
+by the server. It is cached separately and invalidated only
+on install, remove, or replace; settlements do not rebuild
+it, pinned by test. Root at cap shape computes in 1.317 s, a
+lifecycle-block cost only on the first root after a lifecycle
+change. Layer 2 commits per-recipient subroots
+`{payee, root, count, total}` in each row leaf, in declared
+order, over that recipient's payment entries in settle order;
+repeated legs to one payee in a settlement merge into one
+entry, held legs appear in no subroot, and declared-but-unpaid
+is a first-class proof (count 0, total 0, empty-tree root).
+Subroots are derived, not stored: snapshot rows gain no
+subroot or index bytes, and the cost is root computation, not
+state. The audit's two-layer price was about 13 MB worst-case
+book state against about 2.79 GB for a global per-leg payee
+index updating on every settlement; the built form carries
+the payee address in each subroot entry (204 B canonical
+against the audit's 104 B estimate) so the row payload is
+self-describing.
+
+Exposure: `getpayouts <payee> completeness`, same command and
+same expensive tier as the proof form, with the same
+restore-and-check-stored-root discipline. One bounded bundle
+verifies offline against the book root either every installed
+rule declaring the payee plus every payment to them in each,
+or that no installed rule declares them at all — which, legs
+paying only declared recipients, proves no installed rule can
+have paid them. Bound 1,048,576 B, fail-closed with the named
+error `PAYOUT_COMPLETENESS_TOO_LARGE`, never truncated.
+Measured: typical declared-and-paid 4,775 B, typical
+undeclared 957 B, absent at cap shape 2,346 B with 15 proof
+nodes, one declaring rule at cap shape 8,761 B, one rule at
+the 512-record cap paying the payee every time 172,556 B
+built in 0.306 s. The bound bites where the answer is
+inherently large: a payee declared by all 4,096 rules would
+be 6,797,708 B and is refused by name; there is no per-owner
+slicing of the completeness form in this build, stated, and
+the paged scan remains available for that shape, unproven as
+before. Verification rejects a withheld declaring rule, a
+withheld payment entry, an inflated amount, rewritten entry
+origin or timestamp, a dropped boundary leaf, an extra
+unexamined proof node, and a wrong root; shown terms must
+recompute to the rule id the index names.
+
+Scope is the installed book at one root, and the bundle says
+so: `installed_rules_only`,
+`removed_or_replaced_rules_retained: false`. A bundle kept
+from before removal verifies against the pre-removal root and
+fails against the new root; after removal the same payee
+proves the negative over what remains installed, which says
+nothing about the removed generation. History including
+removed generations and intra-range negatives remain
+unprovable from current state; closing them needs retained
+commitments per removal (tombstone root 310 B, unbounded,
+310 MB per million removals), block-carried records
+(65.7–158 GB per year clock-family churn bound), or payee-side
+archiving, and remains a retention decision, priced in the
+audit record. Settlements with no leg to the payee are not
+listed: absence of payment is proven, absence of firing is
+not. Range-by-block absence is not a separate form: entries
+carry block and timestamp, so a verifier can filter the
+proven complete set by range, but the bundle does not prove
+a range statement smaller than the full set.
+
+Record fields, built with it: records now commit origin
+(`src`, one character — clock sweep, request-pull, arrival,
+submitted), closing the pull-versus-sweep blindness where both
+settled under the same clock id, and block timestamp (`ts`),
+committed only when the apply path has a block height;
+height-less apply commits neither rather than a fabricated
+zero. Absent-stays-absent: the payload emits `src`/`ts` only
+when set, explicit null is absent, present-but-invalid is
+refused by name and never stripped. The record leaf domain is
+versioned by presence — v1 when neither field is committed,
+byte-identical to the pre-field leaf so an all-old rule's
+records root is unchanged, v2 otherwise — and inclusion
+bundles name their leaf version; stripping `src`/`ts` from a
+v2 record re-roots it as v1 and fails against the committed
+records root. Size is +26 B per record for both fields
+together on the probe shape, +54.5 MB arithmetic at the
+4,096x512 cap, the only stored-state growth in this build.
+Root-shape changes are declared: book root v2 to v3, row leaf
+gains recipient subroots, record leaf v2 for new-shape
+records; pre-v3 inclusion bundles keep verifying under the v2
+formula against their historical root, and the inclusion
+worst shape grows by about 160 B arithmetic on the measured
+5,368 B, still far under the 8,192 B bound. What remains
+uncommitted, stated: funding gross and remainder, fee amount
+and fee beneficiary, pull presenter and arrival sender, and
+leg kind — address fields at about 110 B per record each
+(231–245 MB book-wide at cap) against receipt and block-scan
+derivability, a maintainer decision, not built.
+
+### 17.11 Open items this update adds or confirms
+
+1. Dirty-row writes are a measured proposal, not built:
+   128 sweep rows write in 0.0004 s at 4,096x1 and 0.0013 s at
+   4,096x16 against 0.1016 s and 0.6618 s full replace,
+   254x to 509x cheaper at full-book shapes for the sweep
+   maximum. They land separately with a differential
+   completeness test, because a missed dirty owner is a
+   silent disk/memory divergence and the stored root is its
+   detector, not its excuse. Until then every block pays the
+   full-replace term in section 17.1.
+2. Start shape validation is a measured prototype, not built:
+   book cap, duplicate owners, record cap, non-negative
+   counters, attempts within budget, duplicate keys and ids,
+   verdict and leg shape, held-delta sum — 0.0079 s at
+   4,096x1 beside the root recompute. Each invariant must
+   first be proven to hold for every legitimately reachable
+   history, including signal keys without records and
+   arrival-key pruning, or validation will refuse honest
+   books. The stored-root comparison in section 17.1 is what
+   ships now.
+3. Cursor format v2 carrying scan position, and a payee
+   index, are not built: full pagination stays O(pages x
+   scan) at about 0.97 s arithmetic per page at cap shape
+   (section 17.7). The per-row root cache that would make
+   proof generation and cap-shape root recompute O(21) after
+   the block's root is likewise not built; root recompute at
+   cap shape remains about 73 s arithmetic cold, and the
+   block does not fit at that shape on persistence alone
+   (sections 17.2, 17.6).
+4. The late-renewal gap stands: periods skipped by a late
+   renewal never catch up. The submitted and arrival
+   pays-once reset across reinstall stands: pays-once scope
+   is per installation — `(owner, installation, executor,
+   id)` — and remove plus reinstall of identical terms
+   replays all three id families with counters reset,
+   measured. The one-id carry-over closes only the clock
+   double-pay inside a paid period. A monotonic sequence
+   tombstone (one bounded entry per owner, about 1.27 MB
+   worst) is the priced smallest closure that would make
+   renewal explicit and identical-terms replay impossible;
+   retaining submitted keys across reinstall is priced and
+   not recommended, as it converts the bounded book into
+   unbounded key retention.
+5. The resident-text cap remains a proposal, and every
+   worst-block fit in this section is conditional on it or on
+   owners sharing texts. The refused-arrival deadline,
+   refusal-class signal, signing-preimage coverage, and
+   everything in sections 15 and 16.7 not replaced above
+   stand.
+6. Payee completeness is tip and installed-book only
+   (section 17.10): history including removed generations,
+   intra-range negatives, absence of firing, and per-owner
+   slicing of the completeness bundle are not built; the
+   1 MiB bound refuses the declared-by-everyone shape by
+   name. Funding gross, fee beneficiary, presenter, and leg
+   kind remain uncommitted record fields, priced in
+   section 17.10.
+7. Arrival meter refusal loses that credit's routing rather
+   than deferring it (section 17.6); making it deferrable
+   needs new queue state and is a separate design decision.
+   Verifier input caps for untrusted bundles are stated in
+   section 17.2 and not built.
+
+### 17.12 Regression and rerun
+
+Full payout, B01, and K-05 test files on the built tree:
+**125 passed, 27 skipped, 0 failed**, including 16 new
+closure tests, 10 new payee-completeness tests, and the two
+calendar-flow tests that failed under the flat 208 horizon;
+the records are
+`b01-p01-closures-2026-12-11/regression.out` (115 passed,
+27 skipped, 0 failed at that stage) and
+`b01-payee-completeness-build-2026-12-11/regression.out`
+(125 passed, 27 skipped, 0 failed, 398 s). The path there
+is stated, not smoothed: the projection fix moved the stated
+baseline from 82 passed, 3 skipped, 2 failed; the proof RPC
+read added 5 tests for 87 passed, 3 skipped, 2 failed, both
+failures the calendar horizon refusal; the per-kind horizon
+and the closures close both. Probes for every audit in this
+section are on this branch beside their reports, with patches
+where code changed (`b01-db-roundtrip-fix-2026-12-11/`,
+`b01-proof-rpc-2026-12-11/`, `b01-p01-closures-2026-12-11/`,
+`b01-payee-completeness-build-2026-12-11/`),
+each patch verified to apply cleanly to the tree before its
+task and reproduce the built tree. All wall times are one
+shared contended machine unless stated; figures at 4,096x512
+are labelled arithmetic from the 256x512 sample or exact cap
+arithmetic, never measurement.
 
 ## Appendix. Evidence clause, verbatim
 

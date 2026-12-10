@@ -1,0 +1,342 @@
+--- a/db.py
++++ b/db.py
+@@ -503,7 +503,11 @@
+                     held              INTEGER NOT NULL DEFAULT 0,
+                     held_drawn_total  INTEGER NOT NULL DEFAULT 0,
+                     fires             INTEGER NOT NULL DEFAULT 0,
+-                    total_spent       INTEGER NOT NULL DEFAULT 0
++                    total_spent       INTEGER NOT NULL DEFAULT 0,
++                    clock_retries     INTEGER NOT NULL DEFAULT 0,
++                    installed_period  INTEGER,
++                    clock_attempts    INTEGER NOT NULL DEFAULT 0,
++                    clock_attempts_period INTEGER NOT NULL DEFAULT -1
+                 );
+             ''')
+             cur = conn.execute("PRAGMA table_info(payout_rules_v1);")
+@@ -530,6 +534,19 @@
+                 ("held_drawn_total", "INTEGER NOT NULL DEFAULT 0"),
+                 ("fires", "INTEGER NOT NULL DEFAULT 0"),
+                 ("total_spent", "INTEGER NOT NULL DEFAULT 0"),
++                # Amendment A4: the retry budget enters the rule id
++                # and the install-period / attempt counters are
++                # root-covered, so dropping them bricked restart
++                # for clock_retries > 0 and silently changed the
++                # root of every live-installed rule. Existing rows
++                # default to no retries, no install period, no
++                # attempts -- exactly what the old projection
++                # could represent.
++                ("clock_retries", "INTEGER NOT NULL DEFAULT 0"),
++                ("installed_period", "INTEGER"),
++                ("clock_attempts", "INTEGER NOT NULL DEFAULT 0"),
++                ("clock_attempts_period",
++                 "INTEGER NOT NULL DEFAULT -1"),
+             ):
+                 if payout_cols and col not in payout_cols:
+                     conn.execute(
+@@ -2760,6 +2777,27 @@
+         'INSERT OR REPLACE INTO payout_book_meta (key, value) '
+         'VALUES (?, ?)',
+         ('sweep_cursor', '' if _sweep_cursor is None else str(_sweep_cursor)))
++    # The book root and row/record counts ride in the same
++    # transaction as the rows, so start can verify the restored
++    # book against what was written (chain_state._restore_payouts).
++    # A write that carries no root (direct row writes) clears any
++    # stored root instead of leaving a stale one to verify new
++    # rows against; the canonical path always carries the root.
++    _book_root = state.get('root')
++    if _book_root:
++        for _key, _value in (
++            ('book_root', str(_book_root)),
++            ('rule_count', str(len(_rule_rows))),
++            ('record_count', str(sum(
++                len(_r.get('records') or []) for _r in _rule_rows))),
++        ):
++            _db_conn.execute(
++                'INSERT OR REPLACE INTO payout_book_meta (key, value) '
++                'VALUES (?, ?)', (_key, _value))
++    else:
++        _db_conn.execute(
++            'DELETE FROM payout_book_meta WHERE key IN '
++            "('book_root', 'rule_count', 'record_count')")
+     for row in _rule_rows:
+         _db_conn.execute(
+             'INSERT INTO payout_rules_v1 '
+@@ -2768,9 +2806,10 @@
+             'period_index, spent_in_period, settlements_json, '
+             'records_json, due, on_arrival, locked, end_period_index, '
+             'max_fires, max_total, held, held_drawn_total, fires, '
+-            'total_spent) '
++            'total_spent, clock_retries, installed_period, '
++            'clock_attempts, clock_attempts_period) '
+             'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+-            '?, ?, ?, ?, ?, ?)',
++            '?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+             (
+                 row['rule_id'],
+                 row['owner'],
+@@ -2797,6 +2836,11 @@
+                 int(row.get('held_drawn_total', 0)),
+                 int(row.get('fires', 0)),
+                 int(row.get('total_spent', 0)),
++                int(row.get('clock_retries', 0)),
++                (None if row.get('installed_period') is None
++                 else int(row['installed_period'])),
++                int(row.get('clock_attempts', 0)),
++                int(row.get('clock_attempts_period', -1)),
+             )
+         )
+ 
+@@ -2812,7 +2856,8 @@
+             'period_index, spent_in_period, settlements_json, '
+             'records_json, due, on_arrival, locked, end_period_index, '
+             'max_fires, max_total, held, held_drawn_total, fires, '
+-            'total_spent '
++            'total_spent, clock_retries, installed_period, '
++            'clock_attempts, clock_attempts_period '
+             'FROM payout_rules_v1 ORDER BY owner_pubkey'
+         ).fetchall()
+     out = []
+@@ -2832,6 +2877,10 @@
+             'max_total': (None if r[17] is None else int(r[17])),
+             'held': int(r[18]), 'held_drawn_total': int(r[19]),
+             'fires': int(r[20]), 'total_spent': int(r[21]),
++            'clock_retries': int(r[22]),
++            'installed_period': (None if r[23] is None else int(r[23])),
++            'clock_attempts': int(r[24]),
++            'clock_attempts_period': int(r[25]),
+         })
+     # K-05: re-attach the sweep cursor sentinel, when one was stored,
+     # so PayoutBook.restore rebuilds the book with its cursor intact.
+@@ -2847,6 +2896,35 @@
+     return out
+ 
+ 
++def load_payout_book_meta() -> Optional[Dict]:
++    """The stored book root + counts written with the rows, or None.
++
++    None means no root was stored with these rows (a database from
++    before the stored root, or a direct row write): start then
++    restores unverified, exactly as before, and the next canonical
++    write stores a root. Counts are None when absent.
++    """
++    if _db_conn is None:
++        init_db()
++    try:
++        with _db_lock:
++            rows = _db_conn.execute(
++                'SELECT key, value FROM payout_book_meta WHERE key IN '
++                "('book_root', 'rule_count', 'record_count')").fetchall()
++    except Exception:
++        return None
++    stored = {k: v for k, v in rows}
++    if not stored.get('book_root'):
++        return None
++    return {
++        'root': stored['book_root'],
++        'rule_count': (None if stored.get('rule_count') is None
++                       else int(stored['rule_count'])),
++        'record_count': (None if stored.get('record_count') is None
++                         else int(stored['record_count'])),
++    }
++
++
+ def _write_grant_rows(state: Dict) -> None:
+     """Full replace of the grant rows."""
+     _db_conn.execute('DELETE FROM grants_v1')
+--- a/chain_state.py
++++ b/chain_state.py
+@@ -551,7 +551,12 @@
+ 
+ 
+ def _payouts_state(lm) -> dict:
+-    return {"rows": lm.payout_rules.snapshot_rows()}
++    # The root rides with the rows so the canonical write stores
++    # both in one transaction; start verifies the restored book
++    # against it (_restore_payouts). root() is cached on the book
++    # and already computed for the meta hash on the apply path.
++    return {"rows": lm.payout_rules.snapshot_rows(),
++            "root": lm.payout_rules.root()}
+ 
+ 
+ def _grants_state(lm) -> dict:
+@@ -2273,9 +2278,34 @@
+ 
+     rows = db.load_payout_state()
+     try:
+-        lm.payout_rules = PayoutBook.restore(rows)
++        book = PayoutBook.restore(rows)
+     except ValueError as exc:
+         raise DatabaseError(f"corrupt payout rule state: {exc}") from exc
++    # Full-verify start when a root was stored with the rows: a
++    # restored book that does not reproduce it is corruption (or a
++    # projection that dropped a root-covered field) and refuses to
++    # load, instead of diverging silently until a peer's state hash
++    # disagrees. No stored root (older database) restores as
++    # before; the next canonical write stores one. The stored root
++    # is integrity against corruption and stale/partial writes, not
++    # against a writer who rewrites rows and root together -- that
++    # anchor remains the head state hash.
++    meta = db.load_payout_book_meta()
++    if meta is not None:
++        record_count = sum(
++            len(book.get(owner).records) for owner in book.owners())
++        if (book.root() != meta["root"]
++                or (meta["rule_count"] is not None
++                    and len(book) != meta["rule_count"])
++                or (meta["record_count"] is not None
++                    and record_count != meta["record_count"])):
++            raise DatabaseError(
++                "corrupt payout rule state: restored book does not "
++                f"match stored root/counts (root {book.root()} vs "
++                f"stored {meta['root']}, rules {len(book)} vs "
++                f"{meta['rule_count']}, records {record_count} vs "
++                f"{meta['record_count']})")
++    lm.payout_rules = book
+ 
+ 
+ def _restore_grants(lm) -> None:
+--- a/consensus/facade.py
++++ b/consensus/facade.py
+@@ -479,7 +479,9 @@
+                     "sequence_number, period_index, spent_in_period, "
+                     "settlements_json, records_json, due, on_arrival, "
+                     "locked, end_period_index, max_fires, max_total, "
+-                    "held, held_drawn_total, fires, total_spent "
++                    "held, held_drawn_total, fires, total_spent, "
++                    "clock_retries, installed_period, clock_attempts, "
++                    "clock_attempts_period "
+                     "FROM payout_rules_v1 "
+                     "WHERE owner_pubkey = ?",
+                     (owner_pubkey,),
+@@ -513,6 +515,11 @@
+             "held_drawn_total": int(row[18]),
+             "fires": int(row[19]),
+             "total_spent": int(row[20]),
++            "clock_retries": int(row[21]),
++            "installed_period": (None if row[22] is None
++                                 else int(row[22])),
++            "clock_attempts": int(row[23]),
++            "clock_attempts_period": int(row[24]),
+         }
+ 
+     def get_payout_payments(self, payee_pubkey: str) -> list:
+--- a/tests/test_b01_livenode_fix_persistence.py
++++ b/tests/test_b01_livenode_fix_persistence.py
+@@ -26,8 +26,9 @@
+ import chain_state
+ import config
+ import db
++from consensus.facade import TipAdmissionView
+ from consensus.governance import ConsensusLifecycleManager
+-from consensus.payouts import PayoutBook, PayoutTerms
++from consensus.payouts import PayoutBook, PayoutTerms, clock_due_period
+ 
+ pytestmark = pytest.mark.usefixtures("isolated_chain_state")
+ 
+@@ -172,7 +173,105 @@
+         "PRAGMA table_info(payout_rules_v1)")}
+     assert {"due", "on_arrival", "locked", "end_period_index",
+             "max_fires", "max_total", "held", "held_drawn_total",
+-            "fires", "total_spent"} <= cols
++            "fires", "total_spent", "clock_retries",
++            "installed_period", "clock_attempts",
++            "clock_attempts_period"} <= cols
+     restored = PayoutBook.restore(db.load_payout_state())
+     assert restored.get(A).terms.rule_id == plain.rule_id
+     assert restored.get(A).held == 0
++    # Amendment A4 defaults: exactly what the old projection could
++    # represent, so the migrated row roots as it did before.
++    assert restored.get(A).terms.clock_retries == 0
++    assert restored.get(A).installed_period is None
++    assert restored.get(A).clock_attempts == 0
++    assert restored.get(A).clock_attempts_period == -1
++
++
++def _retries_book():
++    """A due rule with a declared retry budget, installed through
++    the live install shape (installed_ts set, as the apply path
++    passes the block ts), with one refusal retry already spent in
++    the install period."""
++    book = PayoutBook()
++    state = book.install(PayoutTerms(
++        owner=A, max_per_execution=10000, max_per_period=10000,
++        recipients=(B,), period_kind=1, anchor_ts=ANCHOR,
++        sequence_number=1, due=True, max_fires=4, clock_retries=2),
++        installed_ts=DEC1)
++    # Weekly periods from 2026-11-25: 2026-12-01 is period 0.
++    assert state.installed_period == 0
++    assert book.clock_attempt(A, 0)
++    return book
++
++
++def test_clock_retries_and_install_period_round_trip_through_db():
++    """The A4 projection defect: clock_retries enters the rule id
++    and installed_period / clock_attempts are root-covered, so
++    dropping them bricked restart for retries > 0 and silently
++    changed the root of every live-installed rule."""
++    book = _retries_book()
++    _write(book)
++    restored = PayoutBook.restore(db.load_payout_state())
++    assert restored.root() == book.root()
++    st = restored.get(A)
++    assert st.terms.clock_retries == 2
++    assert st.installed_period == 0
++    assert st.clock_attempts == 1
++    assert st.clock_attempts_period == 0
++    # The rule still steps after restart, with its retry budget
++    # intact: one retry remains in period 0, then it is exhausted.
++    assert clock_due_period(st, DEC1) == 0
++    assert restored.clock_attempt(A, 0)
++    assert not restored.clock_attempt(A, 0)
++    # The one-row facade read carries the same fields.
++    row = TipAdmissionView().get_payout_rule(A)
++    assert row["clock_retries"] == 2
++    assert row["installed_period"] == 0
++    assert row["clock_attempts"] == 1
++    assert row["clock_attempts_period"] == 0
++
++
++def test_stored_root_verifies_boot_and_refuses_tampered_rows():
++    """The canonical write stores the book root + counts in the
++    same transaction as the rows; boot refuses a restored book
++    that does not reproduce them."""
++    book = _retries_book()
++    lm = ConsensusLifecycleManager(active_validators=[A])
++    lm.payout_rules = book
++    db.init_db()
++    with db._db_lock:
++        db._write_payout_rows(chain_state._payouts_state(lm))
++        db._db_conn.commit()
++    meta = db.load_payout_book_meta()
++    assert meta == {"root": book.root(), "rule_count": 1,
++                    "record_count": 0}
++    boot = ConsensusLifecycleManager(active_validators=[A])
++    chain_state._restore_payouts(boot)
++    assert boot.payout_rules.root() == book.root()
++    with db._db_lock:
++        db._db_conn.execute(
++            "UPDATE payout_rules_v1 SET held = 999999 "
++            "WHERE owner_pubkey = ?", (A,))
++        db._db_conn.commit()
++    with pytest.raises(chain_state.DatabaseError,
++                       match="does not match stored root"):
++        chain_state._restore_payouts(
++            ConsensusLifecycleManager(active_validators=[A]))
++
++
++def test_row_write_without_root_clears_stored_root():
++    """A direct row write carries no root; it must not leave a
++    stale stored root to verify the new rows against."""
++    book = _retries_book()
++    lm = ConsensusLifecycleManager(active_validators=[A])
++    lm.payout_rules = book
++    db.init_db()
++    with db._db_lock:
++        db._write_payout_rows(chain_state._payouts_state(lm))
++        db._db_conn.commit()
++    assert db.load_payout_book_meta() is not None
++    _write(_locked_book())
++    assert db.load_payout_book_meta() is None
++    boot = ConsensusLifecycleManager(active_validators=[A])
++    chain_state._restore_payouts(boot)  # unverified, as before
++    assert boot.payout_rules.get(C) is not None

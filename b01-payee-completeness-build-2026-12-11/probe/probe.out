@@ -1,0 +1,10 @@
+typical_declared_paid 4775 verify True index_proof_nodes 0 row_proof_nodes 0
+typical_undeclared_absent 957 verify True index_proof_nodes 1 row_proof_nodes 0
+declared_entry_bytes 292
+subroot_entry_bytes 204
+record_bytes_old_new_delta 179 205 26
+one_rule_512_worst_id_bundle 172556 build_s 0.094 verify True
+declared_index_cap_count 32768 root_s 1.738
+cap_book_one_declaring_rule_bundle 8761 verify True index_proof_nodes 27
+cap_book_absent_bundle 2346 verify True index_proof_nodes 15
+declared_by_all_4096 payee completeness bundle is 6797708 bytes, over the 1048576-byte answer bound; the paged payee scan remains available

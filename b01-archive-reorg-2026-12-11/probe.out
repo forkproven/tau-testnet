@@ -1,0 +1,195 @@
+{
+ "A_bundle_sizes": {
+  "deep_512_naive_sum_all_bundles": 1275428,
+  "deep_512_per_payment_bundle_max": 2495,
+  "deep_512_per_payment_bundle_median": 2491,
+  "deep_512_per_payment_bundle_min": 2487,
+  "deep_512_shared_final_archive_bytes": 146147,
+  "deep_512_shared_per_payment_bytes": 285.4,
+  "full_book_4096_bytes": 2705,
+  "full_book_hashes": 12,
+  "full_book_verify": true,
+  "one_rule_one_record_bytes": 1774,
+  "one_rule_one_record_hashes": 0,
+  "root_only_archive_entry_bytes": 310,
+  "shared_records_root_recomputes": true,
+  "slim_record_plus_path_to_records_root_bytes": 1221
+ },
+ "A_remove_replace": {
+  "bundle_bytes_1rule_2records": 1864,
+  "bundle_hashes": 1,
+  "old_bundle_still_verifies_vs_old_root": true,
+  "old_bundle_vs_new_root": false,
+  "read_after_remove": [],
+  "read_after_replace": [
+   [
+    "submitted:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e5ec:invoice-2",
+    900
+   ]
+  ],
+  "verify_after_remove_vs_current_root": false,
+  "verify_after_remove_vs_pre_remove_root": true,
+  "verify_before_remove": true
+ },
+ "B_id_escaping": {
+  "backslash_x128": {
+   "parse_accepts": true,
+   "record_bytes_max_shape": 876
+  },
+  "control_x128": {
+   "parse_accepts": true,
+   "record_bytes_max_shape": 1388
+  },
+  "quote_x128": {
+   "parse_accepts": true,
+   "record_bytes_max_shape": 876
+  },
+  "utf8_4byte_x128": {
+   "parse_accepts": true,
+   "record_bytes_max_shape": 1132
+  }
+ },
+ "B_id_lengths": {
+  "address": 96,
+  "arrival": 72,
+  "clock_period208": 74,
+  "held_key": 69,
+  "submitted_max_raw128": 235,
+  "submitted_typical": 116
+ },
+ "B_per_block_clock_family": {
+  "block_carried_copy_bytes_per_day_sustained_max": 432783360,
+  "block_carried_copy_bytes_per_day_sustained_typical": 179896320,
+  "block_carried_copy_bytes_per_year_sustained_max": 157965926400,
+  "blocks_per_day_30s": 2880,
+  "generation_record_cap_4096x512": 2097152,
+  "max_records_per_block": 256,
+  "pull_steps": 128,
+  "record_bytes_max_256": 150272,
+  "record_bytes_typical_256": 62464,
+  "settlement_key_bytes_max_256": 19712,
+  "state_growth_bytes_max_256_records_plus_keys": 169984,
+  "sweep_steps": 128
+ },
+ "B_record_sizes": {
+  "clock_1legs_amt500": 244,
+  "clock_2legs_amt500": 349,
+  "clock_3legs_amt500": 454,
+  "clock_4legs_amt500": 559,
+  "held_leg_1leg_500": 219,
+  "max_arrival_4legs_amt8": 585,
+  "max_clock_4legs_amt8": 587,
+  "max_submitted_4legs_amt8_id128": 748,
+  "min_paid_clock_1leg_amt1": 235,
+  "min_skip_clock_0legs": 133,
+  "submitted_maxid_1legs_amt8": 410,
+  "submitted_maxid_2legs_amt8": 520,
+  "submitted_maxid_3legs_amt8": 630,
+  "submitted_maxid_4legs_amt8": 740,
+  "typical_arrival_1leg_500": 242,
+  "typical_clock_1leg_500": 244,
+  "typical_submitted_1leg_500": 286,
+  "typical_submitted_2legs_300_200": 391
+ },
+ "B_row_at_cap_example_1leg_short_id": {
+  "records_bytes": 143763,
+  "records_count": 512,
+  "row_canonical_bytes": 204982,
+  "settlements_keys_bytes": 59795
+ },
+ "B_row_at_cap_worst_4legs_id128_amt8": {
+  "records_bytes": 378369,
+  "records_count": 512,
+  "row_canonical_bytes": 501658,
+  "settlements_keys_bytes": 121857
+ },
+ "C_reorg_persisted_rows": {
+  "after_full_replace_read": [
+   [
+    "pre-0",
+    100
+   ],
+   [
+    "pre-1",
+    100
+   ],
+   [
+    "pre-2",
+    100
+   ],
+   [
+    "branch-b",
+    900
+   ]
+  ],
+  "branch_a_page1_len": 2,
+  "coverage": {
+   "empty_means": "no installed rule records a payment to this address; never-paid, paid by a since-removed rule, and before this node synced are not distinguished",
+   "installed_rules": 1,
+   "records_scanned": 4,
+   "removed_or_replaced_rules_retained": false,
+   "scope": "installed_rules_only"
+  },
+  "cursor_from_branch_a_after_replace": "cursor is stale: the payout book changed since it was issued"
+ },
+ "C_reorg_tamper_book": {
+  "branch_a_bundle_vs_branch_a_root": true,
+  "branch_a_bundle_vs_branch_b_root": false,
+  "branch_a_read": [
+   [
+    "pre-0",
+    100
+   ],
+   [
+    "pre-1",
+    100
+   ],
+   [
+    "pre-2",
+    100
+   ],
+   [
+    "branch-a",
+    500
+   ]
+  ],
+  "branch_b_read_after_reorg": [
+   [
+    "pre-0",
+    100
+   ],
+   [
+    "pre-1",
+    100
+   ],
+   [
+    "pre-2",
+    100
+   ],
+   [
+    "branch-b",
+    900
+   ]
+  ],
+  "cursor_from_branch_a_on_branch_b": "cursor is stale: the payout book changed since it was issued",
+  "cursor_same_branch_page2_len": 2,
+  "state_hash_false_supplied_root_ignored": true,
+  "state_hash_tampered_record": null,
+  "tamper_matrix_verify_result": {
+   "amount_plus_1": false,
+   "block_height_changed": false,
+   "book_root_changed": false,
+   "held_delta_changed": false,
+   "leg_added": false,
+   "leg_dropped": false,
+   "proof_hash_flipped": false,
+   "proof_side_flipped": false,
+   "recipient_swapped": false,
+   "record_index_changed": false,
+   "records_count_changed": false,
+   "sweep_cursor_changed": false,
+   "untampered_control": true,
+   "verdict_flipped": false
+  }
+ }
+}

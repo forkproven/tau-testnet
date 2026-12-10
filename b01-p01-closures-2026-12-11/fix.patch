@@ -1,0 +1,1215 @@
+diff -ru '--exclude=__pycache__' a/consensus/engine.py b/consensus/engine.py
+--- a/consensus/engine.py
++++ b/consensus/engine.py
+@@ -46,7 +46,8 @@
+     PayoutShapeError,
+     PayoutTerms,
+     MAX_CLOCK_STEPS_PER_BLOCK,
+-    MAX_PULL_STEPS_PER_BLOCK,
++    PayoutEvalMeter,
++    pacing_feed_overflows,
+     MAX_PAYOUT_RULES,
+     TX_TYPE_PAYOUT_EXECUTE,
+     TX_TYPE_PAYOUT_INSTALL,
+@@ -1830,6 +1831,14 @@
+                 state.terms.anchor_ts, state.terms.period_kind, ts)
+             spent_feed = (
+                 state.spent_in_period if state.period_index == idx_now else 0)
++            if pacing_feed_overflows(spent_feed, gross):
++                # Overflow-refuse: a pacing guard i26+i1<=cap would
++                # wrap bv[24] and could pass on a wrapped sum.
++                # Refuse before evaluation, distinctly, so the
++                # clock caller consumes the due point as a refusal
++                # (missed/retry) and the arrival caller settles
++                # nothing; no settlement id is burned either way.
++                return [], 0, "pacing_overflow"
+             values = payout_values(
+                 {2: str(balance), 5: str(ts)},
+                 state.terms,
+@@ -1906,9 +1915,11 @@
+                 return [], total, "insufficient_balance"
+             return legs, total, verdict
+ 
+-        # Request-pull evaluations this block (separate meter from
+-        # the block-end clock sweep; see MAX_PULL_STEPS_PER_BLOCK).
+-        _pull_steps = 0
++        # One payout-family evaluation meter for this block: sweep
++        # + pull + submitted + arrival share the 256 total, the
++        # loop families capped at 128 so the sweep reserve holds
++        # (see PayoutEvalMeter in consensus.payouts).
++        _payout_meter = PayoutEvalMeter()
+         for i, tx in enumerate(transactions):
+             # One branch per transaction. Its journal child, allocator child and
+             # state delta resolve together; a rejection that already stepped the
+@@ -3259,13 +3270,41 @@
+                             # evaluation, nothing consumed.
+                             reason = ("no clock period is due for "
+                                       "this rule")
+-                        elif pull_clock and _pull_steps >= MAX_PULL_STEPS_PER_BLOCK:
+-                            reason = ("clock pull meter exhausted for "
+-                                      "this block; the due period is "
+-                                      "left to the sweep or a later block")
++                        elif pacing_feed_overflows(
++                                state.spent_in_period
++                                if state.period_index == periods.period_index_at(
++                                    state.terms.anchor_ts,
++                                    state.terms.period_kind,
++                                    int(block_timestamp or 0)) else 0,
++                                gross):
++                            # Overflow-refuse, as in the trigger
++                            # stepper: refused before evaluation,
++                            # the settlement id is unburned, and
++                            # the period counter resets next period.
++                            reason = (
++                                "pacing feed would overflow bv[24] "
++                                "(settled-in-period + gross >= 2^24); "
++                                "execution refused before evaluation, "
++                                "settlement id unburned, retry next "
++                                "period")
++                        elif not _payout_meter.loop_available():
++                            reason = (
++                                "payout evaluation meter exhausted "
++                                "for this block (256 payout-family "
++                                "evaluations, 128 in the transaction "
++                                "loop with the sweep reserve held); "
++                                "refused before evaluation, "
++                                "settlement id unburned, retry in a "
++                                "later block"
++                                + ("; the due period is left to the "
++                                   "sweep or a later block"
++                                   if pull_clock else ""))
+                         else:
++                            # Admitted by the meter check above; the
++                            # evaluation below always runs, so the
++                            # count is spent here.
++                            _payout_meter.try_loop()
+                             if pull_clock:
+-                                _pull_steps += 1
+                                 settlement_id = clock_settlement_id(
+                                     state.terms.rule_id,
+                                     clock_due_period(
+@@ -4255,6 +4294,22 @@
+                         # tx_id the persisted body does not, so a tx_id-
+                         # derived key would differ proposer vs follower.
+                         a_sid = arrival_settlement_id_for_tx(tx)
++                        _a_offers = getattr(
++                            lifecycle_mgr, "rule_offers", None)
++                        if _a_offers is None or _a_offers.clause_for(
++                                a_owner, PAYOUT_STREAM_INDEX) is None:
++                            continue
++                        if not _payout_meter.try_loop():
++                            # Meter refusal: the credit stands, the
++                            # route settles nothing, and the arrival
++                            # id is unburned (no record, no key) --
++                            # named in the receipt, never silent.
++                            tx_receipt["logs"].append(
++                                "Payout arrival deferred: payout "
++                                "evaluation meter exhausted for this "
++                                "block; credit stands, route settled "
++                                "nothing, arrival id unburned")
++                            continue
+                         stepped = _step_triggered_payout(
+                             a_book, lifecycle_mgr.rule_offers,
+                             a_owner, a_sid, arrival_credits[a_owner],
+@@ -4264,6 +4319,14 @@
+                         if stepped is None:
+                             continue
+                         a_legs, a_total, _a_verdict = stepped
++                        if _a_verdict == "pacing_overflow":
++                            tx_receipt["logs"].append(
++                                "Payout arrival refused: pacing feed "
++                                "would overflow bv[24] "
++                                "(settled-in-period + gross >= 2^24); "
++                                "credit stands, route settled "
++                                "nothing, arrival id unburned")
++                            continue
+                         if not a_legs:
+                             # Fire verdict 0: the route declines this
+                             # credit; nothing settles or is recorded.
+@@ -4460,10 +4523,15 @@
+                     c_period = clock_due_period(c_state, _clock_ts)
+                     if c_period is None:
+                         continue
+-                    if _steps >= MAX_CLOCK_STEPS_PER_BLOCK:
++                    if (_steps >= MAX_CLOCK_STEPS_PER_BLOCK
++                            or not _payout_meter.sweep_available()):
++                        # Defer, never skip: the cursor records the
++                        # last owner stepped and the rest stay due
++                        # for later blocks, due points unconsumed.
+                         _sweep_complete = False
+                         break
+                     _steps += 1
++                    _payout_meter.try_sweep()
+                     _last_stepped = c_owner
+                     c_sid = clock_settlement_id(
+                         c_state.terms.rule_id, c_period)
+@@ -4482,6 +4550,12 @@
+                         _refuse_clock_step(c_owner, c_period, c_sid)
+                         continue
+                     c_legs, c_total, c_verdict = stepped
++                    if c_verdict == "pacing_overflow":
++                        # Overflow-refuse is a refusal: it consumes
++                        # the due point (or one declared retry) and
++                        # records missed, never a skip record.
++                        _refuse_clock_step(c_owner, c_period, c_sid)
++                        continue
+                     if c_verdict == "insufficient_balance":
+                         # Insufficient payer balance, separated from
+                         # rule-condition refusal: the occurrence
+diff -ru '--exclude=__pycache__' a/consensus/facade.py b/consensus/facade.py
+--- a/consensus/facade.py
++++ b/consensus/facade.py
+@@ -602,13 +602,42 @@
+                     cursor, payee=payee_pubkey, state=digest)
+             except PayoutShapeError as exc:
+                 raise ValueError(str(exc))
+-        entries = self.get_payout_payments(payee_pubkey)
+-        if offset > len(entries):
++        # Slice before building, over the rows already fetched for
++        # the cursor digest: parse each row once, count matches,
++        # materialise only this page's entries. The previous shape
++        # built every entry in the book (get_payout_payments) and
++        # re-parsed every row for the coverage count, so one
++        # 100-entry page cost three passes and the whole book's
++        # entry dicts. Entry order matches get_payout_payments:
++        # owner order (the query's ORDER BY), settle order within
++        # a rule.
++        page = []
++        total_entries = 0
++        records_scanned = 0
++        for rule_id, owner, records_json in rows:
++            records = _json.loads(records_json or "[]")
++            records_scanned += len(records)
++            for record in records:
++                amount = sum(int(a) for recipient, a in record["legs"]
++                             if recipient == payee_pubkey)
++                if not amount:
++                    continue
++                if offset <= total_entries < offset + limit:
++                    page.append({
++                        "payer": owner,
++                        "rule_id": rule_id,
++                        "settlement_id": record["id"],
++                        "block": record["block"],
++                        "amount": amount,
++                        "legs": [list(leg) for leg in record["legs"]],
++                        "verdict": record["verdict"],
++                    })
++                total_entries += 1
++        if offset > total_entries:
+             raise ValueError("malformed payments cursor")
+-        page = entries[offset:offset + limit]
+         next_offset = offset + len(page)
+         next_cursor = None
+-        if next_offset < len(entries):
++        if next_offset < total_entries:
+             next_cursor = encode_payments_cursor(
+                 payee_pubkey, digest, next_offset)
+         return {
+@@ -617,8 +646,7 @@
+             "coverage": {
+                 "scope": "installed_rules_only",
+                 "installed_rules": len(rows),
+-                "records_scanned": sum(
+-                    len(_json.loads(r[2] or "[]")) for r in rows),
++                "records_scanned": records_scanned,
+                 "removed_or_replaced_rules_retained": False,
+                 "empty_means": (
+                     "no installed rule records a payment to this "
+diff -ru '--exclude=__pycache__' a/consensus/payouts.py b/consensus/payouts.py
+--- a/consensus/payouts.py
++++ b/consensus/payouts.py
+@@ -106,21 +106,86 @@
+ # so every node derives the same next block's sweep from the same
+ # state, across restarts and replays.
+ MAX_CLOCK_STEPS_PER_BLOCK = 128
+-# Request-pull (due-period acceleration by a signed presenter): pull
+-# evaluations run in the transaction loop, NOT against the clock
+-# meter above, so they carry their own per-block meter.
++# Request-pull (due-period acceleration by a signed presenter) runs
++# in the transaction loop, like a submitted execution.
+ MAX_PULL_STEPS_PER_BLOCK = 128
++# One evaluation meter for the whole payout family: clock sweep +
++# request-pull + submitted executions + arrival routings share a
++# 256-evaluation per-block total, so no composition of the four can
++# step the clause more than 256 times in one block. The loop
++# families (pull/submitted/arrival, which run before the sweep)
++# are additionally capped at 128, reserving the other 128 for the
++# block-end sweep: a submitted/arrival flood can defer loop
++# executions to a later block but can never starve due clock
++# firings out of their period. A loop execution refused by the
++# meter is refused by name before any evaluation and burns no
++# settlement id (pays-once intact; retry next block); an arrival
++# routing refused by the meter settles nothing and the crediting
++# transfer stands; the sweep defers through its persisted cursor,
++# never consuming a due point it did not step.
++MAX_PAYOUT_EVAL_STEPS_PER_BLOCK = 256
++MAX_PAYOUT_LOOP_EVAL_STEPS_PER_BLOCK = 128
++
++
++class PayoutEvalMeter:
++    """The per-block payout-family evaluation meter (above).
++
++    `try_loop` admits one pull/submitted/arrival evaluation;
++    `try_sweep` admits one clock-sweep step. Both draw on the same
++    256 total; the loop additionally respects its 128 sub-cap so
++    the sweep reserve always remains. Counting is conservative: a
++    step admitted here counts even if the clause then refuses, so
++    the bound is on steps taken, not on settlements landed.
++    """
++
++    def __init__(self) -> None:
++        self.total_used = 0
++        self.loop_used = 0
++
++    def loop_available(self) -> bool:
++        return (self.loop_used < MAX_PAYOUT_LOOP_EVAL_STEPS_PER_BLOCK
++                and self.total_used < MAX_PAYOUT_EVAL_STEPS_PER_BLOCK)
++
++    def try_loop(self) -> bool:
++        if not self.loop_available():
++            return False
++        self.loop_used += 1
++        self.total_used += 1
++        return True
++
++    def sweep_available(self) -> bool:
++        return self.total_used < MAX_PAYOUT_EVAL_STEPS_PER_BLOCK
++
++    def try_sweep(self) -> bool:
++        if not self.sweep_available():
++            return False
++        self.total_used += 1
++        return True
+ # Amendment A4 (revision cluster 4), integrated into the supplement-8
+ # tree: a clock rule's life is bounded in two ways.
+-# MAX_CLOCK_HORIZON_PERIODS caps the end horizon: no clock rule may
+-# stay due past install period + this many periods of its own kind
+-# (208 weekly periods is about 4 years; a daily rule's bound is 208
+-# days, a monthly rule's 208 months -- the bound is in periods, not
+-# wall time). A rule that refuses a due step consumes that due point
++# MAX_CLOCK_HORIZON_PERIODS_BY_KIND caps the end horizon per period
++# kind: no clock rule may stay due past install period + this many
++# periods of its own kind. Day and week keep 208 (208 days; 208
++# weekly periods is about 4 years); month is 299, so one monthly
++# authorization covers 300 firings (25 years) -- still under the
++# 512-record cap, so the worst-case storage envelope does not move.
++# A rule that refuses a due step consumes that due point
+ # (settle_clock_missed); MAX_CLOCK_RETRIES bounds the explicit
+ # retries a rule may declare for one period (default 0: one attempt
+ # per rule per period).
++MAX_CLOCK_HORIZON_PERIODS_BY_KIND = {
++    periods.PERIOD_DAY: 208,
++    periods.PERIOD_WEEK: 208,
++    periods.PERIOD_MONTH: 299,
++}
++# The pre-per-kind name, kept at the day/week value for readers that
++# only need the smaller bound; the gates read the table above.
+ MAX_CLOCK_HORIZON_PERIODS = 208
++
++
++def clock_horizon_periods(period_kind: int) -> int:
++    """Install-horizon cap, in periods, for one period kind."""
++    return MAX_CLOCK_HORIZON_PERIODS_BY_KIND[period_kind]
+ MAX_CLOCK_RETRIES = 3
+ LEG_COUNT_STREAM = 20
+ LEG_STREAMS = ((21, 22), (23, 24), (25, 26), (27, 28))
+@@ -142,6 +207,41 @@
+ # its length is capped at parse time; otherwise one execution
+ # could bloat consensus state with an arbitrarily long key.
+ MAX_SETTLEMENT_ID_LEN = 128
++# Representability bounds (bv[24] clause feeds): the clause reads
++# gross (i1), balance (i2), settled-in-period (i26) and held (i31)
++# as bv[24], so any of those above 2^24-1 would wrap modulo 2^24
++# and silently defeat the owner's own clause policy (pacing,
++# percentage split, refund) while the node's Python-int caps still
++# held. Install, gross and held-in are therefore bounded so every
++# feed of a new installation is exact; legacy rows above a bound
++# restore as before and their feeds saturate instead of wrapping
++# (payout_values), with the pacing overflow-refusal below guarding
++# the additive guard. Legs are bv[24] too: at most MAX_LEGS of
++# them, so a per-execution cap above 4*(2^24-1) could never be
++# reached and is refused as unrepresentable rather than kept as a
++# dead letter. max_total is read on i29 (bv[64]).
++MAX_BV24_VALUE = (1 << 24) - 1
++MAX_PER_EXECUTION_CAP = 4 * MAX_BV24_VALUE
++MAX_PER_PERIOD_CAP = MAX_BV24_VALUE
++MAX_GROSS_VALUE = MAX_BV24_VALUE
++MAX_HELD_VALUE = MAX_BV24_VALUE
++MAX_TOTAL_CAP = (1 << 64) - 1
++# Anchor bound: 9999-12-31T23:59:59Z, the last timestamp the
++# calendar arithmetic represents; a larger anchor could never be
++# stepped and is refused at install instead of lying inert.
++MAX_ANCHOR_TS = 253402300799
++
++
++def pacing_feed_overflows(spent_in_period: int, gross: int) -> bool:
++    """True when a pacing guard of the form i26+i1<=cap would wrap.
++
++    Both feeds are bv[24]; their sum is exact in the clause only
++    below 2^24. At or above it the execution is refused before
++    evaluation (overflow-refuse), so the guard is exact every time
++    it is stepped. The refusal burns no settlement id; the period
++    counter resets next period.
++    """
++    return int(spent_in_period) + int(gross) >= (1 << 24)
+ # Structured payment records (maintainer criterion, 10 Dec 2026):
+ # every settlement also writes a record {id, block, legs, verdict}
+ # into the rule's book state, root-covered with the settlements
+@@ -198,6 +298,11 @@
+ # is a pure function of book contents). Pre-v1 cursors (no v/chk)
+ # are malformed; cursors are ephemeral page tokens, so no migration.
+ CURSOR_VERSION = 1
++# Cursor wire-length cap, checked before any hex decoding: the
++# longest cursor the format can issue (offset at the 4,096x512
++# entry maximum) is 462 hex chars, so anything longer is malformed
++# by length alone and is refused without decoding it.
++MAX_PAYMENTS_CURSOR_HEX_LEN = 462
+ _CURSOR_DOMAIN = b"payout-payments-cursor-v1"
+ _CURSOR_HEX_RE = re.compile(r"^[0-9a-f]+$")
+ 
+@@ -221,6 +326,7 @@
+     malformed (shape/checksum/version), another payee, or stale."""
+     try:
+         if not isinstance(cursor, str) or len(cursor) % 2 \
++                or len(cursor) > MAX_PAYMENTS_CURSOR_HEX_LEN \
+                 or not _CURSOR_HEX_RE.match(cursor):
+             raise ValueError
+         raw = bytes.fromhex(cursor)
+@@ -280,19 +386,21 @@
+ )
+ #: A receive route paying 20% of the gross credit (floor rounding,
+ #: Tau integer division) to declared recipient index 0; the rest
+-#: simply stays -- a route forwards only what its legs name.
++#: simply stays -- a route forwards only what its legs name. The
++#: division form (i1/5) is exact at every gross; the multiply-first
++#: form ((i1*20)/100) wraps bv[24] from gross 838,861 and pays the
++#: wrong leg, so it is not shipped.
+ TEMPLATE_PERCENTAGE_ROUTE_CLAUSE = (
+     "always (o20[t]:bv[24] = { #x000001 }:bv[24]"
+-    " && o21[t]:bv[24] = ((i1[t]:bv[24] * { #x000014 }:bv[24])"
+-    " / { #x000064 }:bv[24])"
++    " && o21[t]:bv[24] = (i1[t]:bv[24] / { #x000005 }:bv[24])"
+     " && o22[t]:bv[24] = { #x000000 }:bv[24])."
+ )
+-#: A 5% royalty on the gross input, floored the same way; the
+-#: settlement id makes it pay once per settlement.
++#: A 5% royalty on the gross input, floored the same way (i1/20,
++#: exact at every gross); the settlement id makes it pay once per
++#: settlement.
+ TEMPLATE_ROYALTY_5PCT_CLAUSE = (
+     "always (o20[t]:bv[24] = { #x000001 }:bv[24]"
+-    " && o21[t]:bv[24] = ((i1[t]:bv[24] * { #x000005 }:bv[24])"
+-    " / { #x000064 }:bv[24])"
++    " && o21[t]:bv[24] = (i1[t]:bv[24] / { #x000014 }:bv[24])"
+     " && o22[t]:bv[24] = { #x000000 }:bv[24])."
+ )
+ 
+@@ -422,8 +530,17 @@
+         raise PayoutShapeError("owner pubkey is not well-formed")
+     if terms.max_per_execution <= 0:
+         raise PayoutShapeError("max_per_execution must be positive")
++    if terms.max_per_execution > MAX_PER_EXECUTION_CAP:
++        raise PayoutShapeError(
++            "max_per_execution exceeds the representable cap "
++            f"({MAX_PER_EXECUTION_CAP} = 4 legs of bv[24])")
+     if terms.max_per_period < terms.max_per_execution:
+         raise PayoutShapeError("max_per_period must cover one execution")
++    if terms.max_per_period > MAX_PER_PERIOD_CAP:
++        raise PayoutShapeError(
++            "max_per_period exceeds the representable cap "
++            f"({MAX_PER_PERIOD_CAP} = bv[24] maximum, so the "
++            "settled-in-period feed i26 stays exact)")
+     if not (1 <= len(terms.recipients) <= MAX_RECIPIENTS):
+         raise PayoutShapeError("declared recipient set must hold 1..8 entries")
+     if len(set(terms.recipients)) != len(terms.recipients):
+@@ -456,6 +573,14 @@
+         raise PayoutShapeError("max_fires must be positive")
+     if terms.max_total is not None and terms.max_total <= 0:
+         raise PayoutShapeError("max_total must be positive")
++    if terms.max_total is not None and terms.max_total > MAX_TOTAL_CAP:
++        raise PayoutShapeError(
++            "max_total exceeds the representable cap "
++            f"({MAX_TOTAL_CAP} = bv[64] maximum, the i29 feed)")
++    if terms.anchor_ts > MAX_ANCHOR_TS:
++        raise PayoutShapeError(
++            "anchor_ts exceeds the representable calendar bound "
++            f"({MAX_ANCHOR_TS})")
+     # Amendment A4: a refusal retry budget is explicit and bounded,
+     # and only a clock rule can declare one.
+     if (isinstance(terms.clock_retries, bool)
+@@ -468,20 +593,21 @@
+     if terms.clock_retries and not terms.due:
+         raise PayoutShapeError(
+             "clock_retries requires the clock trigger")
+-    # Amendment A4: the end horizon is capped at install. A declared
+-    # end_period_index may not sit more than
+-    # MAX_CLOCK_HORIZON_PERIODS past the install period. Installing
++    # Amendment A4: the end horizon is capped at install, per
++    # period kind. A declared end_period_index may not sit more
++    # than the kind's horizon past the install period. Installing
+     # before the anchor counts as period 0 (the first due period),
+     # so a pre-anchor install neither loses a period nor can be
+     # born past its horizon.
+     if terms.end_period_index is not None:
+         install_period = max(0, periods.period_index_at(
+             terms.anchor_ts, terms.period_kind, now_ts))
+-        if terms.end_period_index > (
+-                install_period + MAX_CLOCK_HORIZON_PERIODS):
++        horizon = clock_horizon_periods(terms.period_kind)
++        if terms.end_period_index > install_period + horizon:
+             raise PayoutShapeError(
+                 "end_period_index exceeds the install horizon cap "
+-                f"({MAX_CLOCK_HORIZON_PERIODS} periods)")
++                f"({horizon} periods for period_kind "
++                f"{terms.period_kind})")
+ 
+ 
+ @dataclass
+@@ -518,7 +644,7 @@
+     # 0 for a pre-anchor install (None when the install predates
+     # this field -- old snapshots restore as None and the horizon
+     # backstop does not apply to them). The clock never stays due
+-    # past installed_period + MAX_CLOCK_HORIZON_PERIODS, whatever
++    # past installed_period + its kind horizon, whatever
+     # end condition the rule declared.
+     installed_period: Optional[int] = None
+     # Amendment A4: refusal attempts used in the current period.
+@@ -679,13 +805,14 @@
+     if terms.end_period_index is not None and idx > terms.end_period_index:
+         return None
+     # Amendment A4: the horizon backstop. A clock rule is inert
+-    # past installed_period + MAX_CLOCK_HORIZON_PERIODS, whatever
+-    # end condition it declared (a max_fires / max_total rule that
++    # past installed_period + its kind's horizon, whatever end
++    # condition it declared (a max_fires / max_total rule that
+     # refuses or stays unfunded forever still ends, which also
+     # bounds its missed:/insufficient: ids to one per period over
+-    # at most 209 due periods from a period-0 install).
++    # at most horizon+1 due periods from a period-0 install).
+     if (state.installed_period is not None
+-            and idx > state.installed_period + MAX_CLOCK_HORIZON_PERIODS):
++            and idx > state.installed_period
++            + clock_horizon_periods(terms.period_kind)):
+         return None
+     if terms.max_fires is not None and state.fires >= terms.max_fires:
+         return None
+@@ -885,6 +1012,32 @@
+         if installed_ts is not None:
+             state.installed_period = max(0, periods.period_index_at(
+                 terms.anchor_ts, terms.period_kind, installed_ts))
++        # Renewal carry-over, one clock id: replacing a rule that
++        # already PAID its current period must not pay that period
++        # again under the new rule id -- renewing early "to be
++        # safe" is exactly when the double payment would happen.
++        # Seed the new rule's clock id for its current period,
++        # ids-only (no record, no firing counted), so the period
++        # is consumed and the next period fires normally. Renewal
++        # in the first period after expiry is unaffected (the old
++        # rule paid the previous period, not this one); a skip or
++        # missed period carries nothing, and submitted/arrival
++        # pays-once still resets with the row, as stated.
++        existing = self._rules.get(terms.owner)
++        if existing is not None and installed_ts is not None:
++            old_idx = periods.period_index_at(
++                existing.terms.anchor_ts, existing.terms.period_kind,
++                installed_ts)
++            new_idx = periods.period_index_at(
++                terms.anchor_ts, terms.period_kind, installed_ts)
++            old_clock_id = clock_settlement_id(
++                existing.terms.rule_id, old_idx)
++            if new_idx >= 0 and any(
++                    record["id"] == old_clock_id
++                    and record.get("verdict") in ("paid", "refund")
++                    for record in existing.records):
++                state.settlements.append(clock_settlement_id(
++                    terms.rule_id, new_idx))
+         self._rules[terms.owner] = state
+         self._root_cache = None
+         return state
+@@ -925,6 +1078,16 @@
+         if not legs:
+             raise PayoutShapeError("the rule produced no legs")
+         total = sum(amount for _r, amount in legs)
++        if held_amount(legs) and \
++                state.held + held_amount(legs) > MAX_HELD_VALUE:
++            # Held-in bound: the held feed i31 is bv[24]; letting
++            # held pass its maximum would wrap the refund leg
++            # (held exactly 2^24 reads as 0 and the refund never
++            # fires). Refused by name, nothing settled.
++            raise PayoutShapeError(
++                "settlement would take the held balance past the "
++                f"representable cap ({MAX_HELD_VALUE} = bv[24] "
++                "maximum, so the held feed i31 stays exact)")
+         if total > state.terms.max_per_execution:
+             raise PayoutShapeError("execution exceeds the per-execution cap")
+         state.roll_period(ts)
+@@ -944,6 +1107,12 @@
+         state.roll_period(ts)
+         if state.held + held_delta < 0:
+             raise PayoutShapeError("held balance cannot go negative")
++        if held_delta > 0 and state.held + held_delta > MAX_HELD_VALUE:
++            # Backstop for direct book callers; check_execution
++            # refuses the same shape before any engine staging.
++            raise PayoutShapeError(
++                "settlement would take the held balance past the "
++                f"representable cap ({MAX_HELD_VALUE})")
+         state.held += held_delta
+         if held_delta < 0:
+             # Money left the held balance: the clause's end
+@@ -1106,13 +1275,37 @@
+         if cursor is not None:
+             offset = decode_payments_cursor(
+                 cursor, payee=payee, state=root)
+-        entries = self.payments_to(payee)
+-        if offset > len(entries):
++        # Slice before building: scan records counting matches and
++        # materialise only this page's entries. Building every
++        # entry first made one 100-entry page cost the whole book
++        # (measured ~28 s arithmetic at the 4,096x512 cap shape);
++        # the scan itself is the absent-payee cost. Entry order is
++        # payments_to's: owner order, settle order within a rule.
++        page = []
++        total_entries = 0
++        for owner in sorted(self._rules):
++            state = self._rules[owner]
++            for record in state.records:
++                amount = sum(int(a) for recipient, a in record["legs"]
++                             if recipient == payee)
++                if not amount:
++                    continue
++                if offset <= total_entries < offset + limit:
++                    page.append({
++                        "payer": owner,
++                        "rule_id": state.terms.rule_id,
++                        "settlement_id": record["id"],
++                        "block": record["block"],
++                        "amount": amount,
++                        "legs": [list(leg) for leg in record["legs"]],
++                        "verdict": record["verdict"],
++                    })
++                total_entries += 1
++        if offset > total_entries:
+             raise PayoutShapeError("malformed payments cursor")
+-        page = entries[offset:offset + limit]
+         next_offset = offset + len(page)
+         next_cursor = None
+-        if next_offset < len(entries):
++        if next_offset < total_entries:
+             next_cursor = encode_payments_cursor(
+                 payee, root, next_offset)
+         return {
+@@ -1542,6 +1735,18 @@
+     )
+ 
+ 
++# A submitted id is stored twice per settlement (record + key) in
++# canonical JSON, so its charset is part of the storage bound: a
++# 128-char id of control characters expands by 640 B per copy and
++# takes the worst-case book from 2.08 GB to ~4.76 GB arithmetic.
++# Printable ASCII without the two JSON-escaped characters (" and
++# backslash) makes 128 chars exactly 128 canonical bytes per copy,
++# so the stated envelope is the absolute bound. Ids outside the
++# charset are refused by name at parse (admission and apply share
++# this parser); ids already settled keep their keys untouched.
++_SETTLEMENT_ID_RE = re.compile(r"^[ -!#-\[\]-~]*$")
++
++
+ def parse_payout_execute(data: dict) -> Tuple[str, str, int]:
+     """(owner, settlement_id, gross input) for an execution."""
+     owner = str(data.get("owner", ""))
+@@ -1552,6 +1757,19 @@
+     if len(settlement_id) > MAX_SETTLEMENT_ID_LEN:
+         raise PayoutShapeError(
+             f"settlement id exceeds {MAX_SETTLEMENT_ID_LEN} characters")
++    if not _SETTLEMENT_ID_RE.match(settlement_id):
++        raise PayoutShapeError(
++            "settlement id must be printable ASCII without "
++            "double-quote or backslash (128 bytes canonical, the "
++            "storage bound)")
++    if gross < 0 or gross > MAX_GROSS_VALUE:
++        # Gross is the clause's i1 feed (bv[24]): above the maximum
++        # it would wrap and the clause would decide on a different
++        # amount than the presenter named. Refused at parse, so
++        # admission and apply refuse identically.
++        raise PayoutShapeError(
++            "gross exceeds the representable cap "
++            f"(0..{MAX_GROSS_VALUE} = bv[24] maximum, the i1 feed)")
+     return owner, settlement_id, gross
+ 
+ 
+@@ -1659,11 +1877,23 @@
+     Policy lives in the clause; these are the counters it reads.
+     """
+     values = dict(base_values)
++    # Defensive saturation of the bv[24] feeds a legacy row can
++    # still carry above the maximum (balance accumulated past it,
++    # pre-bound caps/held): saturate, never wrap, the same clamp
++    # the transfer path applies to its balance feed. New
++    # installations are bounded at install/gross/held-in, so for
++    # them every feed below is exact and the clamp never engages.
++    # Gross is not clamped: it is refused at parse instead.
++    if 2 in values:
++        try:
++            values[2] = str(min(int(values[2]), MAX_BV24_VALUE))
++        except (TypeError, ValueError):
++            pass
+     values[1] = str(gross)
+     values[3] = "{ #x" + str(executor) + " }:bv[384]"
+     values[12] = "{ #x" + str(terms.owner) + " }:bv[384]"
+     if settled_in_period is not None:
+-        values[26] = str(settled_in_period)
++        values[26] = str(min(int(settled_in_period), MAX_BV24_VALUE))
+     if period_index is not None:
+         values[27] = str(period_index)
+     if firings is not None:
+@@ -1673,7 +1903,7 @@
+     if trigger_kind is not None:
+         values[30] = str(trigger_kind)
+     if held_balance is not None:
+-        values[31] = str(held_balance)
++        values[31] = str(min(int(held_balance), MAX_BV24_VALUE))
+     if held_drawn_total is not None:
+         values[32] = str(held_drawn_total)
+     return values
+diff -ru '--exclude=__pycache__' a/tests/test_payout_calendar_vectors.py b/tests/test_payout_calendar_vectors.py
+--- a/tests/test_payout_calendar_vectors.py
++++ b/tests/test_payout_calendar_vectors.py
+@@ -18,7 +18,10 @@
+    settled by block application -- the same path a node's operator
+    and users exercise -- at its first due point, at its clamped
+    February point for the 29/30/31 anchors, and at the last period
+-   of the horizon (December 2399), with the periods in between
++   of the monthly install horizon (period 299, December 2024 --
++   one authorization spans 300 monthly firings, so the flow pass
++   is rescoped to that horizon while the helper grid above keeps
++   the full December 2399 coverage), with the periods in between
+    skipped, never caught up.
+ 
+ 3. A dense drive: one 31st-anchored schedule settled month by
+@@ -156,7 +159,9 @@
+ 
+ 
+ def test_monthly_vectors_flow_through_standing_payment_settlement():
+-    last = HORIZON_PERIODS - 1
++    # Rescoped to the monthly install horizon: end period 299
++    # (300 firings). The helper grid keeps the 4,800-period span.
++    last = 299
+     for day, hour, minute, second in _schedules():
+         anchor = _ts(ANCHOR_YEAR, 1, day, hour, minute, second)
+         dues = _ref_dues(day, hour, minute, second)
+@@ -194,9 +199,9 @@
+             assert state.settlements[-1] == clock_settlement_id(
+                 terms.rule_id, 1)
+ 
+-        # Jump straight to the last period of the horizon
+-        # (December 2399): only that period settles -- the ~4,800
+-        # periods in between are skipped, never caught up.
++        # Jump straight to the last period of the install horizon
++        # (period 299): only that period settles -- the periods in
++        # between are skipped, never caught up.
+         block(dues[last])
+         state = ch.book.get(ALICE)
+         assert state.fires == expected_fires + 1
+diff -ru '--exclude=__pycache__' a/tests/test_payout_triggers.py b/tests/test_payout_triggers.py
+--- a/tests/test_payout_triggers.py
++++ b/tests/test_payout_triggers.py
+@@ -202,13 +202,13 @@
+     # Fixed standing leg of 500 (0x1f4) to recipient index 0.
+     assert "#x0001f4" in TEMPLATE_STANDING_PAYMENT_CLAUSE
+     assert "o21" in TEMPLATE_STANDING_PAYMENT_CLAUSE
+-    # 20% route: (i1 * 0x14) / 0x64, floored by Tau division.
++    # 20% route: i1 / 5, floored by Tau division -- exact at every
++    # gross, where the multiply-first form wraps bv[24].
+     assert "i1" in TEMPLATE_PERCENTAGE_ROUTE_CLAUSE
+-    assert "#x000014" in TEMPLATE_PERCENTAGE_ROUTE_CLAUSE
+-    assert "#x000064" in TEMPLATE_PERCENTAGE_ROUTE_CLAUSE
+-    # 5% royalty: (i1 * 0x05) / 0x64.
+-    assert "#x000005" in TEMPLATE_ROYALTY_5PCT_CLAUSE
+-    assert "#x000064" in TEMPLATE_ROYALTY_5PCT_CLAUSE
++    assert "#x000005" in TEMPLATE_PERCENTAGE_ROUTE_CLAUSE
++    assert "#x000014" not in TEMPLATE_PERCENTAGE_ROUTE_CLAUSE
++    # 5% royalty: i1 / 0x14, likewise exact.
++    assert "#x000014" in TEMPLATE_ROYALTY_5PCT_CLAUSE
+ 
+ 
+ # --- apply-level harness ------------------------------------------------------
+--- a/tests/test_payout_p01_closures.py
++++ b/tests/test_payout_p01_closures.py
+@@ -0,0 +1,476 @@
++"""P0/P1 closures: family evaluation meter, payee slice-before-build,
++representability bounds, per-kind horizon, renewal carry-over.
++
++Each closure is pinned at the level it binds: the meter unit and
++one engine block (submitted flood cannot starve the sweep reserve,
++a meter-refused id is unburned and settles next block), the payee
++page on both read paths against the full-list oracle, install /
++gross / held-in / pacing bounds at their exact edges, the monthly
++299 horizon against day/week 208, and the one-id renewal
++carry-over (early renewal does not double-pay the current period,
++expiry+1 renewal is unaffected).
++"""
++
++import pytest
++
++import db
++from consensus import periods
++from consensus.facade import TipAdmissionView
++from consensus.payouts import (
++    MAX_BV24_VALUE,
++    MAX_PAYMENTS_CURSOR_HEX_LEN,
++    MAX_PAYOUT_EVAL_STEPS_PER_BLOCK,
++    MAX_PAYOUT_LOOP_EVAL_STEPS_PER_BLOCK,
++    PayoutBook,
++    PayoutEvalMeter,
++    PayoutShapeError,
++    PayoutTerms,
++    clock_due_period,
++    clock_horizon_periods,
++    clock_settlement_id,
++    decode_payments_cursor,
++    encode_payments_cursor,
++    held_recipient_key,
++    pacing_feed_overflows,
++    parse_payout_execute,
++    payout_values,
++    validate_payout_shape,
++)
++
++from test_payout_triggers import (
++    ALICE, BOB, CAROL, MALLORY, NOW, PROPOSER, SK_ALICE, SK_BOB,
++    SK_CAROL,
++    Chain, _sign, _ts,
++)
++
++JAN1 = _ts(2026, 1, 1)
++FEB1 = _ts(2026, 2, 1)
++MAR1 = _ts(2026, 3, 1)
++A = "aa" * 48
++B = "bb" * 48
++C = "cc" * 48
++
++
++def _terms(**kw):
++    base = dict(
++        owner=A, max_per_execution=1000, max_per_period=1500,
++        recipients=(B, C), period_kind=periods.PERIOD_MONTH,
++        anchor_ts=JAN1, sequence_number=1)
++    base.update(kw)
++    return PayoutTerms(**base)
++
++
++# --- (1) one family meter, 256 total, sweep reserve -------------------
++
++def test_meter_total_256_loop_128_sweep_reserve():
++    assert MAX_PAYOUT_EVAL_STEPS_PER_BLOCK == 256
++    assert MAX_PAYOUT_LOOP_EVAL_STEPS_PER_BLOCK == 128
++    meter = PayoutEvalMeter()
++    for _ in range(128):
++        assert meter.try_loop()
++    assert not meter.try_loop()          # loop sub-cap: reserve held
++    for _ in range(128):
++        assert meter.try_sweep()         # the reserved half
++    assert not meter.try_sweep()         # 256 total reached
++    assert not meter.try_loop()
++    assert meter.total_used == 256
++    # A quiet loop leaves the whole remainder to the sweep side of
++    # the same total (the sweep's own 128 step cap still binds in
++    # the engine; the meter bound is the family total).
++    meter2 = PayoutEvalMeter()
++    assert meter2.try_loop()
++    assert meter2.sweep_available()
++
++
++def _execute_tx(seq, settlement_id, gross=10):
++    return _sign({
++        "tx_id": f"p01-exec-{seq}-{settlement_id}",
++        "tx_type": "payout_execute",
++        "sender_pubkey": CAROL,
++        "sequence_number": seq,
++        "expiration_time": 9_999_999_999,
++        "expire_at_height": 1000,
++        "fee_limit": "100",
++        "owner": ALICE,
++        "settlement_id": settlement_id,
++        "gross": gross,
++    }, SK_CAROL)
++
++
++def test_engine_meter_refuses_by_name_and_sweep_reserve_fires(monkeypatch):
++    # Shrink the meter so one block exercises the bound: loop cap
++    # 1, family total 2. Two submitted executions and a due clock
++    # period land in one block; the second submitted is refused by
++    # name before evaluation, its id unburned, and the sweep still
++    # fires the clock period out of the reserve.
++    import consensus.payouts as payouts
++    monkeypatch.setattr(payouts, "MAX_PAYOUT_LOOP_EVAL_STEPS_PER_BLOCK", 1)
++    monkeypatch.setattr(payouts, "MAX_PAYOUT_EVAL_STEPS_PER_BLOCK", 2)
++    ch = Chain({ALICE: 10_000, BOB: 0, CAROL: 0, MALLORY: 0,
++                PROPOSER: 0})
++    terms = ch.install_rule(
++        ALICE, SK_ALICE, height=20, ts=NOW, recipients=[BOB],
++        anchor_ts=FEB1, extra={"due": True, "end_period_index": 5})
++    ch.legs = {20: "1", 21: "1", 22: "0"}
++    first = _execute_tx(0, "inv-1")
++    second = _execute_tx(1, "inv-2")
++    ch.block([first, second], height=21, ts=FEB1)
++    assert ch.accepted(first), ch.receipt(first)
++    assert not ch.accepted(second)
++    logs = " ".join(ch.receipt(second)["logs"])
++    assert "payout evaluation meter exhausted" in logs
++    assert "settlement id unburned" in logs
++    state = ch.book.get(ALICE)
++    # Submitted leg + clock leg; the refused id is nowhere on books.
++    assert ch.bal[BOB] == 2
++    assert state.fires == 1
++    assert clock_settlement_id(terms.rule_id, 0) in state.settlements
++    assert not any(s.endswith(":inv-2") for s in state.settlements)
++    # Retry next block: the same id settles (pays-once intact --
++    # the meter refusal burned nothing), and only once.
++    retry = _execute_tx(1, "inv-2")
++    ch.block([retry], height=22, ts=FEB1 + 3600)
++    assert ch.accepted(retry), ch.receipt(retry)
++    assert ch.bal[BOB] == 3
++    again = _execute_tx(2, "inv-2")
++    ch.block([again], height=23, ts=FEB1 + 7200)
++    assert not ch.accepted(again)
++    assert ch.bal[BOB] == 3
++
++
++# --- (2) payee slice-before-build + cursor length cap -----------------
++
++def _payee_book(owners=3, records=40):
++    book = PayoutBook()
++    for i in range(owners):
++        owner = f"{i:02x}" * 48
++        state = book.install(PayoutTerms(
++            owner=owner, max_per_execution=1000, max_per_period=100000,
++            recipients=(B, C), period_kind=1, anchor_ts=JAN1,
++            sequence_number=1))
++        for j in range(records):
++            # Alternate hit/miss so slicing crosses misses.
++            legs = [[B, j + 1], [C, 1]] if j % 2 == 0 else [[C, 5]]
++            state.records.append({
++                "id": f"submitted:{C}:inv-{i}-{j}", "block": j,
++                "legs": legs, "verdict": "paid", "held_delta": 0})
++    return book
++
++
++def test_payee_page_slices_match_full_list_oracle():
++    book = _payee_book()
++    oracle = book.payments_to(B)
++    assert len(oracle) == 60
++    seen = []
++    cursor = None
++    while True:
++        page = book.payments_to_page(B, limit=7, cursor=cursor)
++        seen.extend(page["entries"])
++        cursor = page["next_cursor"]
++        if cursor is None:
++            break
++    assert seen == oracle
++    # Offset at the entry count is the empty final page; past it is
++    # malformed, exactly as before the slice change.
++    root = book.root()
++    end = book.payments_to_page(
++        B, limit=7, cursor=encode_payments_cursor(B, root, len(oracle)))
++    assert end["entries"] == [] and end["next_cursor"] is None
++    with pytest.raises(PayoutShapeError):
++        book.payments_to_page(
++            B, limit=7,
++            cursor=encode_payments_cursor(B, root, len(oracle) + 1))
++
++
++@pytest.mark.usefixtures("isolated_chain_state")
++def test_facade_payee_page_slices_match_full_list_oracle():
++    book = _payee_book()
++    db.init_db()
++    with db._db_lock:
++        db._write_payout_rows(
++            {"rows": book.snapshot_rows(), "root": book.root()})
++        db._db_conn.commit()
++    view = TipAdmissionView()
++    oracle = view.get_payout_payments(B)
++    assert oracle == book.payments_to(B)
++    seen = []
++    cursor = None
++    while True:
++        page = view.get_payout_payments_page(B, limit=7, cursor=cursor)
++        assert page["coverage"]["records_scanned"] == 120
++        seen.extend(page["entries"])
++        cursor = page["next_cursor"]
++        if cursor is None:
++            break
++    assert seen == oracle
++
++
++def test_cursor_length_cap_before_decode():
++    # The longest issuable cursor (offset at the 4,096x512 entry
++    # maximum) fits the cap; anything longer is malformed by length.
++    longest = encode_payments_cursor(B, "ab" * 32, 4096 * 512)
++    assert len(longest) <= MAX_PAYMENTS_CURSOR_HEX_LEN
++    assert decode_payments_cursor(
++        longest, payee=B, state="ab" * 32) == 4096 * 512
++    with pytest.raises(PayoutShapeError, match="malformed"):
++        decode_payments_cursor(
++            "ab" * (MAX_PAYMENTS_CURSOR_HEX_LEN // 2 + 1),
++            payee=B, state="ab" * 32)
++
++
++# --- (3) id charset, representability, pacing overflow ----------------
++
++def test_submitted_id_charset_and_byte_bound():
++    ok = {"owner": A, "settlement_id": "invoice 1 (final) ~!#[]",
++          "gross": 1}
++    assert parse_payout_execute(ok)[1] == ok["settlement_id"]
++    assert parse_payout_execute(
++        {"owner": A, "settlement_id": "x" * 128, "gross": 0})
++    for bad in ("x" * 129, "bad\x01id", "bad\x7fid", "café",
++                'quote"id', "back\\slash", "tab\tid"):
++        with pytest.raises(PayoutShapeError):
++            parse_payout_execute(
++                {"owner": A, "settlement_id": bad, "gross": 1})
++
++
++def test_install_representability_bounds_at_edges():
++    # The binding pair at their maxima is admitted. (The period
++    # cap must cover one execution, so with the period bound at
++    # bv[24] maximum the effective per-execution bound is the same
++    # figure; the 4-leg exec ceiling is the representability cap
++    # refused past, probed below.)
++    validate_payout_shape(_terms(
++        max_per_execution=MAX_BV24_VALUE,
++        max_per_period=MAX_BV24_VALUE), now_ts=JAN1)
++    with pytest.raises(PayoutShapeError, match="max_per_period"):
++        validate_payout_shape(_terms(
++            max_per_execution=MAX_BV24_VALUE,
++            max_per_period=MAX_BV24_VALUE + 1), now_ts=JAN1)
++    with pytest.raises(PayoutShapeError, match="max_per_execution"):
++        validate_payout_shape(_terms(
++            max_per_execution=4 * MAX_BV24_VALUE + 1,
++            max_per_period=4 * MAX_BV24_VALUE + 1), now_ts=JAN1)
++    with pytest.raises(PayoutShapeError, match="max_total"):
++        validate_payout_shape(_terms(
++            due=True, max_total=(1 << 64)), now_ts=JAN1)
++    validate_payout_shape(_terms(
++        due=True, max_total=(1 << 64) - 1), now_ts=JAN1)
++    with pytest.raises(PayoutShapeError, match="anchor_ts"):
++        validate_payout_shape(_terms(anchor_ts=253402300800), now_ts=JAN1)
++
++
++def test_gross_bound_at_parse():
++    assert parse_payout_execute(
++        {"owner": A, "settlement_id": "i", "gross": MAX_BV24_VALUE})
++    for bad in (-1, MAX_BV24_VALUE + 1, 10 ** 30):
++        with pytest.raises(PayoutShapeError, match="gross"):
++            parse_payout_execute(
++                {"owner": A, "settlement_id": "i", "gross": bad})
++
++
++def test_held_in_bound_refuses_past_bv24():
++    book = PayoutBook()
++    terms = _terms(max_per_execution=1000, max_per_period=100000)
++    state = book.install(terms)
++    held_key = held_recipient_key(terms)
++    state.held = MAX_BV24_VALUE - 10
++    # Exactly to the maximum settles; one past it is refused by
++    # name in check_execution and in settle's backstop, held unmoved.
++    book.check_execution(A, "submitted:x:1", [(held_key, 10)], ts=JAN1)
++    with pytest.raises(PayoutShapeError, match="held balance"):
++        book.check_execution(A, "submitted:x:2", [(held_key, 11)], ts=JAN1)
++    with pytest.raises(PayoutShapeError, match="held balance"):
++        book.settle(A, "submitted:x:3", 11, ts=JAN1, held_delta=11,
++                    legs=[(held_key, 11)])
++    assert state.held == MAX_BV24_VALUE - 10
++    # Drawing out is never refused by the bound.
++    book.settle(A, "submitted:x:4", 5, ts=JAN1, held_delta=-5,
++                legs=[(B, 5)])
++    assert state.held == MAX_BV24_VALUE - 15
++
++
++def test_pacing_overflow_refuse_and_feed_saturation():
++    assert not pacing_feed_overflows(MAX_BV24_VALUE - 200, 200)
++    assert pacing_feed_overflows(MAX_BV24_VALUE - 199, 200)
++    assert pacing_feed_overflows(1 << 24, 0)      # legacy spent alone
++    assert not pacing_feed_overflows(100, 200)
++    # Legacy feeds saturate instead of wrapping; exact feeds pass
++    # through unchanged.
++    values = payout_values(
++        {2: str((1 << 24) + 5000)}, _terms(), executor=C, gross=7,
++        settled_in_period=(1 << 24) + 1, held_balance=1 << 24)
++    assert values[2] == str(MAX_BV24_VALUE)
++    assert values[26] == str(MAX_BV24_VALUE)
++    assert values[31] == str(MAX_BV24_VALUE)
++    exact = payout_values(
++        {2: "5000"}, _terms(), executor=C, gross=7,
++        settled_in_period=100, held_balance=50)
++    assert (exact[2], exact[26], exact[31]) == ("5000", "100", "50")
++
++
++def test_engine_pacing_refusal_burns_no_id():
++    # Spent-in-period seeded near 2^24 (legacy shape): a submitted
++    # execution whose gross would wrap the pacing sum is refused
++    # by name before evaluation; the same id with a gross that
++    # keeps the sum exact settles.
++    ch = Chain({ALICE: 10_000_000, BOB: 0, CAROL: 0, MALLORY: 0,
++                PROPOSER: 0})
++    ch.install_rule(ALICE, SK_ALICE, height=20, ts=NOW,
++                    recipients=[BOB], anchor_ts=JAN1,
++                    max_per_execution=1000, max_per_period=MAX_BV24_VALUE)
++    state = ch.book.get(ALICE)
++    state.period_index = 0
++    state.spent_in_period = MAX_BV24_VALUE - 100
++    ch.legs = {20: "1", 21: "1", 22: "0"}
++    wrapped = _execute_tx(0, "inv-pace", gross=200)
++    ch.block([wrapped], height=21, ts=NOW)
++    assert not ch.accepted(wrapped)
++    assert "pacing feed would overflow" in " ".join(
++        ch.receipt(wrapped)["logs"])
++    assert not any(s.endswith(":inv-pace")
++                   for s in ch.book.get(ALICE).settlements)
++    exact = _execute_tx(0, "inv-pace", gross=100)
++    ch.block([exact], height=22, ts=NOW)
++    assert ch.accepted(exact), ch.receipt(exact)
++    assert ch.bal[BOB] == 1
++
++
++# --- (4) per-kind horizon + renewal carry-over ------------------------
++
++def test_horizon_per_kind_month_299_day_week_208():
++    assert clock_horizon_periods(periods.PERIOD_MONTH) == 299
++    assert clock_horizon_periods(periods.PERIOD_DAY) == 208
++    assert clock_horizon_periods(periods.PERIOD_WEEK) == 208
++    # Monthly: 300 firings (end 299) admitted from a period-0
++    # install; end 300 refused naming the monthly cap.
++    validate_payout_shape(_terms(due=True, end_period_index=299),
++                          now_ts=JAN1)
++    with pytest.raises(PayoutShapeError, match="299 periods"):
++        validate_payout_shape(_terms(due=True, end_period_index=300),
++                              now_ts=JAN1)
++    for kind in (periods.PERIOD_DAY, periods.PERIOD_WEEK):
++        validate_payout_shape(_terms(
++            period_kind=kind, due=True, end_period_index=208),
++            now_ts=JAN1)
++        with pytest.raises(PayoutShapeError, match="208 periods"):
++            validate_payout_shape(_terms(
++                period_kind=kind, due=True, end_period_index=209),
++                now_ts=JAN1)
++    # Backstop: a max_fires monthly rule installed in period 0 is
++    # due at period 299 and inert at 300, whatever its end
++    # condition; the weekly twin is inert past 208.
++    book = PayoutBook()
++    monthly = book.install(_terms(due=True, max_fires=1000),
++                           installed_ts=JAN1)
++    assert clock_due_period(monthly, _ts(2050, 12, 1)) == 299
++    assert clock_due_period(monthly, _ts(2051, 1, 1)) is None
++    book2 = PayoutBook()
++    weekly = book2.install(_terms(
++        period_kind=periods.PERIOD_WEEK, due=True, max_fires=1000),
++        installed_ts=JAN1)
++    assert clock_due_period(weekly, JAN1 + 208 * 604800) == 208
++    assert clock_due_period(weekly, JAN1 + 209 * 604800) is None
++
++
++def test_renewal_carry_over_one_clock_id():
++    book = PayoutBook()
++    old = _terms(due=True, end_period_index=0, sequence_number=1)
++    state = book.install(old, installed_ts=JAN1)
++    book.settle_clock(A, clock_settlement_id(old.rule_id, 0), 100,
++                      ts=JAN1, legs=[(B, 100)])
++    assert clock_due_period(state, JAN1 + 3600) is None
++    # Early renewal inside the paid period, new rule id: the
++    # current period is seeded consumed -- no double payment --
++    # and the next period fires normally.
++    new = _terms(due=True, end_period_index=5, sequence_number=2)
++    renewed = book.install(new, installed_ts=JAN1 + 3600)
++    assert renewed.settlements == [clock_settlement_id(new.rule_id, 0)]
++    assert renewed.records == [] and renewed.fires == 0
++    assert clock_due_period(renewed, JAN1 + 3600) is None
++    assert clock_due_period(renewed, FEB1) == 1
++    # Renewal in the first period after the paid one carries
++    # nothing and fires that period.
++    book2 = PayoutBook()
++    book2.install(old, installed_ts=JAN1)
++    book2.settle_clock(A, clock_settlement_id(old.rule_id, 0), 100,
++                       ts=JAN1, legs=[(B, 100)])
++    renewed2 = book2.install(new, installed_ts=FEB1)
++    assert renewed2.settlements == []
++    assert clock_due_period(renewed2, FEB1) == 1
++    # A skipped (unpaid) current period carries nothing.
++    book3 = PayoutBook()
++    book3.install(old, installed_ts=JAN1)
++    book3.settle_clock_skip(A, clock_settlement_id(old.rule_id, 0),
++                            ts=JAN1)
++    renewed3 = book3.install(new, installed_ts=JAN1 + 3600)
++    assert renewed3.settlements == []
++    assert clock_due_period(renewed3, JAN1 + 3600) == 0
++    # Identical-terms reinstall in the paid period also cannot
++    # refire it (same rule id, seeded id is the paid id).
++    book4 = PayoutBook()
++    book4.install(old, installed_ts=JAN1)
++    book4.settle_clock(A, clock_settlement_id(old.rule_id, 0), 100,
++                       ts=JAN1, legs=[(B, 100)])
++    renewed4 = book4.install(old, installed_ts=JAN1 + 3600)
++    assert clock_due_period(renewed4, JAN1 + 3600) is None
++
++
++def test_engine_arrival_meter_deferral_named_credit_stands(monkeypatch):
++    import consensus.payouts as payouts
++    from test_payout_triggers import SK_ALICE as _SKA, transfer_tx
++    monkeypatch.setattr(payouts, "MAX_PAYOUT_LOOP_EVAL_STEPS_PER_BLOCK", 0)
++    ch = Chain({ALICE: 10_000, BOB: 1_000, CAROL: 0, MALLORY: 0,
++                PROPOSER: 0})
++    ch.install_rule(BOB, SK_BOB, height=20, recipients=[CAROL],
++                    extra={"on_arrival": True})
++    ch.legs = {20: "1", 21: "20", 22: "0"}
++    tx = transfer_tx(BOB, 101, _SKA, sender=ALICE, seq=0)
++    ch.block([tx], height=21, ts=NOW)
++    assert ch.accepted(tx), ch.receipt(tx)
++    assert ch.bal[BOB] == 1_101 and ch.bal[CAROL] == 0
++    assert ch.book.get(BOB).settlements == []
++    assert "arrival deferred: payout evaluation meter exhausted" in \
++        " ".join(ch.receipt(tx)["logs"])
++
++
++def test_engine_pull_meter_refusal_leaves_due_to_sweep(monkeypatch):
++    import consensus.payouts as payouts
++    monkeypatch.setattr(payouts, "MAX_PAYOUT_LOOP_EVAL_STEPS_PER_BLOCK", 0)
++    ch = Chain({ALICE: 10_000, BOB: 0, CAROL: 0, MALLORY: 0,
++                PROPOSER: 0})
++    terms = ch.install_rule(
++        ALICE, SK_ALICE, height=20, ts=NOW, recipients=[BOB],
++        anchor_ts=FEB1, extra={"due": True, "end_period_index": 5})
++    ch.legs = {20: "1", 21: "1", 22: "0"}
++    pull = _sign({
++        "tx_id": "p01-pull-1", "tx_type": "payout_execute",
++        "sender_pubkey": CAROL, "sequence_number": 0,
++        "expiration_time": 9_999_999_999, "expire_at_height": 1000,
++        "fee_limit": "100", "owner": ALICE, "settlement_id": "",
++        "gross": 0, "pull_clock": True}, SK_CAROL)
++    ch.block([pull], height=21, ts=FEB1)
++    assert not ch.accepted(pull)
++    logs = " ".join(ch.receipt(pull)["logs"])
++    assert "payout evaluation meter exhausted" in logs
++    assert "due period is left to the sweep" in logs
++    # The sweep reserve fired the period in the same block.
++    assert ch.bal[BOB] == 1
++    assert ch.book.get(ALICE).settlements == [
++        clock_settlement_id(terms.rule_id, 0)]
++
++
++def test_engine_clock_pacing_overflow_consumes_as_missed():
++    ch = Chain({ALICE: 10_000, BOB: 0, CAROL: 0, MALLORY: 0,
++                PROPOSER: 0})
++    terms = ch.install_rule(
++        ALICE, SK_ALICE, height=20, ts=NOW, recipients=[BOB],
++        anchor_ts=FEB1, extra={"due": True, "end_period_index": 5})
++    state = ch.book.get(ALICE)
++    state.period_index = 0
++    state.spent_in_period = 1 << 24   # legacy shape past bv[24]
++    ch.legs = {20: "1", 21: "1", 22: "0"}
++    ch.block([], height=21, ts=FEB1)
++    assert ch.bal[BOB] == 0
++    settlements = ch.book.get(ALICE).settlements
++    assert clock_settlement_id(terms.rule_id, 0) in settlements
++    assert f"missed:{terms.rule_id}:0" in settlements

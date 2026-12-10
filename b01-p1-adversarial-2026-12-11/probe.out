@@ -1,0 +1,186 @@
+{
+ "A_proof": {
+  "adversarial_verify": {
+   "extra_top_level_field_still_verifies": true,
+   "fake_book_vs_real_full_root": false,
+   "negative_leg_payee_read": [
+    -500
+   ],
+   "negative_leg_proof_verifies": true,
+   "record_extra_field_stripped_still_verifies": true,
+   "row_index_tampered_still_verifies": true,
+   "self_consistent_fake_book_vs_own_root": true,
+   "skip_verdict_with_legs_payee_read": [
+    500
+   ],
+   "skip_verdict_with_legs_proof_verifies": true,
+   "verify_20000_legs_s": 0.0218,
+   "verify_20000_proof_steps_s": 0.0222,
+   "verify_200k_hex_sibling_s": 0.0005
+  },
+  "deep_1x512_worst": {
+   "bundle_bytes": 3543,
+   "gen_median_s": 0.0456,
+   "hashes": 9,
+   "record_bytes": 748,
+   "verify": true
+  },
+  "full4096_plus_deep512_worst": {
+   "bundle_bytes": 4628,
+   "gen_median_s": 0.2484,
+   "hashes": 21,
+   "verify": true
+  },
+  "full_4096x1": {
+   "bundle_bytes": 2611,
+   "gen_median_s": 0.203,
+   "hashes": 12,
+   "verify": true,
+   "verify_per_call_us": 43.5
+  },
+  "sample_256x512": {
+   "bundle_bytes": 3066,
+   "gen_4096x512_arith_s": 48.26,
+   "gen_median_s": 3.0163,
+   "hashes": 17,
+   "verify": true
+  }
+ },
+ "B_payee": {
+  "cursor_abuse": {
+   "cursor_hex_chars": 454,
+   "cursor_replay_same_page_blocks": [
+    200,
+    200,
+    200
+   ],
+   "decode_4MiB_hex_cursor_median_s": 0.0269,
+   "empty": "refused: malformed payments cursor",
+   "foreign_payee": "refused: cursor was issued for another payee",
+   "forged_cursor_offset_eq_entries": "accepted, 0 entries, next=None",
+   "limit_0": "refused: limit must be an integer in 1..100",
+   "limit_101": "refused: limit must be an integer in 1..100",
+   "limit_bool": "refused: limit must be an integer in 1..100",
+   "limit_float": "refused: limit must be an integer in 1..100",
+   "limit_str": "refused: limit must be an integer in 1..100",
+   "odd_length": "refused: malformed payments cursor",
+   "offset_beyond_entries": "refused: malformed payments cursor",
+   "offset_huge": "refused: malformed payments cursor",
+   "stale_state": "refused: cursor is stale: the payout book changed since it was issued",
+   "uppercase_hex": "refused: malformed payments cursor"
+  },
+  "facade_page100_sample_256x512": {
+   "db_file_bytes": 43589632,
+   "entries": 100,
+   "median_s": 1.3932,
+   "records_scanned": 131072,
+   "worst_page_s_x16_arith": 22.291
+  },
+  "sample_256x512_all_hit": {
+   "entries": 131072,
+   "entries_canonical_bytes": 56988161,
+   "full_pagination_arith_s": 2328.7,
+   "page100_absent_median_s_warm_root": 0.0436,
+   "page100_median_s_warm_root": 1.7763,
+   "pages_for_all": 1311,
+   "payments_to_median_s": 1.7669
+  },
+  "worst_4096x512_arith": {
+   "entries": 2097152,
+   "full_pagination_hours": 165.57,
+   "full_pagination_s": 596041.0,
+   "page100_s_x16_of_sample": 28.421,
+   "pages": 20972
+  }
+ },
+ "C_cheap_components": {
+  "256x512": {
+   "canonical_rows_bytes": 41943721,
+   "cold_root_median_s": 4.5829,
+   "db_file_bytes": 43589632,
+   "db_full_replace_median_s": 0.6654,
+   "snapshot_rows_median_s": 0.4304
+  },
+  "4096x1": {
+   "canonical_rows_bytes": 4303809,
+   "cold_root_median_s": 0.1918,
+   "db_file_bytes": 3661824,
+   "db_full_replace_median_s": 0.0717,
+   "snapshot_rows_median_s": 0.0562
+  },
+  "4096x16": {
+   "canonical_rows_bytes": 23706561,
+   "cold_root_median_s": 1.8004,
+   "db_file_bytes": 26042368,
+   "db_full_replace_median_s": 0.3524,
+   "snapshot_rows_median_s": 0.4915
+  },
+  "4096x512_arith_from_sample_x16": {
+   "cold_root_median_s": 73.326,
+   "db_full_replace_median_s": 10.646,
+   "snapshot_rows_median_s": 6.886
+  },
+  "already_settled_128_absent_checks_512keys_s": 0.0007,
+  "book_settle_256_clock_records_median_s": 0.0103,
+  "due_scan_4096_owners_median_s": 0.0572
+ },
+ "D_pays_once": {
+  "arrival_513th": "refused: settlement record cap reached for this rule (512); records are never pruned, so new settlements are refused",
+  "arrival_first_key_retained_at_cap": true,
+  "counters_reset": {
+   "fires_after": 0,
+   "fires_before": 1,
+   "records_after": 0
+  },
+  "db_meta_deleted_load_meta": null,
+  "db_replay_after_restart": "refused: settlement id already settled",
+  "db_rollback_restores_branch_a": true,
+  "db_roundtrip_retries2_installed_ts_root_equal": true,
+  "db_stored_meta": {
+   "record_count": 1,
+   "root": "a4bc523168e3ec4b512b3cb5092ff4572aeaf0264be1ae2b9d2e25e8d3f0fef1",
+   "rule_count": 1
+  },
+  "db_tamper_held_root_mismatch_vs_stored": true,
+  "db_tamper_trusted_without_meta_held": 999999,
+  "duplicate_arrival": "refused: settlement id already settled",
+  "duplicate_clock_period": "refused: settlement id already settled",
+  "duplicate_submitted_same_executor": "refused: settlement id already settled",
+  "legacy_arrival_keys_after_one_settle": 512,
+  "legacy_oldest_arrival_key_pruned": true,
+  "legacy_replay_pruned_arrival": "accepted",
+  "reinstall_identical_rule_id_same": true,
+  "replay_arrival_after_reinstall": "accepted",
+  "replay_clock_after_reinstall": "accepted",
+  "replay_submitted_after_reinstall": "accepted",
+  "same_raw_id_other_executor": "accepted"
+ },
+ "E_storage": {
+  "clock_256_plus_keys_worst_bytes_per_block": 169984,
+  "clock_256_records_typical_bytes_per_block": 62464,
+  "clock_256_records_worst_bytes_per_block": 150272,
+  "keys_share_pct": 24.03,
+  "per_key_bytes": 238.0,
+  "per_record_bytes": 750.0,
+  "per_rule_bytes": 507192.0,
+  "prune_keep32_records_and_keys_bytes": 134963733,
+  "prune_keep32_records_keys_kept_bytes": 602894613,
+  "prune_keep64_records_and_keys_bytes": 264463381,
+  "prune_keep64_records_keys_kept_bytes": 701198869,
+  "record_cap_128_total_bytes": 523462677,
+  "record_cap_256_total_bytes": 1041461269,
+  "record_cap_64_total_bytes": 264463381,
+  "records_bytes": 1572868096,
+  "records_share_pct": 75.71,
+  "root_only_archive_1m_removals_bytes": 310000000,
+  "row_overhead_terms_cursor_bytes": 5464085,
+  "settlement_keys_bytes": 499126272,
+  "worst_total_bytes": 2077458453
+ },
+ "loadavg": [
+  2.21,
+  3.28,
+  3.68
+ ],
+ "python": "3.14.9"
+}

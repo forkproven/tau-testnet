@@ -1,0 +1,42 @@
+PASS engine install accepted (plain rule) {'logs': ['Payout rule installed: c2bef80e49c5659cc6da1ccb63b74b030e412b5874dedfa4d1206eca1b85baf6'], 'reason': None}
+plain installed_period=0 clock_retries=0
+PASS plain live rule carries installed_period 
+PASS engine install accepted (due, clock_retries=2) {'logs': ['Payout rule installed: 010c1d418ff6726ab75bb087b34481255cedf52b2865ee5006e05b615aabafc0'], 'reason': None}
+installed_period=2 clock_attempts=1 clock_attempts_period=2 clock_retries=2 period_index=-1 settlements=[]
+PASS live installed_period recorded (weekly, Jan1->Jan15 = 2) 
+PASS sweep refusal spent one retry in period 2 
+snapshot ALICE fields: clock_retries=2 installed_period=2 clock_attempts=1 clock_attempts_period=2
+root_before=f3849d5b4d8eb120ecd7a49b44f28fca25d112d4718850e4e5d3d5d185634985
+_payouts_state keys=['root', 'rows']
+payout_rules_v1 columns=['rule_id', 'owner_pubkey', 'max_per_execution', 'max_per_period', 'recipients_json', 'period_kind', 'anchor_ts', 'sequence_number', 'period_index', 'spent_in_period', 'settlements_json', 'records_json', 'due', 'on_arrival', 'locked', 'end_period_index', 'max_fires', 'max_total', 'held', 'held_drawn_total', 'fires', 'total_spent', 'clock_retries', 'installed_period', 'clock_attempts', 'clock_attempts_period']
+PASS column exists: clock_retries 
+PASS column exists: installed_period 
+PASS column exists: clock_attempts 
+PASS column exists: clock_attempts_period 
+loaded ALICE fields: clock_retries=2 installed_period=2 clock_attempts=1 clock_attempts_period=2
+PASS loaded row carries all 4 fields with live values 
+PASS loaded plain row carries installed_period 
+PASS restore from own DB succeeds 
+root_after=f3849d5b4d8eb120ecd7a49b44f28fca25d112d4718850e4e5d3d5d185634985
+PASS root identical after DB round trip 
+PASS restored fields identical 
+PASS snapshot rows identical after round trip 
+facade row fields: clock_retries=2 installed_period=2 clock_attempts=1 clock_attempts_period=2
+PASS facade get_payout_rule carries all 4 fields 
+stored payout book meta={'root': 'f3849d5b4d8eb120ecd7a49b44f28fca25d112d4718850e4e5d3d5d185634985', 'rule_count': 2, 'record_count': 0}
+PASS stored root+counts present and match 
+PASS boot path _restore_payouts succeeds 
+PASS boot-restored root identical 
+PASS tampered held refused at boot (stored root) DatabaseError: corrupt payout rule state: restored book does not match stored root/counts (root cc2bc679649808e0458ff6121a81d44190c959ef9ead8d751a160d4a2eee951c vs stored f3849d5b4d8eb120ecd7a49b44f28fca25d112d4718850e4e5d3d5d185634985, rules 2 vs 2, records 0 vs 0)
+PASS restored rule still due in period 2 
+after restart block 1: clock_attempts=2 settlements=[]
+PASS restart sweep spends the second (last) retry 
+after restart block 2: clock_attempts=0 settlements=['clock:010c1d418ff6726ab75bb087b34481255cedf52b2865ee5006e05b615aabafc0:2', 'missed:010c1d418ff6726ab75bb087b34481255cedf52b2865ee5006e05b615aabafc0:2']
+PASS budget exhausted after restart: due point consumed as missed 
+PASS old DB gains the 4 columns additively 
+old row defaults: clock_retries=0 installed_period=None clock_attempts=0 clock_attempts_period=-1
+PASS old row defaults exact (0 / None / 0 / -1) 
+PASS old row root equals never-installed-period book 
+PASS old DB (no stored root) still boots 
+root() 512 rules: cold=0.0144s cached=0.000001s
+SUMMARY 27/27 checks passed; failed=[]

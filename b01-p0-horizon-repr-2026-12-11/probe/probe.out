@@ -1,0 +1,85 @@
+== 1. horizon install gate (monthly, install period 0) ==
+  end_period_index=208: ACCEPTED (firings if dense: 209)
+  end_period_index=209: REFUSED: end_period_index exceeds the install horizon cap (208 periods)
+  end_period_index=299: REFUSED: end_period_index exceeds the install horizon cap (208 periods)
+  end_period_index=4799: REFUSED: end_period_index exceeds the install horizon cap (208 periods)
+  {'end_period_index': None, 'max_fires': 300}: install ACCEPTED; due@208=208 due@209=None (backstop inert)
+  {'end_period_index': None, 'max_total': 1000000000}: install ACCEPTED; due@208=208 due@209=None (backstop inert)
+
+== 2. ids/storage growth per rule, N clock periods ==
+   shapes: paid(1 leg,record+id) / missed(clock+missed ids,no record) / insufficient(1 id,no record) / skip(record+id)
+  N=209 periods:
+    paid          ids=  209 records= 209 snapshot=   66675 B (  319.0 B/period) root=   4.9 ms
+    missed        ids=  418 records=   0 snapshot=   32925 B (  157.5 B/period) root=   1.6 ms
+    insufficient  ids=  209 records=   0 snapshot=   18195 B (   87.1 B/period) root=   0.8 ms
+    skip          ids=  209 records= 209 snapshot=   45353 B (  217.0 B/period) root=   4.6 ms
+    full book 4096 rules, paid shape: 273,100,800 B  missed shape: 134,860,800 B
+  N=300 periods:
+    paid          ids=  300 records= 300 snapshot=   95522 B (  318.4 B/period) root=   7.2 ms
+    missed        ids=  600 records=   0 snapshot=   47030 B (  156.8 B/period) root=   2.2 ms
+    insufficient  ids=  300 records=   0 snapshot=   25839 B (   86.1 B/period) root=   1.1 ms
+    skip          ids=  300 records= 300 snapshot=   64918 B (  216.4 B/period) root=   6.4 ms
+    full book 4096 rules, paid shape: 391,258,112 B  missed shape: 192,634,880 B
+  N=512 periods:
+    paid          ids=  512 records= 512 snapshot=  162726 B (  317.8 B/period) root=  12.3 ms
+    missed        ids= 1024 records=   0 snapshot=   79890 B (  156.0 B/period) root=   3.6 ms
+    insufficient  ids=  512 records=   0 snapshot=   43647 B (   85.2 B/period) root=   1.8 ms
+    skip          ids=  512 records= 512 snapshot=  110498 B (  215.8 B/period) root=  11.3 ms
+    full book 4096 rules, paid shape: 666,525,696 B  missed shape: 327,229,440 B
+  N=600 periods:
+    paid          ids=  512 records= 512 snapshot=  162726 B (  271.2 B/period) root=  11.9 ms  [refused@512: settlement record cap reached for this rule (512); records are never pruned, so new settlements are refused]
+    missed        ids= 1200 records=   0 snapshot=   93530 B (  155.9 B/period) root=   4.3 ms
+    insufficient  ids=  600 records=   0 snapshot=   51039 B (   85.1 B/period) root=   2.1 ms
+    skip          ids=  600 records= 512 snapshot=  117274 B (  195.5 B/period) root=  12.2 ms
+    full book 4096 rules, paid shape: 666,525,696 B  missed shape: 383,098,880 B
+
+== 3. renewal/reinstall at book level ==
+  3a renew in period 208 (already paid under old rule): new rule_id!=old: True, records=0 settlements=0 fires=0 due@208=208 -> period 208 pays AGAIN (double-pay)
+     payee read after renewal: payments_to(BOB) entries=0 (archive gone from node)
+  3b renew in period 209: due@209=209 (fires, no gap/no double)
+  3c renew in period 211: due@211=211; periods 209,210 skipped, never caught up (gap=2)
+  3d identical reinstall: due@0 before=None after=0 same rule_id, fires reset to 0 -> same clock id pays again; submitted ids likewise wiped
+     submitted invoice-7 already_settled after reinstall: False (replayable)
+  3e book.install with held=300: new held=0 (vanishes at book level; only engine guard existing.held>0 prevents it in apply)
+     held=300 past horizon: due@209=None -> clock refund firing inert; replace/remove refused while held>0 (engine); only submitted held-source draw remains, if clause admits it
+  3f max_total=100 fully spent, identical reinstall: total_spent=0 fires=0 (authorization re-armed; owner-signed, but lock/destination protection ends at expiry)
+
+== 4. representability: unbounded terms accepted ==
+  {'max_per_execution': '10000000000000', 'max_per_period': '10000000000000'}: ACCEPTED
+  {'end_period_index': 'None', 'max_total': '10000000000000'}: ACCEPTED
+  {'end_period_index': 'None', 'max_fires': '10000000000000'}: ACCEPTED
+  anchor_ts=253402300799: shape ok, period_index_at=-1
+  anchor_ts=1000000000000000: shape ok, period_index_at=-1
+  anchor_ts=100000000000000000000: shape ok, period_index_at=-1
+  daily anchor 10^20 period_index_at(now)=-1
+
+== 5. feed wrap (bv[24] clause view = value mod 2^24) ==
+  i1 gross: node feeds raw string '16777316'; clause bv[24] sees 100
+  i2 balance: node feeds raw string '16782216'; clause bv[24] sees 5000
+  i26 settled_in_period: node feeds raw string '16777116'; clause bv[24] sees 16777116
+  i31 held: node feeds raw string '16777216'; clause bv[24] sees 0
+  i29 total_paid bv64: node feeds raw string '1000000000000'; clause bv[64] sees 1000000000000
+  max leg (bv24 output)=16777215; max 4-leg total=67108860; cap_per_execution above that is unreachable
+
+== 6. pacing guard wrap vs node caps (evidence-clause guard i26+i1<=150, leg=i1) ==
+  spent=16777116 gross=200 cap_exec=1000 cap_period=20000000: clause guard bv24 sum=100 passes=True; node ACCEPTS leg total=200
+  spent=16777116 gross=200 cap_exec=150 cap_period=20000000: clause guard bv24 sum=100 passes=True; node REFUSES: execution exceeds the per-execution cap
+  spent=16777116 gross=200 cap_exec=1000 cap_period=150: clause guard bv24 sum=100 passes=True; node REFUSES: execution exceeds the period cap
+  spent=100 gross=200 cap_exec=1000 cap_period=1000: clause guard bv24 sum=300 passes=False; node ACCEPTS leg total=200
+  spent=2^24 exactly: i26 clause view=0 (pacing counter reads as fresh period)
+  held=2^24 exactly: i31 clause view=0 (evidence clause: i31=0 -> skip verdict, refund never fires; held=16777216 stuck behind replace/remove refusal)
+  held=2^24+5: i31 view=5 (refund leg=i31 pays 5, 16777216 remains)
+
+== 7. clause arithmetic wrap: shipped percentage template (mul-first) ==
+  gross=     1000: template leg=      200 intended 20%=      200 division-first leg=      200
+  gross=   100000: template leg=    20000 intended 20%=    20000 division-first leg=    20000
+  gross=   838861: template leg=        0 intended 20%=   167772 division-first leg=   167772
+  gross=  1000000: template leg=    32227 intended 20%=   200000 division-first leg=   200000
+  gross= 16777215: template leg=   167771 intended 20%=  3355443 division-first leg=  3355443
+  mul-first 20% exact only while gross*20<2^24 i.e. gross<=838860
+
+== 8. how spent/held reach >2^24 under node caps (book level) ==
+  one execution, 4 max legs: total=67108860 spent_in_period=67108860 i26 clause view=16777212
+  records cap 512 x max total 67108860 = max held/spent scale 34,359,736,320 (>>2^24, <<2^64: i29/i32 bv64 safe)
+
+DONE
