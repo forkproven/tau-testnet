@@ -1,0 +1,27 @@
+{
+ "r1_held_before": 300,
+ "r1_rule_before": "c433142a3e3eaa5cde4d5ec6e17b1ffede558386734d790ccc499306699db76d",
+ "r1_replacement_rule": "5ff928f6b5d0c38389e7ad8641fb43d694b07f0b4929494a1906a25ca394b30e",
+ "r1_block": "raised BlockchainBug: Supply not conserved applying block #22: parent_total=10000 minted=0 post_total=9700",
+ "r1_trace_tail": [
+  "    ...<2 lines>...",
+  "    )",
+  "errors.BlockchainBug: Supply not conserved applying block #22: parent_total=10000 minted=0 post_total=9700"
+ ],
+ "r2_remove_accepted": false,
+ "r2_remove_receipt": {
+  "logs": [
+   "Payout removal ignored: the rule holds a balance; removal is refused while it holds funds"
+  ],
+  "reason": "payout_not_removed"
+ },
+ "r2_held_after": 300,
+ "r3_replace_held0_accepted": true,
+ "r3_rule_after": "5ff928f6b5d0c38389e7ad8641fb43d694b07f0b4929494a1906a25ca394b30e",
+ "r3_replacement_rule": "5ff928f6b5d0c38389e7ad8641fb43d694b07f0b4929494a1906a25ca394b30e",
+ "r4_draw_accepted": true,
+ "r4_held_after_draw": 0,
+ "r4_bob_balance": 300,
+ "r4_replace_after_draw_accepted": true,
+ "r4_rule_after": "5ff928f6b5d0c38389e7ad8641fb43d694b07f0b4929494a1906a25ca394b30e"
+}

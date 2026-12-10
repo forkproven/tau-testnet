@@ -1,0 +1,25 @@
+--- a/consensus/engine.py
++++ b/consensus/engine.py
+@@ -3038,7 +3038,21 @@
+                             # consent naming this replacement's id.
+                             existing = _payout_book(lifecycle_mgr).get(terms.owner)
+                             lock_reason = None
+-                            if existing is not None and lock_in_force(
++                            if existing is not None and existing.held > 0:
++                                # Replacing the book row would drop
++                                # the held total out of the supply
++                                # sum and fail the block (measured:
++                                # held 300, post_total short by
++                                # exactly 300, BlockchainBug) -- the
++                                # same refusal removal already
++                                # makes, at install's twin site.
++                                # Unconditional: destination consent
++                                # cannot cure vanished held funds.
++                                lock_reason = (
++                                    "the installed rule holds a "
++                                    "balance; replacement is refused "
++                                    "while it holds funds")
++                            elif existing is not None and lock_in_force(
+                                     existing.terms,
+                                     ts=int(block_timestamp or 0),
+                                     fires=existing.fires,
