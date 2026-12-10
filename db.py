@@ -4,7 +4,7 @@ import logging
 import os
 import sqlite3
 import threading
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from contextlib import contextmanager
 
 import config
@@ -121,7 +121,7 @@ def normalize_genesis_hash(old_hash: str, canonical_hash: str, block_payload: di
     """Rewrite a legacy block-0 hash and local references to the canonical artifact hash."""
     if _db_conn is None:
         init_db()
-    with _db_lock:
+    with _locked_write():
         changed = _rewrite_genesis_hash(_db_conn, old_hash, canonical_hash, block_payload)
         if changed:
             _db_conn.commit()
@@ -172,6 +172,7 @@ def init_db():
     """Initializes the SQLite database, creating necessary tables."""
     global _db_conn
     data_dir = os.path.dirname(config.STRING_DB_PATH)
+    conn = None
     try:
         if data_dir and not os.path.exists(data_dir):
             os.makedirs(str(data_dir), exist_ok=True)
@@ -433,13 +434,23 @@ def init_db():
                     ready            INTEGER NOT NULL DEFAULT 0,
                     created_height   INTEGER NOT NULL DEFAULT 0,
                     expire_at_height INTEGER NOT NULL,
-                    status           INTEGER NOT NULL DEFAULT 0
+                    status           INTEGER NOT NULL DEFAULT 0,
+                    failure_reason   TEXT NOT NULL DEFAULT ''
                 );
             ''')
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS idx_rule_change_requests_sender_status "
                 "ON rule_change_requests_v1(sender_pubkey, status);"
             )
+            rule_change_cols = {
+                row[1] for row in conn.execute(
+                    "PRAGMA table_info(rule_change_requests_v1);").fetchall()
+            }
+            if "failure_reason" not in rule_change_cols:
+                conn.execute(
+                    "ALTER TABLE rule_change_requests_v1 "
+                    "ADD COLUMN failure_reason TEXT NOT NULL DEFAULT '';"
+                )
             # Retractable transfers: the open escrow book. Bound into
             # consensus_meta_hash, so written in the same transaction as accounts.
             conn.execute('''
@@ -523,6 +534,85 @@ def init_db():
             for col in ("reject_code", "reject_detail"):
                 if col not in dropped_cols:
                     conn.execute(f"ALTER TABLE mempool_dropped ADD COLUMN {col} TEXT;")
+
+            # Bounty 02 (issue #42): node-local history for the active-rules
+            # view. `rule_outcomes` is the per-block map tx_hash -> rule_outcome
+            # for CONFIRMED rule transactions (the revision receipt captured at
+            # apply), the confirmed-side counterpart of mempool_dropped's
+            # rejection details. Keyed by (tx_hash, block_hash) like tx_index:
+            # the same transaction can sit in several fork blocks, and only
+            # the outcome of the block that actually confirmed it may be
+            # served; canonicality is resolved by the caller, as with tx_index.
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS rule_outcomes (
+                    tx_hash      TEXT NOT NULL,
+                    block_hash   TEXT NOT NULL,
+                    block_number INTEGER NOT NULL,
+                    outcome      TEXT NOT NULL,
+                    PRIMARY KEY (tx_hash, block_hash)
+                );
+            ''')
+            # `spec_snapshots` holds the node's canonical spec text at every
+            # spec_revision it has advanced to: {spec_revision, height,
+            # canonical_text, sha256(canonical_text)}. Sparse by construction
+            # -- a row exists only for revisions some committed block reached.
+            # The height index is the height -> revision resolution the
+            # getactiverules view is served from.
+            conn.execute('''
+                CREATE TABLE IF NOT EXISTS spec_snapshots (
+                    spec_revision INTEGER NOT NULL,
+                    height        INTEGER NOT NULL,
+                    canonical_text TEXT NOT NULL,
+                    sha256        TEXT NOT NULL,
+                    journal_verified INTEGER NOT NULL DEFAULT 0,
+                    journal_sha256 TEXT,
+                    PRIMARY KEY (height, spec_revision)
+                );
+            ''')
+            conn.execute('CREATE INDEX IF NOT EXISTS idx_spec_snapshots_height ON spec_snapshots(height);')
+            # Journal cross-check verdicts (Bounty 02 gap-closer): additive
+            # columns on databases created before they existed, the same
+            # idiom as the mempool fee columns below. Existing rows default
+            # to unverified with no journal hash -- never silently trusted.
+            snap_cols = {row[1] for row in conn.execute("PRAGMA table_info(spec_snapshots);").fetchall()}
+            if "journal_verified" not in snap_cols:
+                conn.execute("ALTER TABLE spec_snapshots ADD COLUMN journal_verified INTEGER NOT NULL DEFAULT 0;")
+            if "journal_sha256" not in snap_cols:
+                conn.execute("ALTER TABLE spec_snapshots ADD COLUMN journal_sha256 TEXT;")
+            # A spec_revision number is unique only within one evaluator
+            # generation: a governance activation re-initializes the
+            # evaluator from the stored units and its revision counter
+            # restarts, so a later block can land on a revision number an
+            # earlier generation already used. The snapshot key is
+            # therefore (height, spec_revision); databases created with
+            # spec_revision alone as the key are rebuilt in place (rows
+            # the old key already destroyed cannot be recovered, but no
+            # further row is lost).
+            snap_pk = [row[1] for row in conn.execute(
+                "PRAGMA table_info(spec_snapshots);").fetchall() if row[5]]
+            if snap_pk == ["spec_revision"]:
+                conn.execute(
+                    "ALTER TABLE spec_snapshots RENAME TO "
+                    "spec_snapshots_single_key;")
+                conn.execute('''
+                    CREATE TABLE spec_snapshots (
+                        spec_revision INTEGER NOT NULL,
+                        height        INTEGER NOT NULL,
+                        canonical_text TEXT NOT NULL,
+                        sha256        TEXT NOT NULL,
+                        journal_verified INTEGER NOT NULL DEFAULT 0,
+                        journal_sha256 TEXT,
+                        PRIMARY KEY (height, spec_revision)
+                    );
+                ''')
+                conn.execute(
+                    "INSERT OR IGNORE INTO spec_snapshots "
+                    "(spec_revision, height, canonical_text, sha256, "
+                    "journal_verified, journal_sha256) "
+                    "SELECT spec_revision, height, canonical_text, sha256, "
+                    "journal_verified, journal_sha256 "
+                    "FROM spec_snapshots_single_key;")
+                conn.execute("DROP TABLE spec_snapshots_single_key;")
 
             # Backfill tx_index for databases created before it existed: if the
             # index is empty but blocks exist, populate it once from stored block
@@ -620,9 +710,18 @@ def init_db():
             _normalize_legacy_genesis_row(conn)
 
     except (sqlite3.Error, OSError) as exc:
+        if conn is not None:
+            conn.close()
         raise DatabaseError(f"Failed to initialize database at {config.STRING_DB_PATH}: {exc}") from exc
+    except BaseException:
+        if conn is not None:
+            conn.close()
+        raise
 
-    _db_conn = conn
+    with _db_lock:
+        old_conn, _db_conn = _db_conn, conn
+    if old_conn is not None:
+        old_conn.close()
     logger.info("Database initialized at %s", config.STRING_DB_PATH)
 
 @contextmanager
@@ -635,12 +734,29 @@ def get_db_connection():
     with _db_lock:
         yield _db_conn
 
+@contextmanager
+def _locked_write():
+    """Hold the db lock for a writer that commits itself.
+
+    An error rolls the open transaction back, so a later commit on the shared
+    connection cannot store a change that its caller saw fail.
+    """
+    with _db_lock:
+        try:
+            yield
+        except BaseException:
+            try:
+                _db_conn.rollback()
+            except Exception:
+                logger.warning("Rollback of a failed write failed", exc_info=True)
+            raise
+
 def reset_mempool_reservations():
     """Unreserves all mempool transactions, returning them to the pending pool."""
     global _db_conn
     if _db_conn is None:
         init_db()
-    with _db_lock:
+    with _locked_write():
         assert _db_conn is not None
         cur = _db_conn.cursor()
         cur.execute("UPDATE mempool SET status = 'pending', reserved_at = 0, batch_id = NULL")
@@ -653,7 +769,7 @@ def get_string_id(text: str) -> str:
     global _db_conn
     if _db_conn is None:
         init_db()
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
         cur.execute('SELECT id FROM tau_strings WHERE text = ?', (text,))
         row = cur.fetchone()
@@ -677,7 +793,7 @@ def get_shrink_id(key: str) -> int:
     global _db_conn
     if _db_conn is None:
         init_db()
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
         cur.execute('SELECT id FROM tau_shrink_ids WHERE key = ?', (key,))
         row = cur.fetchone()
@@ -827,7 +943,7 @@ def committed_anchor(rows: bool = True) -> dict:
         row = cur.fetchone()
         high_water = int(row[0]) if row and row[0] is not None else 0
         cur.execute('SELECT plan_id, plan_json FROM block_commits_v1 '
-                    'ORDER BY committed_at DESC, rowid DESC LIMIT 1')
+                    'ORDER BY rowid DESC LIMIT 1')
         row = cur.fetchone()
         plan_id, plan_json = (row[0], row[1]) if row else (None, None)
     return {
@@ -868,6 +984,8 @@ def latest_block_commit():
 
     The durable statement of what the node last committed. Startup checks the
     journal, the allocator and the tip against it before publishing readiness.
+    The rowid gives the write order: `committed_at` is the wall clock and can
+    step back, and records are only appended or all deleted together.
     """
     global _db_conn
     if _db_conn is None:
@@ -877,7 +995,7 @@ def latest_block_commit():
         cur.execute(
             'SELECT execution_id, tip, parent, journal_head, allocator_digest, '
             'plan_id, plan_json, spec_revision, time_point, committed_at '
-            'FROM block_commits_v1 ORDER BY committed_at DESC, rowid DESC LIMIT 1'
+            'FROM block_commits_v1 ORDER BY rowid DESC LIMIT 1'
         )
         row = cur.fetchone()
     if row is None:
@@ -886,6 +1004,104 @@ def latest_block_commit():
             "plan_id", "plan_json", "spec_revision", "time_point",
             "committed_at")
     return dict(zip(keys, row))
+
+
+def canonical_block_hash_at_height(height: int) -> Optional[str]:
+    """The canonical block hash at `height`, or None when the node does
+    not hold it (height beyond the tip, or no canonical chain yet)."""
+    height = int(height)
+    if height < 0:
+        return None
+    genesis = get_genesis_hash()
+    if not genesis:
+        return None
+    if height == 0:
+        return genesis
+    tip = current_tip()
+    if not tip:
+        return None
+    try:
+        path = get_chain_path(tip, genesis)
+    except Exception:
+        return None
+    if height > len(path):
+        return None
+    return path[height - 1]
+
+
+def canonical_tip_height() -> Optional[int]:
+    """The height of the canonical tip, or None when there is no chain."""
+    tip = current_tip()
+    genesis = get_genesis_hash()
+    if not tip or not genesis:
+        return None
+    if tip == genesis:
+        return 0
+    try:
+        return len(get_chain_path(tip, genesis))
+    except Exception:
+        return None
+
+
+def earliest_block_commit_height() -> Optional[int]:
+    """The lowest height a block-commit record pins to a journal head.
+
+    The journal cross-check's coverage starts here: commit records are
+    what pin heights to journal heads, so no snapshot below the first
+    record's height can be journal-checked. None when no commit record
+    exists.
+    """
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT MIN(b.block_number) FROM block_commits_v1 c "
+            "JOIN blocks b ON b.block_hash = c.tip"
+        )
+        row = cur.fetchone()
+    if row is None or row[0] is None:
+        return None
+    return int(row[0])
+
+
+def block_commit_at_height(height: int) -> Optional[Dict]:
+    """The commit record of the canonical block at `height`, or None.
+
+    The record is what pins a height to the committed journal: its
+    `journal_head` is the link of the last journal entry that block
+    committed, so the journal cut at the height is every entry up to
+    that link. The dict also carries the block's hash and timestamp.
+    Genesis (height 0) has no commit record and returns None, as does
+    any height the node does not hold.
+    """
+    block_hash = canonical_block_hash_at_height(height)
+    if not block_hash or int(height) == 0:
+        return None
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            'SELECT execution_id, tip, parent, journal_head, allocator_digest, '
+            'plan_id, plan_json, spec_revision, time_point, committed_at '
+            'FROM block_commits_v1 WHERE tip = ? '
+            'ORDER BY committed_at DESC, rowid DESC LIMIT 1',
+            (block_hash,),
+        )
+        row = cur.fetchone()
+        cur.execute('SELECT timestamp FROM blocks WHERE block_hash = ?',
+                    (block_hash,))
+        ts = cur.fetchone()
+    if row is None:
+        return None
+    keys = ("execution_id", "tip", "parent", "journal_head",
+            "allocator_digest", "plan_id", "plan_json", "spec_revision",
+            "time_point", "committed_at")
+    out = dict(zip(keys, row))
+    out["block_hash"] = block_hash
+    out["block_timestamp"] = int(ts[0]) if ts else None
+    return out
 
 
 def current_tip():
@@ -1047,14 +1263,9 @@ def publish_shrink_ids(delta: dict, expected_epoch: str) -> None:
     global _db_conn
     if _db_conn is None:
         init_db()
-    with _db_lock:
-        cur = _db_conn.cursor()
-        try:
-            _publish_shrink_rows(cur, delta, expected_epoch)
-            _db_conn.commit()
-        except Exception:
-            _db_conn.rollback()
-            raise
+    with _locked_write():
+        _publish_shrink_rows(_db_conn.cursor(), delta, expected_epoch)
+        _db_conn.commit()
 
 
 def lookup_shrink_id(key: str):
@@ -1222,7 +1433,7 @@ def add_mempool_tx(tx_data: str, tx_hash: str, received_at: int,
     row_lane = classify_lane_payload(payload) if lane is None else int(lane)
     row_sender = _sender_of_payload(payload)
 
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
 
         # Prune expired pending txs (expiration_time is epoch seconds inside the JSON payload).
@@ -1343,6 +1554,19 @@ def add_mempool_tx(tx_data: str, tx_hash: str, received_at: int,
             "SELECT COUNT(*) FROM mempool WHERE status='pending' AND lane = ?",
             (LANE_SLOW,),
         ).fetchone()[0]
+        pending = cur.execute("SELECT COUNT(*) FROM mempool WHERE status='pending'").fetchone()[0]
+        if pending >= cap or slow_pending > slow_cap or (
+                row_lane == LANE_SLOW and slow_pending >= slow_cap):
+            # A block holds a settled row, so it leaves before any
+            # pending row is evicted.
+            settled = _settled_mempool_hashes_locked(cur)
+            if settled:
+                marks = ",".join("?" for _ in settled)
+                cur.execute(f"DELETE FROM mempool WHERE tx_hash IN ({marks})", tuple(settled))
+                slow_pending = cur.execute(
+                    "SELECT COUNT(*) FROM mempool WHERE status='pending' AND lane = ?",
+                    (LANE_SLOW,),
+                ).fetchone()[0]
         if row_lane == LANE_SLOW and slow_pending >= slow_cap:
             _evict(slow_pending - slow_cap + 1, LANE_SLOW)
         elif slow_pending > slow_cap:
@@ -1381,10 +1605,11 @@ def count_mempool_txs() -> int:
         row = cur.fetchone()
         return row[0] if row else 0
 
-def get_pending_sequence(sender_pubkey: str) -> Optional[int]:
+def get_pending_sequence(sender_pubkey: str, below: Optional[int] = None) -> Optional[int]:
     """
     Returns the highest sequence_number for a given sender currently in the mempool.
-    Returns None if the sender has no pending transactions.
+    With `below`, only sequence numbers under it count.
+    Returns None if the sender has no such pending transactions.
     """
     if _db_conn is None:
         init_db()
@@ -1417,7 +1642,7 @@ def get_pending_sequence(sender_pubkey: str) -> Optional[int]:
                 data = json.loads(payload)
                 if data.get('sender_pubkey') == sender_pubkey:
                     seq = data.get('sequence_number')
-                    if seq is not None and isinstance(seq, int):
+                    if isinstance(seq, int) and (below is None or seq < below):
                         if max_seq is None or seq > max_seq:
                             max_seq = seq
             except Exception:
@@ -1476,17 +1701,29 @@ def mempool_has_room(lane: int) -> bool:
     if _db_conn is None:
         init_db()
     cap = _configured_mempool_max()
+    slow = int(lane) == LANE_SLOW
+    slow_cap = _slow_lane_cap(cap)
     with _db_lock:
         cur = _db_conn.cursor()
         pending = cur.execute("SELECT COUNT(*) FROM mempool WHERE status='pending'").fetchone()[0]
+        slow_pending = cur.execute(
+            "SELECT COUNT(*) FROM mempool WHERE status='pending' AND lane = ?",
+            (LANE_SLOW,),
+        ).fetchone()[0] if slow else 0
+        if pending >= cap or (slow and slow_pending >= slow_cap):
+            # The insert removes the settled rows first, and that evicts nobody.
+            settled = _settled_mempool_hashes_locked(cur)
+            if settled:
+                marks = ",".join("?" for _ in settled)
+                lanes = [row[0] for row in cur.execute(
+                    f"SELECT lane FROM mempool WHERE status='pending' AND tx_hash IN ({marks})",
+                    tuple(settled)).fetchall()]
+                pending -= len(lanes)
+                slow_pending -= lanes.count(LANE_SLOW)
         if pending >= cap:
             return False
-        if int(lane) == LANE_SLOW:
-            slow_pending = cur.execute(
-                "SELECT COUNT(*) FROM mempool WHERE status='pending' AND lane = ?",
-                (LANE_SLOW,),
-            ).fetchone()[0]
-            return slow_pending < _slow_lane_cap(cap)
+        if slow:
+            return slow_pending < slow_cap
     return True
 
 
@@ -1566,7 +1803,7 @@ def record_dropped_txs(tx_hashes, reason: str, details=None) -> None:
         init_db()
     import time as _time
     now_ms = int(_time.time() * 1000)
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
         _record_dropped_locked(cur, list(tx_hashes), reason, now_ms, details)
         _db_conn.commit()
@@ -1610,6 +1847,416 @@ def get_tx_block_locations(tx_hash: str) -> List[Dict]:
         return [{"block_hash": r[0], "block_number": r[1]} for r in cur.fetchall()]
 
 
+# --- Bounty 02 (issue #42): rule outcomes and spec snapshots -----------------
+#
+# Both stores are node-local history, written best-effort at block commit and
+# never read back by consensus: a write failure is logged and swallowed, and a
+# missing row means "this node did not record it" (a block applied before the
+# record existed, or one this node never applied), never "nothing happened".
+
+
+def record_rule_outcomes(block_hash: str, block_number: int, outcomes) -> None:
+    """Persist one block's confirmed rule outcomes.
+
+    `outcomes` is an iterable of (tx_hash, outcome) pairs, where `outcome` is
+    the outcome dict captured at apply -- the revision receipt of the rule
+    step (see `tau_native._build_revision_receipt`) or, for a rule routed to
+    the clause registry, the registry record -- with the transaction
+    receipt's bounded log lines attached under `logs`. Stored verbatim as
+    JSON. Replaced on re-record: replaying a block re-observes the same
+    apply, and the newest observation is the one the node stands behind.
+    """
+    rows = [
+        (tx_hash, block_hash, int(block_number), json.dumps(outcome))
+        for tx_hash, outcome in (outcomes or [])
+    ]
+    if not rows:
+        return
+    try:
+        if _db_conn is None:
+            init_db()
+        with _db_lock:
+            with _db_conn:
+                _db_conn.executemany(
+                    "INSERT OR REPLACE INTO rule_outcomes "
+                    "(tx_hash, block_hash, block_number, outcome) VALUES (?, ?, ?, ?)",
+                    rows,
+                )
+    except Exception:
+        logger.exception("could not record rule outcomes")
+
+
+def get_rule_outcome(tx_hash: str, block_hash: str) -> Optional[Dict]:
+    """The rule outcome recorded for `tx_hash` in block `block_hash`, or None.
+
+    Block-scoped on purpose: gettxstatus asks for the outcome of the location
+    it has already confirmed as canonical, so a fork block's observation of
+    the same transaction is never served in its place.
+    """
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT outcome FROM rule_outcomes WHERE tx_hash = ? AND block_hash = ? LIMIT 1",
+            (tx_hash, block_hash),
+        )
+        row = cur.fetchone()
+    if row is None:
+        return None
+    try:
+        return json.loads(row[0])
+    except Exception:
+        return None
+
+
+def get_rule_tx_by_position() -> Dict[Tuple[int, int], str]:
+    """Map (block_number, spec_revision) -> the transaction that landed on it.
+
+    Built from the recorded rule outcomes: a shared-spec outcome carries
+    `spec_revision_after`, the revision its own step produced, so the map
+    names the transaction responsible for each revision -- the attribution
+    the active-rules ledger uses to say which transaction introduced a
+    unit and which one displaced it. Registry outcomes carry no revision
+    and never appear here. The key is a position, not a bare revision:
+    a revision number repeats across a governance activation (the
+    re-initialized evaluator's counter restarts), and the pre- and
+    post-activation steps that share a number belong to different
+    transactions. A step that advanced onto the revision (before <
+    after) always wins the attribution over a no-op outcome that merely
+    landed on it; remaining ties break by earliest block, then tx hash,
+    deterministically.
+    """
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT tx_hash, block_number, outcome FROM rule_outcomes "
+            "ORDER BY block_number ASC, tx_hash ASC"
+        )
+        rows = cur.fetchall()
+    parsed = []
+    for tx_hash, block_number, payload in rows:
+        try:
+            outcome = json.loads(payload)
+        except Exception:
+            continue
+        after = outcome.get("spec_revision_after")
+        if isinstance(after, int):
+            parsed.append((tx_hash, int(block_number),
+                           outcome.get("spec_revision_before"), after))
+    by_position: Dict[Tuple[int, int], str] = {}
+    for advancing_pass in (True, False):
+        for tx_hash, block_number, before, after in parsed:
+            if advancing_pass and not (
+                isinstance(before, int) and before < after
+            ):
+                continue
+            if (block_number, after) not in by_position:
+                by_position[(block_number, after)] = tx_hash
+    return by_position
+
+
+def _spec_snapshot_verdicts(height: int, pairs) -> dict:
+    """Journal cross-check verdicts for (spec_revision, text) pairs.
+
+    Keyed by spec_revision: {journal_verified, journal_sha256}. Best
+    effort, like the record path itself -- a verification failure (no
+    journal coverage for the height, a broken chain, a step the segment
+    does not reproduce) yields unverified rows, never an exception and
+    never a blocked record.
+    """
+    try:
+        from consensus import spec_verify
+
+        return {
+            verdict["spec_revision"]: verdict
+            for verdict in spec_verify.verify_block_snapshots(height, pairs)
+        }
+    except Exception:
+        logger.exception("spec snapshot journal cross-check failed")
+        return {}
+
+
+def record_spec_snapshots(height: int, snapshots) -> None:
+    """Persist canonical spec snapshots for the revisions a block advanced.
+
+    `snapshots` is an iterable of (spec_revision, canonical_text) pairs in
+    apply order; several pairs may share `height` when one block advanced the
+    revision more than once, and each stays addressable by its revision. The
+    sha256 is computed here, over the exact text stored, so a stored row can
+    always be verified against its own hash. Replaced on re-record.
+
+    Each row also carries the journal cross-check verdict computed at
+    record time (see consensus.spec_verify): journal_verified is set
+    only when replaying the committed journal segment for this block
+    reproduces the captured text for that revision's step, and
+    journal_sha256 is that step's journal-derived hash (recorded on a
+    mismatch too, so the read path can serve the reconstruction).
+    """
+    pairs = [(int(revision), text) for revision, text in (snapshots or [])]
+    if not pairs:
+        return
+    verdicts = _spec_snapshot_verdicts(int(height), pairs)
+    rows = [
+        (
+            revision,
+            int(height),
+            text,
+            hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            1 if verdicts.get(revision, {}).get("journal_verified") else 0,
+            verdicts.get(revision, {}).get("journal_sha256"),
+        )
+        for revision, text in pairs
+    ]
+    try:
+        if _db_conn is None:
+            init_db()
+        with _db_lock:
+            with _db_conn:
+                _db_conn.executemany(
+                    "INSERT OR REPLACE INTO spec_snapshots "
+                    "(spec_revision, height, canonical_text, sha256, "
+                    "journal_verified, journal_sha256) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    rows,
+                )
+    except Exception:
+        logger.exception("could not record spec snapshots")
+
+
+def _spec_snapshot_row(row) -> Optional[Dict]:
+    if row is None:
+        return None
+    return {
+        "spec_revision": row[0],
+        "height": row[1],
+        "canonical_text": row[2],
+        "sha256": row[3],
+        "journal_verified": bool(row[4]),
+        "journal_sha256": row[5],
+    }
+
+
+def get_spec_snapshot(spec_revision: int) -> Optional[Dict]:
+    """The snapshot stored for exactly `spec_revision`, or None."""
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT spec_revision, height, canonical_text, sha256, journal_verified, journal_sha256 "
+            "FROM spec_snapshots WHERE spec_revision = ? LIMIT 1",
+            (int(spec_revision),),
+        )
+        return _spec_snapshot_row(cur.fetchone())
+
+
+def get_spec_snapshot_at_height(height: int) -> Optional[Dict]:
+    """The latest snapshot taken at or before `height`, or None.
+
+    This is the height -> revision resolution behind getactiverules: the
+    rules in force at a height are the newest snapshot that height has
+    reached. None means no snapshot exists at or before the height -- the
+    view answers "not available" rather than guessing from later state.
+    """
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT spec_revision, height, canonical_text, sha256, journal_verified, journal_sha256 "
+            "FROM spec_snapshots WHERE height <= ? "
+            "ORDER BY height DESC, spec_revision DESC LIMIT 1",
+            (int(height),),
+        )
+        return _spec_snapshot_row(cur.fetchone())
+
+
+def get_latest_spec_snapshot() -> Optional[Dict]:
+    """The newest snapshot in canonical (block) order, or None.
+
+    Canonical order, not revision order: after a governance activation
+    the re-initialized evaluator's revision counter restarts below the
+    pre-activation counter, so the highest revision number is not the
+    newest state. The newest snapshot is the one at the greatest
+    height, ties broken by the greatest revision within the block.
+    """
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT spec_revision, height, canonical_text, sha256, journal_verified, journal_sha256 "
+            "FROM spec_snapshots ORDER BY height DESC, spec_revision DESC LIMIT 1"
+        )
+        return _spec_snapshot_row(cur.fetchone())
+
+
+def get_all_spec_snapshots(upto_height: Optional[int] = None,
+                           upto_revision: Optional[int] = None) -> list:
+    """Every recorded spec snapshot, in canonical (block) order.
+
+    The sequence the active-rules ledger is derived from: successive
+    snapshots are the successive composed specs, so the difference
+    between neighbours is exactly what one revision's step introduced
+    and displaced. Canonical order is (height, spec_revision): a
+    revision number repeats across a governance activation, so
+    revision order alone is not the sequence. The (upto_height,
+    upto_revision) pair bounds the sequence to the history of the
+    snapshot being served, so a view at a past height derives its
+    ledger as of that height, never from later state.
+    """
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        if upto_height is None:
+            cur.execute(
+                "SELECT spec_revision, height, canonical_text, sha256, journal_verified, journal_sha256 "
+                "FROM spec_snapshots ORDER BY height ASC, spec_revision ASC"
+            )
+        else:
+            cur.execute(
+                "SELECT spec_revision, height, canonical_text, sha256, journal_verified, journal_sha256 "
+                "FROM spec_snapshots WHERE height < ? "
+                "OR (height = ? AND spec_revision <= ?) "
+                "ORDER BY height ASC, spec_revision ASC",
+                (int(upto_height), int(upto_height), int(upto_revision)),
+            )
+        return [_spec_snapshot_row(row) for row in cur.fetchall()]
+
+
+# --- Accessors for consensus/active_rules.py (adopted with the
+# getpaymentconditions command, issue #42 stage 2) ---------------------
+#
+# The imported module speaks in snapshot dicts keyed
+# {spec_revision, height, spec_hash, spec_text}; this line's own view
+# accessors above key the same stored rows {canonical_text, sha256}.
+# The functions below are the module's seam: same `spec_snapshots`
+# table, the module's key names. Nothing here changes what is stored.
+
+
+def _spec_snapshot_dict(row) -> Optional[Dict]:
+    if not row:
+        return None
+    return {
+        "spec_revision": row[0],
+        "height": row[1],
+        "spec_hash": row[2],
+        "spec_text": row[3],
+        "journal_verified": bool(row[4]),
+        "journal_sha256": row[5],
+    }
+
+
+def record_spec_snapshot(spec_revision: int, height: int, spec_text: str,
+                         spec_hash: str) -> None:
+    """Store the canonical spec text at a spec_revision (idempotent).
+
+    Singular counterpart of record_spec_snapshots for the imported
+    module's record path; the sha256 is the caller's, stored as given.
+    The journal cross-check verdict is computed the same way as on the
+    plural path (see record_spec_snapshots).
+    """
+    verdict = _spec_snapshot_verdicts(
+        int(height), [(int(spec_revision), spec_text)]
+    ).get(int(spec_revision), {})
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        with _db_conn:
+            _db_conn.execute(
+                "INSERT OR REPLACE INTO spec_snapshots "
+                "(spec_revision, height, canonical_text, sha256, "
+                "journal_verified, journal_sha256) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (int(spec_revision), int(height), spec_text, spec_hash,
+                 1 if verdict.get("journal_verified") else 0,
+                 verdict.get("journal_sha256")),
+            )
+
+
+def get_spec_snapshot_at_or_before(height: int) -> Optional[Dict]:
+    """The newest snapshot committed at or before `height`, or None.
+
+    Same resolution as get_spec_snapshot_at_height, in the imported
+    module's key shape.
+    """
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT spec_revision, height, sha256, canonical_text, journal_verified, journal_sha256 "
+            "FROM spec_snapshots WHERE height <= ? "
+            "ORDER BY spec_revision DESC LIMIT 1",
+            (int(height),),
+        )
+        return _spec_snapshot_dict(cur.fetchone())
+
+
+def get_earliest_spec_snapshot() -> Optional[Dict]:
+    """The snapshot with the lowest spec_revision, or None (module keys)."""
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT spec_revision, height, sha256, canonical_text, journal_verified, journal_sha256 "
+            "FROM spec_snapshots ORDER BY spec_revision ASC LIMIT 1"
+        )
+        return _spec_snapshot_dict(cur.fetchone())
+
+
+def list_spec_snapshots() -> List[Dict]:
+    """Every stored spec snapshot, oldest revision first (module keys)."""
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT spec_revision, height, sha256, canonical_text, journal_verified, journal_sha256 "
+            "FROM spec_snapshots ORDER BY height ASC, spec_revision ASC"
+        )
+        return [_spec_snapshot_dict(r) for r in cur.fetchall()]
+
+
+def list_rule_outcomes() -> List[Dict]:
+    """Every recorded rule outcome, in apply order.
+
+    This line's `rule_outcomes` table stores the outcome text only --
+    the per-step revision interval the imported module's survival
+    ledger keys on is not recorded in this table here (revision
+    receipts live in the apply path), so `spec_revision_before` /
+    `spec_revision_after` come back None and the ledger derives no
+    units from them. The ledger is not served by any command on this
+    line; the rows are listed for completeness of the module's seam.
+    """
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            "SELECT tx_hash, block_hash, block_number, outcome "
+            "FROM rule_outcomes "
+            "ORDER BY block_number ASC, tx_hash ASC"
+        )
+        rows = cur.fetchall()
+    return [
+        {
+            "tx_hash": r[0],
+            "block_hash": r[1],
+            "block_number": r[2],
+            "outcome": r[3],
+            "spec_revision_before": None,
+            "spec_revision_after": None,
+        }
+        for r in rows
+    ]
+
+
 def get_canonical_confirmation(block_hash: str, block_number: int) -> tuple[bool, int]:
     """Return (is_canonical, canonical_head_number). A block is canonical iff
     walking back from the canonical head by (head_number - block_number) steps
@@ -1618,38 +2265,61 @@ def get_canonical_confirmation(block_hash: str, block_number: int) -> tuple[bool
     if _db_conn is None:
         init_db()
     with _db_lock:
-        cur = _db_conn.cursor()
-        head_hash_row = cur.execute(
-            "SELECT value FROM chain_state WHERE key = 'canonical_head_hash'"
-        ).fetchone()
-        head_num_row = cur.execute(
-            "SELECT value FROM chain_state WHERE key = 'canonical_head_number'"
-        ).fetchone()
-        if not head_hash_row or not head_hash_row[0]:
-            return (False, -1)
-        head_hash = head_hash_row[0]
-        try:
-            head_number = int(head_num_row[0]) if head_num_row else -1
-        except (ValueError, TypeError):
-            head_number = -1
-        if head_number < block_number:
+        return _canonical_confirmation_locked(_db_conn.cursor(), block_hash, block_number)
+
+
+def get_canonical_tx_location(tx_hash: str) -> Optional[Dict]:
+    """Return {'block_hash', 'block_number', 'head_number'} of the first canonical
+    block that holds tx_hash, or None."""
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        return _canonical_tx_location_locked(_db_conn.cursor(), tx_hash)
+
+
+def _canonical_tx_location_locked(cur, tx_hash: str) -> Optional[Dict]:
+    for block_hash, block_number in cur.execute(
+            "SELECT block_hash, block_number FROM tx_index WHERE tx_hash = ? "
+            "ORDER BY block_number ASC", (tx_hash,)).fetchall():
+        is_canonical, head_number = _canonical_confirmation_locked(cur, block_hash, block_number)
+        if is_canonical:
+            return {"block_hash": block_hash, "block_number": block_number,
+                    "head_number": head_number}
+    return None
+
+
+def _canonical_confirmation_locked(cur, block_hash: str, block_number: int) -> tuple[bool, int]:
+    head_hash_row = cur.execute(
+        "SELECT value FROM chain_state WHERE key = 'canonical_head_hash'"
+    ).fetchone()
+    head_num_row = cur.execute(
+        "SELECT value FROM chain_state WHERE key = 'canonical_head_number'"
+    ).fetchone()
+    if not head_hash_row or not head_hash_row[0]:
+        return (False, -1)
+    head_hash = head_hash_row[0]
+    try:
+        head_number = int(head_num_row[0]) if head_num_row else -1
+    except (ValueError, TypeError):
+        head_number = -1
+    if head_number < block_number:
+        return (False, head_number)
+    # Walk back from the head to the target height.
+    current = head_hash
+    steps = head_number - block_number
+    visited = set()
+    for _ in range(steps):
+        if not current or current in visited:
             return (False, head_number)
-        # Walk back from the head to the target height.
-        current = head_hash
-        steps = head_number - block_number
-        visited = set()
-        for _ in range(steps):
-            if not current or current in visited:
-                return (False, head_number)
-            visited.add(current)
-            row = cur.execute(
-                "SELECT previous_hash FROM blocks WHERE block_hash = ? LIMIT 1",
-                (current,),
-            ).fetchone()
-            if not row:
-                return (False, head_number)
-            current = row[0]
-        return (current == block_hash, head_number)
+        visited.add(current)
+        row = cur.execute(
+            "SELECT previous_hash FROM blocks WHERE block_hash = ? LIMIT 1",
+            (current,),
+        ).fetchone()
+        if not row:
+            return (False, head_number)
+        current = row[0]
+    return (current == block_hash, head_number)
 
 
 def get_mempool_entry(tx_hash: str) -> Optional[Dict]:
@@ -1820,9 +2490,9 @@ def reserve_mempool_txs(limit: int = 1000, max_age_seconds: int = 60,
     now_ms = int(time.time() * 1000)
     stale_threshold = now_ms - (max_age_seconds * 1000)
     
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
-        
+
         # 1. Release stale reservations
         # Ensure we handle NULL reserved_at by checking for > 0 (assuming we only set it to non-null on reservation)
         # But for safety, checking (reserved_at IS NOT NULL AND reserved_at < ?) is better.
@@ -1873,8 +2543,9 @@ def reserve_mempool_txs(limit: int = 1000, max_age_seconds: int = 60,
         rows = list(fast_rows) + list(slow_rows)
 
         if not rows:
+            _db_conn.commit()
             return []
-            
+
         # 3. Mark reserved
         ids = [row[0] for row in rows]
         placeholders = ','.join(['?'] * len(ids))
@@ -1904,8 +2575,8 @@ def unreserve_mempool_txs(tx_ids: list[int]):
     if not tx_ids:
         return
         
-    with _db_lock:
-        try:
+    try:
+        with _locked_write():
             placeholders = ','.join('?' for _ in tx_ids)
             # Set reserved_at=0 to align with NOT NULL schema
             _db_conn.execute(f'''
@@ -1915,8 +2586,8 @@ def unreserve_mempool_txs(tx_ids: list[int]):
             ''', tx_ids)
             _db_conn.commit()
             logger.info("Unreserved %s transactions (returned to pending).", len(tx_ids))
-        except Exception as e:
-            logger.error("Failed to unreserve transactions: %s", e)
+    except Exception as e:
+        logger.error("Failed to unreserve transactions: %s", e)
 
 def remove_transactions(tx_ids: List[int]):
     """
@@ -1927,7 +2598,7 @@ def remove_transactions(tx_ids: List[int]):
     if _db_conn is None:
         init_db()
         
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
         placeholders = ','.join(['?'] * len(tx_ids))
         cur.execute(f'DELETE FROM mempool WHERE id IN ({placeholders})', tuple(tx_ids))
@@ -1943,7 +2614,7 @@ def remove_mempool_by_hashes(tx_hashes: List[str]) -> int:
         return 0
     if _db_conn is None:
         init_db()
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
         placeholders = ",".join(["?"] * len(tx_hashes))
         cur.execute(f"DELETE FROM mempool WHERE tx_hash IN ({placeholders})", tuple(tx_hashes))
@@ -1952,11 +2623,108 @@ def remove_mempool_by_hashes(tx_hashes: List[str]) -> int:
         logger.debug("Removed %s transactions from mempool by hash", removed)
         return removed
 
+def get_settled_mempool_hashes() -> List[str]:
+    """The hashes of the mempool rows that a canonical block holds."""
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        return _settled_mempool_hashes_locked(_db_conn.cursor())
+
+def count_settled_pending_mempool_txs() -> int:
+    """The pending rows of `count_mempool_txs` that a canonical block holds."""
+    if _db_conn is None:
+        init_db()
+    with _db_lock:
+        cur = _db_conn.cursor()
+        settled = _settled_mempool_hashes_locked(cur)
+        if not settled:
+            return 0
+        marks = ",".join("?" for _ in settled)
+        return cur.execute(
+            f"SELECT COUNT(*) FROM mempool WHERE status='pending' AND tx_hash IN ({marks})",
+            tuple(settled)).fetchone()[0]
+
+def _settled_mempool_hashes_locked(cur) -> List[str]:
+    indexed = cur.execute(
+        "SELECT m.tx_hash, t.block_hash, t.block_number FROM mempool m "
+        "JOIN tx_index t ON t.tx_hash = m.tx_hash"
+    ).fetchall()
+    if not indexed:
+        return []
+    lowest = min(number for _, _, number in indexed)
+    canonical = _canonical_path_locked(cur, lowest)
+    return list({tx_hash for tx_hash, block_hash, number in indexed
+                 if canonical.get(number) == block_hash})
+
+def _canonical_path_locked(cur, lowest: int) -> Dict[int, str]:
+    """{height: block hash} of the canonical chain, from its head to `lowest`."""
+    state = dict(cur.execute(
+        "SELECT key, value FROM chain_state "
+        "WHERE key IN ('canonical_head_hash', 'canonical_head_number')").fetchall())
+    current = state.get("canonical_head_hash")
+    path: Dict[int, str] = {}
+    try:
+        head_number = int(state["canonical_head_number"])
+    except (KeyError, ValueError, TypeError):
+        return path
+    if not current:
+        return path
+    visited = set()
+    for height in range(head_number, lowest - 1, -1):
+        path[height] = current
+        if not current or current in visited:
+            break
+        visited.add(current)
+        row = cur.execute(
+            "SELECT previous_hash FROM blocks WHERE block_hash = ?", (current,)).fetchone()
+        if row is None:
+            break
+        current = row[0]
+    return path
+
+def remove_mempool_stale_sequences(chain_sequences: Dict[str, int]) -> int:
+    """Remove each mempool row whose sequence number is below the chain sequence
+    of its sender. Returns the number of rows removed.
+
+    A removed row that no canonical block holds is recorded as `evicted`.
+    """
+    if not chain_sequences:
+        return 0
+    if _db_conn is None:
+        init_db()
+    with _locked_write():
+        cur = _db_conn.cursor()
+        stale = []
+        for row_id, tx_hash, sender, payload in cur.execute(
+                "SELECT id, tx_hash, sender_pubkey, payload FROM mempool").fetchall():
+            if sender is not None and chain_sequences.get(sender, 0) <= 0:
+                continue
+            try:
+                data = json.loads(payload)
+            except (ValueError, TypeError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            seq = data.get("sequence_number")
+            if isinstance(seq, int) and seq < chain_sequences.get(data.get("sender_pubkey"), 0):
+                stale.append((row_id, tx_hash))
+        if not stale:
+            return 0
+        ids = [row_id for row_id, _ in stale]
+        cur.execute(f"DELETE FROM mempool WHERE id IN ({','.join('?' * len(ids))})", tuple(ids))
+        unsealed = [tx_hash for _, tx_hash in stale
+                    if _canonical_tx_location_locked(cur, tx_hash) is None]
+        import time as _time
+        _record_dropped_locked(cur, unsealed, "evicted", int(_time.time() * 1000))
+        _db_conn.commit()
+        logger.debug("Removed %s mempool transactions with a used sequence number", len(stale))
+        return len(stale)
+
 def clear_mempool():
     """Clears all transactions from the mempool."""
     if _db_conn is None:
         init_db()
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
         cur.execute('DELETE FROM mempool')
         _db_conn.commit()
@@ -2097,6 +2865,30 @@ def get_recent_blocks(limit: int) -> List[Dict]:
     blocks = _parse_block_data_rows(rows)
     blocks.reverse()
     return blocks
+
+
+def get_blocks_in_height_range(start: int, count: int) -> Tuple[List[Dict], Optional[int]]:
+    """Rows with `start <= block_number < start + count`, ascending, forks included.
+
+    Also returns the lowest block number above the range, or None when no row
+    is above it, so a pager can continue across gaps without a second guess.
+    """
+    if _db_conn is None:
+        init_db()
+    # Clamp to the SQLite INTEGER range: start and count may each be at its top.
+    end = min(int(start) + max(int(count), 0), 2**63 - 1)
+    with _db_lock:
+        cur = _db_conn.cursor()
+        cur.execute(
+            'SELECT block_data FROM blocks WHERE block_number >= ? AND block_number < ? '
+            'ORDER BY block_number ASC',
+            (int(start), end),
+        )
+        rows = cur.fetchall()
+        cur.execute('SELECT MIN(block_number) FROM blocks WHERE block_number >= ?', (end,))
+        row = cur.fetchone()
+    next_start = int(row[0]) if row and row[0] is not None else None
+    return _parse_block_data_rows(rows), next_start
 
 def get_canonical_blocks_at_or_after_height(block_number: int) -> List[Dict]:
     """
@@ -2243,7 +3035,7 @@ def set_chain_state_value(key: str, value: str) -> None:
             )
 
 
-def save_canonical_state_atomically(head_hash: str, head_num: int, balances: Dict[str, int], sequences: Dict[str, int], application_rules: str, consensus_rules: str, active_consensus_id: str, pending_updates: List[Dict], votes: List[Dict], scheduled: List[tuple[int, str]], archival: List[str], active_validators: List[str] | None = None, quorum_policy: str | None = None, eligibility_mode: str | None = None, fee_beneficiary: str | None = None, last_transfer_ts: Dict[str, int] | None = None, rule_offers: List[Dict] | None = None, rule_clauses: List[Dict] | None = None, max_rule_txs_per_block: int | None = None, approval_requests: List[Dict] | None = None, approval_slots_active: bool | None = None, retractable_transfers: Dict | None = None, rule_change_requests: List[Dict] | None = None):
+def save_canonical_state_atomically(head_hash: str, head_num: int, balances: Dict[str, int], sequences: Dict[str, int], application_rules: str, consensus_rules: str, active_consensus_id: str, pending_updates: List[Dict], votes: List[Dict], scheduled: List[tuple[int, str]], archival: List[str], active_validators: List[str] | None = None, quorum_policy: str | None = None, eligibility_mode: str | None = None, fee_beneficiary: str | None = None, last_transfer_ts: Dict[str, int] | None = None, rule_offers: List[Dict] | None = None, rule_clauses: List[Dict] | None = None, max_rule_txs_per_block: int | None = None, approval_requests: List[Dict] | None = None, approval_slots_active: bool | None = None, retractable_transfers: Dict | None = None, rule_change_requests: List[Dict] | None = None, shared_rule_budget: Dict | None = None):
     """
     Saves the chain state to the database atomically with Full Replace semantics for accounts, and new v2 update tracking.
 
@@ -2282,6 +3074,7 @@ def save_canonical_state_atomically(head_hash: str, head_num: int, balances: Dic
                 approval_slots_active=approval_slots_active,
                 retractable_transfers=retractable_transfers,
                 rule_change_requests=rule_change_requests,
+                shared_rule_budget=shared_rule_budget,
             )
         _confirm_rule_clauses({'rule_clauses': rule_clauses})
 
@@ -2346,7 +3139,7 @@ def _confirm_rule_clauses(canonical) -> None:
         plan.confirm()
 
 
-def _write_canonical_state_rows(head_hash: str, head_num: int, balances: Dict[str, int], sequences: Dict[str, int], application_rules: str, consensus_rules: str, active_consensus_id: str, pending_updates: List[Dict], votes: List[Dict], scheduled: List[tuple[int, str]], archival: List[str], active_validators: List[str] | None = None, quorum_policy: str | None = None, eligibility_mode: str | None = None, fee_beneficiary: str | None = None, last_transfer_ts: Dict[str, int] | None = None, rule_offers: List[Dict] | None = None, rule_clauses: List[Dict] | None = None, max_rule_txs_per_block: int | None = None, approval_requests: List[Dict] | None = None, approval_slots_active: bool | None = None, retractable_transfers: Dict | None = None, rule_change_requests: List[Dict] | None = None):
+def _write_canonical_state_rows(head_hash: str, head_num: int, balances: Dict[str, int], sequences: Dict[str, int], application_rules: str, consensus_rules: str, active_consensus_id: str, pending_updates: List[Dict], votes: List[Dict], scheduled: List[tuple[int, str]], archival: List[str], active_validators: List[str] | None = None, quorum_policy: str | None = None, eligibility_mode: str | None = None, fee_beneficiary: str | None = None, last_transfer_ts: Dict[str, int] | None = None, rule_offers: List[Dict] | None = None, rule_clauses: List[Dict] | None = None, max_rule_txs_per_block: int | None = None, approval_requests: List[Dict] | None = None, approval_slots_active: bool | None = None, retractable_transfers: Dict | None = None, rule_change_requests: List[Dict] | None = None, shared_rule_budget: Dict | None = None):
     """The row writes, WITHOUT a transaction of its own.
 
     Callers own the transaction. `save_canonical_state_atomically` gives it
@@ -2525,8 +3318,8 @@ def _write_canonical_state_rows(head_hash: str, head_num: int, balances: Dict[st
                 'INSERT OR REPLACE INTO rule_change_requests_v1 '
                 '(request_id, sender_pubkey, kind, body, offer_id, approvers_json, '
                 'voted_json, declined_json, ready, created_height, '
-                'expire_at_height, status) '
-                'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                'expire_at_height, status, failure_reason) '
+                'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 (
                     req['request_id'],
                     req.get('sender_pubkey', ''),
@@ -2540,6 +3333,7 @@ def _write_canonical_state_rows(head_hash: str, head_num: int, balances: Dict[st
                     int(req.get('created_height', 0)),
                     int(req.get('expire_at_height', 0)),
                     int(req.get('status', 0)),
+                    req.get('failure_reason', '') or '',
                 )
             )
 
@@ -2562,6 +3356,21 @@ def _write_canonical_state_rows(head_hash: str, head_num: int, balances: Dict[st
             'INSERT OR REPLACE INTO chain_state (key, value) VALUES (?, ?)',
             ('max_rule_txs_per_block', str(int(max_rule_txs_per_block)))
         )
+
+    if shared_rule_budget is not None:
+        # Limits and usage counters ride the same atomic write as the accounts
+        # so a reload reproduces the hashed values exactly.
+        import json as _json
+        for key, value in (
+            ('shared_rule_limits', _json.dumps(
+                shared_rule_budget['limits'], sort_keys=True, separators=(',', ':'))),
+            ('shared_rule_count', str(int(shared_rule_budget['count']))),
+            ('shared_rule_nodes', str(int(shared_rule_budget['nodes']))),
+        ):
+            _db_conn.execute(
+                'INSERT OR REPLACE INTO chain_state (key, value) VALUES (?, ?)',
+                (key, value)
+            )
 
 
 def _write_retractable_rows(state: Dict) -> None:
@@ -2748,7 +3557,7 @@ def load_rule_change_requests() -> List[Dict]:
         cur = _db_conn.execute(
             'SELECT request_id, sender_pubkey, kind, body, offer_id, approvers_json, '
             'voted_json, declined_json, ready, created_height, '
-            'expire_at_height, status '
+            'expire_at_height, status, failure_reason '
             'FROM rule_change_requests_v1 ORDER BY request_id'
         )
         return [
@@ -2765,6 +3574,7 @@ def load_rule_change_requests() -> List[Dict]:
                 "created_height": int(r[9]),
                 "expire_at_height": int(r[10]),
                 "status": int(r[11]),
+                "failure_reason": r[12] or "",
             }
             for r in cur.fetchall()
         ]
@@ -3082,7 +3892,7 @@ def upsert_peer_basic(peer_id: str,
         "head_hash": head_hash,
         "last_seen": last_seen,
     }
-    with _db_lock:
+    with _locked_write():
         cur = _db_conn.cursor()
         cur.execute('''
             INSERT INTO peers (peer_id, addrs_json, agent, network_id, genesis_hash, head_number, head_hash, last_seen)
