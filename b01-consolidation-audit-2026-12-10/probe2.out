@@ -1,0 +1,67 @@
+/home/hatch/workspace/audit-tau/venv314/bin/python
+== 1 due encoding ==
+ts-anchor=-1 due=None period_index_field=-1
+ts-anchor=0 due=0 period_index_field=-1
+ts-anchor=604799 due=0 period_index_field=-1
+ts-anchor=604800 due=1 period_index_field=-1
+ts-anchor=1814400 due=3 period_index_field=-1
+fields state: ['fires', 'held', 'held_drawn_total', 'period_index', 'records', 'settlements', 'spent_in_period', 'terms', 'total_spent']
+snapshot row keys: ['anchor_ts', 'due', 'end_period_index', 'fires', 'held', 'held_drawn_total', 'locked', 'max_fires', 'max_per_execution', 'max_per_period', 'max_total', 'on_arrival', 'owner', 'period_index', 'period_kind', 'recipients', 'records', 'rule_id', 'sequence_number', 'settlements', 'spent_in_period', 'total_spent']
+after insufficient signal due@A: 0 settlements: ['insufficient:df3b91a95447107a3dca6ff97aab251c5b8206c9530b767ecb456674db7f5a2d:0']
+after skip due@A: None due@A+W: 1
+{'end_period_index': 0, 'max_fires': None} due@A: 0 due@A+W: None
+{'max_fires': 1} due@A: None due@A+W: None
+{'max_total': 5} due@A: None due@A+W: None
+month starts: ['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']
+
+== 2 omission root ==
+root omit-step: f2b52ff3470c6601ea2a174c45eb8129d1301c56ba7e6c20f6bc37e516c2d2b7
+root with-step: 48526d6ce33926de3eaa9d981e1329f6a39b83582508b11290cea902e9cc79c9
+beda: True
+cursor-only beda: True kembali sama: True
+signal1 beda: True signal2 sama: True
+empty root: 65301f319dc4b043e66fb0633017501cf367a073e83fe6482aa07867d6e05694
+mech empty payout key present: False
+mech nonempty key: True
+
+== 3 rotasi delay (logika engine persis: bisect_right cursor, 128 attempt, due tetap) ==
+N=0 F=0 blocks=1 ceil((N+F+1)/128)=1 F-attempts=0
+N=127 F=0 blocks=1 ceil((N+F+1)/128)=1 F-attempts=0
+N=128 F=0 blocks=2 ceil((N+F+1)/128)=2 F-attempts=0
+N=0 F=127 blocks=1 ceil((N+F+1)/128)=1 F-attempts=127
+N=0 F=128 blocks=2 ceil((N+F+1)/128)=2 F-attempts=128
+N=0 F=4095 blocks=32 ceil((N+F+1)/128)=32 F-attempts=4095
+N=2000 F=2000 blocks=32 ceil((N+F+1)/128)=32 F-attempts=2000
+N=4095 F=0 blocks=32 ceil((N+F+1)/128)=32 F-attempts=0
+N=100 F=300 blocks=4 ceil((N+F+1)/128)=4 F-attempts=300
+N=300 F=100 blocks=4 ceil((N+F+1)/128)=4 F-attempts=100
+consume-once N=0 F=300 blocks: 3 (sama di rotasi pertama; beda di periode berikut)
+
+== 4 mutasi intra-blok (book-level urutan engine) ==
+record order: [(0, 'submitted:x:', 5), (1, 'arrival:tx1', 5), (2, 'clock:df3b91', 5)]
+proof index clock: 2
+removed owners: [] due candidates: []
+replace resets fires/settlements: 0 [] due: 0
+
+== 5 hidrasi ==
+roundtrip root sama: True cursor: True
+rule_id rusak -> REJECT ValueError payout row id does not recompute
+owner duplikat -> OK owners 2 cursor 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 root==orig True
+cursor owner tak ada -> OK owners 2 cursor 00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000022b root==orig False
+cursor sentinel hilang -> OK owners 2 cursor None root==orig False
+cursor sentinel ganda -> OK owners 2 cursor 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002 root==orig False
+records 600 (>512) -> OK owners 2 cursor 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 root==orig False
+held negatif -> OK owners 2 cursor 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 root==orig False
+fires negatif -> OK owners 2 cursor 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 root==orig False
+settlements duplikat -> OK owners 2 cursor 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 root==orig False
+period_kind 99 -> REJECT ValueError payout row id does not recompute
+recipients kosong -> REJECT ValueError payout row id does not recompute
+max_per_execution negatif -> REJECT ValueError payout row id does not recompute
+records bukan list dict -> REJECT TypeError string indices must be integers, not 'str'
+settlements bukan list -> OK owners 2 cursor 000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 root==orig False
+restore 4097 rules -> OK len 4097
+
+== 6 clause ==
+bytes 1809 sha256 85ad0d5a4a92eeeaead341cc764237b7e6b4b4f38efa4f4f7d81da594fcbbd0c
+comparisons (fungsi tree supp8) 31 depth 9
+trailing newline: False
