@@ -1,0 +1,113 @@
+{
+ "tree": "/home/hatch/workspace/audit-tau/b01-supplement8-2026-12-10/tree",
+ "has_a4": false,
+ "loadavg": [
+  6.6591796875,
+  6.38134765625,
+  4.978515625
+ ],
+ "refuse_default": [
+  {
+   "height": 21,
+   "ts_offset_s": 0,
+   "evals": 1,
+   "settlements": [],
+   "records": 0,
+   "fires": 0,
+   "bob": 0,
+   "alice": 10000,
+   "due_at_ts": 0,
+   "installed_period": "ABSENT",
+   "clock_attempts": "ABSENT"
+  },
+  {
+   "height": 22,
+   "ts_offset_s": 3600,
+   "evals": 1,
+   "settlements": [],
+   "records": 0,
+   "fires": 0,
+   "bob": 0,
+   "alice": 10000,
+   "due_at_ts": 0,
+   "installed_period": "ABSENT",
+   "clock_attempts": "ABSENT"
+  },
+  {
+   "height": 23,
+   "ts_offset_s": 7200,
+   "evals": 1,
+   "settlements": [],
+   "records": 0,
+   "fires": 0,
+   "bob": 0,
+   "alice": 10000,
+   "due_at_ts": 0,
+   "installed_period": "ABSENT",
+   "clock_attempts": "ABSENT"
+  },
+  {
+   "height": 24,
+   "ts_offset_s": 604800,
+   "evals": 1,
+   "settlements": [],
+   "records": 0,
+   "fires": 0,
+   "bob": 0,
+   "alice": 10000,
+   "due_at_ts": 1,
+   "installed_period": "ABSENT",
+   "clock_attempts": "ABSENT"
+  }
+ ],
+ "insufficient_then_funded": [
+  {
+   "height": 21,
+   "ts_offset_s": 0,
+   "evals": 1,
+   "settlements": [
+    "insufficient:69269d260f90462412514dbafdf53c129a045926152ccefea79b54022fb83185:0"
+   ],
+   "records": 0,
+   "fires": 0,
+   "bob": 0,
+   "alice": 100,
+   "due_at_ts": 0,
+   "installed_period": "ABSENT",
+   "clock_attempts": "ABSENT"
+  },
+  {
+   "height": 22,
+   "ts_offset_s": 3600,
+   "evals": 1,
+   "settlements": [
+    "insufficient:69269d260f90462412514dbafdf53c129a045926152ccefea79b54022fb83185:0"
+   ],
+   "records": 0,
+   "fires": 0,
+   "bob": 0,
+   "alice": 100,
+   "due_at_ts": 0,
+   "installed_period": "ABSENT",
+   "clock_attempts": "ABSENT"
+  },
+  {
+   "height": 23,
+   "ts_offset_s": 7200,
+   "evals": 1,
+   "settlements": [
+    "insufficient:69269d260f90462412514dbafdf53c129a045926152ccefea79b54022fb83185:0",
+    "clock:69269d260f90462412514dbafdf53c129a045926152ccefea79b54022fb83185:0"
+   ],
+   "records": 1,
+   "fires": 1,
+   "bob": 5000,
+   "alice": 5000,
+   "due_at_ts": null,
+   "installed_period": "ABSENT",
+   "clock_attempts": "ABSENT"
+  }
+ ],
+ "validate_end_208": "accepted",
+ "validate_end_209": "accepted"
+}

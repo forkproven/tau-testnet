@@ -1,0 +1,445 @@
+--- a/consensus/payouts.py
++++ b/consensus/payouts.py
+@@ -107,6 +107,18 @@
+ # so every node derives the same next block's sweep from the same
+ # state, across restarts and replays.
+ MAX_CLOCK_STEPS_PER_BLOCK = 128
++# Amendment A4 (revision cluster 4), integrated into the supplement-8
++# tree: a clock rule's life is bounded in two ways.
++# MAX_CLOCK_HORIZON_PERIODS caps the end horizon: no clock rule may
++# stay due past install period + this many periods of its own kind
++# (208 weekly periods is about 4 years; a daily rule's bound is 208
++# days, a monthly rule's 208 months -- the bound is in periods, not
++# wall time). A rule that refuses a due step consumes that due point
++# (settle_clock_missed); MAX_CLOCK_RETRIES bounds the explicit
++# retries a rule may declare for one period (default 0: one attempt
++# per rule per period).
++MAX_CLOCK_HORIZON_PERIODS = 208
++MAX_CLOCK_RETRIES = 3
+ LEG_COUNT_STREAM = 20
+ LEG_STREAMS = ((21, 22), (23, 24), (25, 26), (27, 28))
+ MAX_LEGS = len(LEG_STREAMS)
+@@ -209,6 +221,13 @@
+     end_period_index: Optional[int] = None
+     max_fires: Optional[int] = None
+     max_total: Optional[int] = None
++    # Amendment A4: explicit bounded retries for a refused clock
++    # step, per rule per period. Default 0: one attempt per period;
++    # a refusal then consumes the due point (settle_clock_missed).
++    # A rule that declares N retries may be stepped up to N more
++    # times in the same period after a refusal, and no more.
++    # Insufficient-balance steps never spend this budget.
++    clock_retries: int = 0
+ 
+     @property
+     def rule_id(self) -> str:
+@@ -240,6 +259,12 @@
+             "max_fires": terms.max_fires,
+             "max_total": terms.max_total,
+         })
++        if terms.clock_retries:
++            # Amendment A4: a declared retry budget changes trigger
++            # behaviour, so it enters the id. Zero is omitted, so a
++            # retries=0 rule keeps the exact id (and restores the
++            # exact rows) of the pre-A4 tree.
++            payload["clock_retries"] = int(terms.clock_retries)
+     if terms.locked:
+         # A locked rule is a different rule from its unlocked twin:
+         # the lock enters the id, and for a rule with no trigger
+@@ -296,6 +321,32 @@
+         raise PayoutShapeError("max_fires must be positive")
+     if terms.max_total is not None and terms.max_total <= 0:
+         raise PayoutShapeError("max_total must be positive")
++    # Amendment A4: a refusal retry budget is explicit and bounded,
++    # and only a clock rule can declare one.
++    if (isinstance(terms.clock_retries, bool)
++            or not isinstance(terms.clock_retries, int)
++            or terms.clock_retries < 0
++            or terms.clock_retries > MAX_CLOCK_RETRIES):
++        raise PayoutShapeError(
++            "clock_retries must be between 0 and "
++            f"{MAX_CLOCK_RETRIES}")
++    if terms.clock_retries and not terms.due:
++        raise PayoutShapeError(
++            "clock_retries requires the clock trigger")
++    # Amendment A4: the end horizon is capped at install. A declared
++    # end_period_index may not sit more than
++    # MAX_CLOCK_HORIZON_PERIODS past the install period. Installing
++    # before the anchor counts as period 0 (the first due period),
++    # so a pre-anchor install neither loses a period nor can be
++    # born past its horizon.
++    if terms.end_period_index is not None:
++        install_period = max(0, periods.period_index_at(
++            terms.anchor_ts, terms.period_kind, now_ts))
++        if terms.end_period_index > (
++                install_period + MAX_CLOCK_HORIZON_PERIODS):
++            raise PayoutShapeError(
++                "end_period_index exceeds the install horizon cap "
++                f"({MAX_CLOCK_HORIZON_PERIODS} periods)")
+ 
+ 
+ @dataclass
+@@ -328,6 +379,18 @@
+     # per-period counter resets and the clock total counts only
+     # clock firings, so cumulative held draws were invisible.
+     held_drawn_total: int = 0
++    # Amendment A4: the period the rule was installed in, clamped to
++    # 0 for a pre-anchor install (None when the install predates
++    # this field -- old snapshots restore as None and the horizon
++    # backstop does not apply to them). The clock never stays due
++    # past installed_period + MAX_CLOCK_HORIZON_PERIODS, whatever
++    # end condition the rule declared.
++    installed_period: Optional[int] = None
++    # Amendment A4: refusal attempts used in the current period.
++    # clock_attempts_period is the period the count belongs to; a
++    # new period resets the count to 0.
++    clock_attempts: int = 0
++    clock_attempts_period: int = -1
+ 
+     def roll_period(self, ts: int) -> None:
+         idx = periods.period_index_at(
+@@ -387,6 +450,22 @@
+         self.spent_in_period += total
+ 
+ 
++def missed_settlement_id(rule_id: str, period_index: int) -> str:
++    """Record id of a missed clock period: the payee-verifiable
++    record that a due step was refused and the period was not
++    caught up (amendment A4). It is recorded alongside the clock
++    settlement id (settle_clock_missed), never instead of it, so
++    the due point is consumed exactly as a skip consumes it. Like
++    the insufficient signal it is an id only, not a structured
++    payment record: no money moved, and a record would consume one
++    of the MAX_SETTLEMENT_RECORDS slots -- at the cap a refusal
++    could then not consume its due point at all and would be
++    re-stepped every block, which is the bound A4 exists to close.
++    Root-covered through the row leaf's settlements root, never
++    pruned, and bounded by the horizon (at most one per period)."""
++    return f"missed:{rule_id}:{period_index}"
++
++
+ def clock_settlement_id(rule_id: str, period_index: int) -> str:
+     """Settlement id of a clock firing: one per rule per period."""
+     return f"clock:{rule_id}:{period_index}"
+@@ -446,6 +525,15 @@
+         return None
+     if terms.end_period_index is not None and idx > terms.end_period_index:
+         return None
++    # Amendment A4: the horizon backstop. A clock rule is inert
++    # past installed_period + MAX_CLOCK_HORIZON_PERIODS, whatever
++    # end condition it declared (a max_fires / max_total rule that
++    # refuses or stays unfunded forever still ends, which also
++    # bounds its missed:/insufficient: ids to one per period over
++    # at most 209 due periods from a period-0 install).
++    if (state.installed_period is not None
++            and idx > state.installed_period + MAX_CLOCK_HORIZON_PERIODS):
++        return None
+     if terms.max_fires is not None and state.fires >= terms.max_fires:
+         return None
+     if terms.max_total is not None and state.total_spent >= terms.max_total:
+@@ -563,8 +651,30 @@
+     def owners(self) -> List[str]:
+         return sorted(self._rules)
+ 
+-    def install(self, terms: PayoutTerms) -> PayoutRuleState:
++    def has_due_clock(self, ts: int) -> bool:
++        """True if any installed clock rule is due at `ts`.
++
++        The miner's idle-chain wake hint and the block builder's
++        under-lock re-check share this predicate with the sweep
++        itself (clock_due_period), so a wake block is sealed
++        exactly when the sweep would step at least one rule.
++        Early-exits on the first due rule; the no-due worst case
++        is one visit of every owner.
++        """
++        return any(clock_due_period(state, ts) is not None
++                   for state in self._rules.values())
++
++    def install(self, terms: PayoutTerms,
++                *, installed_ts: Optional[int] = None) -> PayoutRuleState:
+         state = PayoutRuleState(terms=terms)
++        # Amendment A4: record the install period when the caller
++        # knows it (the live apply path passes the block ts);
++        # in-process / test installs that pass none keep None and
++        # the horizon backstop does not apply to them. A pre-anchor
++        # install clamps to period 0, matching validate_payout_shape.
++        if installed_ts is not None:
++            state.installed_period = max(0, periods.period_index_at(
++                terms.anchor_ts, terms.period_kind, installed_ts))
+         self._rules[terms.owner] = state
+         self._root_cache = None
+         return state
+@@ -683,6 +793,49 @@
+         self._root_cache = None
+         return True
+ 
++    def settle_clock_missed(self, owner: str, settlement_id: str,
++                            *, ts: int) -> bool:
++        """Amendment A4: record a REFUSED due step. The due point
++        is consumed exactly as a skip consumes it (the clock
++        settlement id goes on the books, so clock_due_period never
++        offers this period again), and the missed id goes on the
++        books alongside it so the payee can verify the period was
++        refused and not caught up. No firing is counted, nothing
++        is spent, and -- like the insufficient signal -- no
++        structured record is written and no record-cap slot is
++        consumed (see missed_settlement_id), so a refusal at the
++        512-record cap still consumes its due point instead of
++        being re-stepped every block. Returns True when written."""
++        state = self._rules[owner]
++        state.roll_period(ts)
++        if state.already_settled(settlement_id):
++            return False
++        state.settlements.append(settlement_id)
++        state.settlements.append(missed_settlement_id(
++            state.terms.rule_id, state.period_index))
++        state.clock_attempts = 0
++        state.clock_attempts_period = state.period_index
++        self._root_cache = None
++        return True
++
++    def clock_attempt(self, owner: str, period_index: int) -> bool:
++        """Amendment A4: spend one declared retry for a period.
++        Returns True when a retry remains (the rule may be stepped
++        again this period) and False when the budget is exhausted
++        (the caller must consume the due point). The count resets
++        when the period changes. Only refusals call this;
++        insufficient-balance steps preserve both the due point and
++        the retry budget."""
++        state = self._rules[owner]
++        if state.clock_attempts_period != period_index:
++            state.clock_attempts = 0
++            state.clock_attempts_period = period_index
++        if state.clock_attempts < state.terms.clock_retries:
++            state.clock_attempts += 1
++            self._root_cache = None
++            return True
++        return False
++
+     def payments_to(self, payee: str) -> List[dict]:
+         """Every recorded payment leg paying `payee`, by address.
+ 
+@@ -842,6 +995,12 @@
+                 "fires": st.fires,
+                 "held": st.held,
+                 "held_drawn_total": st.held_drawn_total,
++                # Amendment A4 state, serialized and root-covered
++                # (via _row_root_payload) so a restart cannot
++                # silently reset the horizon or the retry budget.
++                "installed_period": st.installed_period,
++                "clock_attempts": st.clock_attempts,
++                "clock_attempts_period": st.clock_attempts_period,
+             })
+             rows.append(row)
+         # K-05: the sweep cursor rides as a trailing sentinel row so
+@@ -878,6 +1037,9 @@
+                 max_total=(
+                     None if row.get("max_total") is None
+                     else int(row["max_total"])),
++                # Amendment A4: default 0 restores pre-A4 rows
++                # (which carry no retries) exactly, id included.
++                clock_retries=int(row.get("clock_retries", 0)),
+             )
+             if terms.rule_id != row["rule_id"]:
+                 raise ValueError("payout row id does not recompute")
+@@ -890,6 +1052,12 @@
+             state.fires = int(row.get("fires", 0))
+             state.held = int(row.get("held", 0))
+             state.held_drawn_total = int(row.get("held_drawn_total", 0))
++            state.installed_period = (
++                None if row.get("installed_period") is None
++                else int(row["installed_period"]))
++            state.clock_attempts = int(row.get("clock_attempts", 0))
++            state.clock_attempts_period = int(
++                row.get("clock_attempts_period", -1))
+         book._root_cache = None
+         return book
+ 
+@@ -982,6 +1150,10 @@
+         "fires": state.fires,
+         "held": state.held,
+         "held_drawn_total": state.held_drawn_total,
++        # Amendment A4 state, committed in the row leaf.
++        "installed_period": state.installed_period,
++        "clock_attempts": state.clock_attempts,
++        "clock_attempts_period": state.clock_attempts_period,
+     }
+ 
+ 
+@@ -1055,6 +1227,8 @@
+         "end_period_index": terms.end_period_index,
+         "max_fires": terms.max_fires,
+         "max_total": terms.max_total,
++        # Amendment A4: the retry budget is part of the terms.
++        "clock_retries": int(terms.clock_retries),
+     }
+ 
+ 
+@@ -1081,6 +1255,8 @@
+         end_period_index=_optional_int("end_period_index"),
+         max_fires=_optional_int("max_fires"),
+         max_total=_optional_int("max_total"),
++        # Amendment A4: declared in the install tx; default 0.
++        clock_retries=int(data.get("clock_retries", 0)),
+     )
+ 
+ 
+--- a/consensus/engine.py
++++ b/consensus/engine.py
+@@ -4122,7 +4122,11 @@
+ 
+             if accepted_in_block and not hard_reject:
+                 if pending_payout_install is not None:
+-                    _lifecycle_for_write().payout_rules.install(pending_payout_install)
++                    # Amendment A4: record the install period so
++                    # the horizon backstop can bound the rule's life.
++                    _lifecycle_for_write().payout_rules.install(
++                        pending_payout_install,
++                        installed_ts=int(block_timestamp or 0))
+                     tx_receipt["payout_event"] = (
+                         pending_payout_install.rule_id, "installed")
+                 elif pending_payout_remove_owner is not None:
+@@ -4339,6 +4343,20 @@
+                 _steps = 0
+                 _last_stepped = None
+                 _sweep_complete = True
++
++                def _refuse_clock_step(_owner, _period, _sid):
++                    # Amendment A4: a refused due step spends one
++                    # declared retry for this period when any
++                    # remain; otherwise the due point is consumed
++                    # and the period is recorded as missed (never
++                    # retried or caught up). Insufficient balance
++                    # never reaches here: it is returned distinctly
++                    # above and preserves both the due point and
++                    # the retry budget.
++                    if _clock_book.clock_attempt(_owner, _period):
++                        return
++                    _clock_book.settle_clock_missed(
++                        _owner, _sid, ts=_clock_ts)
+                 for c_owner in _sweep_owners:
+                     c_state = _clock_book.get(c_owner)
+                     c_period = clock_due_period(c_state, _clock_ts)
+@@ -4358,6 +4376,12 @@
+                         ts=_clock_ts, balance=_balance_of(c_owner),
+                     )
+                     if stepped is None:
++                        # Amendment A4: a refusal (malformed legs,
++                        # cap refusal including the record cap, no
++                        # clause) consumes the due point, or one
++                        # declared retry, instead of being
++                        # re-stepped every block.
++                        _refuse_clock_step(c_owner, c_period, c_sid)
+                         continue
+                     c_legs, c_total, c_verdict = stepped
+                     if c_verdict == "insufficient_balance":
+@@ -4395,7 +4419,10 @@
+                             and c_state.total_spent + c_total
+                             > c_state.terms.max_total):
+                         # The firing would overrun the authorization's
+-                        # total: it does not fire at all.
++                        # total: it does not fire at all. Amendment
++                        # A4: the refusal consumes the due point
++                        # (or one declared retry).
++                        _refuse_clock_step(c_owner, c_period, c_sid)
+                         continue
+                     if c_verdict == 2:
+                         # The refund firing: the clause closed the
+@@ -4406,8 +4433,10 @@
+                         # checked like any leg. A refund leg paying
+                         # back into held is malformed: skip it.
+                         if held_amount(c_legs):
++                            _refuse_clock_step(c_owner, c_period, c_sid)
+                             continue
+                         if c_total > c_state.held:
++                            _refuse_clock_step(c_owner, c_period, c_sid)
+                             continue
+                         for c_recipient, c_amount in c_legs:
+                             target_balances[c_recipient] = (
+--- a/miner/service.py
++++ b/miner/service.py
+@@ -36,6 +36,8 @@
+         self._last_mine_time = time.time()  # Initialize to avoid immediate mine on startup
+         self._last_due_attempt = 0.0
+         self._wake_for_due = False
++        self._last_clock_scan = 0.0
++        self._last_clock_wake = 0.0
+ 
+     def _due_wake_allowed(self) -> bool:
+         """Empty mempool, but a retractable release is due and the throttle is open."""
+@@ -45,6 +47,41 @@
+         next_height = head['header']['block_number'] + 1 if head else 0
+         return db.has_due_retractables(next_height, int(time.time()))
+ 
++    def _clock_wake_allowed(self) -> bool:
++        """Empty mempool, but a payout clock rule is due at wall time.
++
++        The sweep runs only inside a block, and a period with no
++        block in it is skipped, never caught up -- so on an idle
++        chain the miner must seal a block for a due clock rule
++        exactly as it does for a due retractable release. Two
++        throttles the retractable path does not need: the due
++        scan itself (one visit of every book owner, unlike the
++        retractable LIMIT 1 query) runs at most once per
++        _DUE_WAKE_INTERVAL, and clock wake blocks are sealed at
++        most once per max_block_interval. The second bound is
++        load-bearing: an insufficient or refusing due rule stays
++        due for its whole period, so an unthrottled wake would
++        seal empty blocks at loop cadence until the period ends.
++        At one wake block per interval the idle cadence equals
++        the ordinary block cadence, and the sweep delay table
++        (ceil(N/128) blocks) keeps its wall-clock reading.
++        Funding a late rule needs no wake: the funding
++        transaction makes the mempool non-empty and its block's
++        sweep fires the rule. This is a hint over the in-memory
++        book; the builder re-decides under the chain lock.
++        """
++        now = time.time()
++        if now - self._last_clock_wake < self._max_block_interval:
++            return False
++        if now - self._last_clock_scan < _DUE_WAKE_INTERVAL:
++            return False
++        self._last_clock_scan = now
++        import chain_state
++        book = getattr(chain_state._lifecycle_manager,
++                       "payout_rules", None)
++        has_due = getattr(book, "has_due_clock", None)
++        return bool(has_due is not None and has_due(int(now)) is True)
++
+     def _should_mine(self) -> bool:
+         # 1. Cheap local gates first to avoid driving the Tau engine on every tick.
+         #    On an idle node these short-circuits keep us from running a full
+@@ -52,9 +89,13 @@
+         self._wake_for_due = False
+         pending = db.count_mempool_txs()
+         if pending == 0:
+-            if not self._due_wake_allowed():
++            if self._due_wake_allowed():
++                self._wake_for_due = True
++            elif self._clock_wake_allowed():
++                self._wake_for_due = True
++                self._last_clock_wake = time.time()
++            else:
+                 return False
+-            self._wake_for_due = True
+         else:
+             threshold_met = pending >= self._threshold
+             interval_met = (time.time() - self._last_mine_time) >= self._max_block_interval
+--- a/commands/createblock.py
++++ b/commands/createblock.py
+@@ -505,6 +505,15 @@
+         book = getattr(lm, "retractable_transfers", None)
+         has_due = getattr(book, "has_due", None)
+         empty_ok = bool(has_due is not None and has_due(block_number, block_timestamp) is True)
++        if not empty_ok:
++            # Idle-chain clock wake: a due payout clock rule seals
++            # an empty block on the same terms, judged at this
++            # candidate's header timestamp under the lock. The
++            # sweep in apply steps it in this block.
++            payout_book = getattr(lm, "payout_rules", None)
++            has_due_clock = getattr(payout_book, "has_due_clock", None)
++            empty_ok = bool(has_due_clock is not None
++                            and has_due_clock(block_timestamp) is True)
+ 
+     # Get batch of reserved transactions from mempool. The chain-write lock is
+     # already held for the whole round, so no second producer can sweep or

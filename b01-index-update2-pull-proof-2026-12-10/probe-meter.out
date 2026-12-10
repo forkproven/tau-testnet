@@ -1,0 +1,71 @@
+{
+ "meter_128": {
+  "due": 4096,
+  "steps": 128,
+  "due_scan_median_s": 0.0796,
+  "sweep_settle_median_s": 0.0044,
+  "root_recompute_median_s": 0.182,
+  "snapshot_rows_before_bytes": 2640833,
+  "snapshot_rows_after_bytes": 2681119,
+  "snapshot_growth_bytes": 40286,
+  "growth_per_settlement_bytes": 314.734375,
+  "blocks_to_drain_4096": 32,
+  "attempts_per_day_at_2880_blocks": 368640
+ },
+ "meter_512": {
+  "due": 4096,
+  "steps": 512,
+  "due_scan_median_s": 0.0665,
+  "sweep_settle_median_s": 0.0157,
+  "root_recompute_median_s": 0.127,
+  "snapshot_rows_before_bytes": 2640833,
+  "snapshot_rows_after_bytes": 2801695,
+  "snapshot_growth_bytes": 160862,
+  "growth_per_settlement_bytes": 314.18359375,
+  "blocks_to_drain_4096": 8,
+  "attempts_per_day_at_2880_blocks": 1474560
+ },
+ "posted_step_measures": {
+  "slowest_step_median_s": 0.0579,
+  "evaluation_s_per_step_2_resident": 0.09,
+  "worst_metered_block_128_s": 7.41,
+  "p95_basis_block_128_s": 13.44
+ },
+ "arithmetic_meter_128": {
+  "slowest_median_x_meter_s": 7.41,
+  "evaluation_x_meter_s": 11.52,
+  "worst_block_scaled_s": 7.41,
+  "p95_basis_scaled_s": 13.44,
+  "delay_full_book_blocks": 32,
+  "delay_full_book_minutes_at_30s": 16.0
+ },
+ "arithmetic_meter_256": {
+  "slowest_median_x_meter_s": 14.82,
+  "evaluation_x_meter_s": 23.04,
+  "worst_block_scaled_s": 14.82,
+  "p95_basis_scaled_s": 26.88,
+  "delay_full_book_blocks": 16,
+  "delay_full_book_minutes_at_30s": 8.0
+ },
+ "arithmetic_meter_512": {
+  "slowest_median_x_meter_s": 29.64,
+  "evaluation_x_meter_s": 46.08,
+  "worst_block_scaled_s": 29.64,
+  "p95_basis_scaled_s": 53.76,
+  "delay_full_book_blocks": 8,
+  "delay_full_book_minutes_at_30s": 4.0
+ },
+ "arithmetic_meter_1024": {
+  "slowest_median_x_meter_s": 59.29,
+  "evaluation_x_meter_s": 92.16,
+  "worst_block_scaled_s": 59.28,
+  "p95_basis_scaled_s": 107.52,
+  "delay_full_book_blocks": 4,
+  "delay_full_book_minutes_at_30s": 2.0
+ },
+ "loadavg": [
+  5.0927734375,
+  5.90771484375,
+  4.93408203125
+ ]
+}

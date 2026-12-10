@@ -1,0 +1,337 @@
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache b01-supplement8-2026-12-10/tree/consensus/admission.py b01-index-update2-pull-proof-2026-12-10/tree/consensus/admission.py
+--- b01-supplement8-2026-12-10/tree/consensus/admission.py	2026-12-10 12:30:47.450876372 +0000
++++ b01-index-update2-pull-proof-2026-12-10/tree/consensus/admission.py	2026-12-10 15:13:30.741476587 +0000
+@@ -64,6 +64,8 @@
+     TX_TYPE_PAYOUT_REMOVE,
+     parse_payout_execute,
+     parse_payout_install,
++    parse_payout_pull,
++    parse_payout_source,
+     parse_payout_remove,
+     validate_payout_shape,
+ )
+@@ -1632,10 +1634,21 @@
+     """
+     try:
+         owner, settlement_id, gross = parse_payout_execute(tx)
++        pull_clock = parse_payout_pull(tx)
++        source = parse_payout_source(tx)
+     except (PayoutShapeError, ValueError, TypeError) as exc:
+         return format_error(f"Malformed payout_execute: {exc}.")
+ 
+-    if not settlement_id:
++    if pull_clock:
++        # A clock pull names no id of its own (the node derives the
++        # due period's clock id at apply); admission screens the
++        # same shape apply enforces, nothing more -- due-ness is an
++        # apply-time fact of the block timestamp.
++        if settlement_id or gross or source != "free":
++            return format_error(
++                "A clock pull carries no settlement_id, no gross, "
++                "and pays from the free balance.")
++    elif not settlement_id:
+         return format_error("payout_execute needs a settlement_id.")
+     if gross < 0:
+         return format_error("payout_execute gross cannot be negative.")
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache b01-supplement8-2026-12-10/tree/consensus/engine.py b01-index-update2-pull-proof-2026-12-10/tree/consensus/engine.py
+--- b01-supplement8-2026-12-10/tree/consensus/engine.py	2026-12-10 14:01:57.788519723 +0000
++++ b01-index-update2-pull-proof-2026-12-10/tree/consensus/engine.py	2026-12-10 15:09:52.980021000 +0000
+@@ -46,6 +46,7 @@
+     PayoutShapeError,
+     PayoutTerms,
+     MAX_CLOCK_STEPS_PER_BLOCK,
++    MAX_PULL_STEPS_PER_BLOCK,
+     TX_TYPE_PAYOUT_EXECUTE,
+     TX_TYPE_PAYOUT_INSTALL,
+     TX_TYPE_PAYOUT_REMOVE,
+@@ -63,6 +64,7 @@
+     parse_destination_signature,
+     parse_payout_execute,
+     parse_payout_install,
++    parse_payout_pull,
+     parse_payout_remove,
+     parse_payout_source,
+     payout_values,
+@@ -1895,6 +1897,9 @@
+                 return [], total, "insufficient_balance"
+             return legs, total, verdict
+ 
++        # Request-pull evaluations this block (separate meter from
++        # the block-end clock sweep; see MAX_PULL_STEPS_PER_BLOCK).
++        _pull_steps = 0
+         for i, tx in enumerate(transactions):
+             # One branch per transaction. Its journal child, allocator child and
+             # state delta resolve together; a rejection that already stepped the
+@@ -3180,24 +3185,40 @@
+                                 pending_payout_remove_owner = owner
+                                 tx_receipt["logs"].append("Payout rule removed: " + rule_id)
+                     elif tx_type == TX_TYPE_PAYOUT_EXECUTE:
++                        pull_clock = False
+                         try:
+                             owner, settlement_id, gross = parse_payout_execute(tx)
+                             source = parse_payout_source(tx)
+-                            if not settlement_id:
++                            pull_clock = parse_payout_pull(tx)
++                            if pull_clock:
++                                # A pull names no id and no gross of
++                                # its own: the node derives the due
++                                # period's clock id below, so the
++                                # period pays once across pull and
++                                # sweep. Anything else is refused
++                                # rather than reinterpreted.
++                                if settlement_id or gross or source != "free":
++                                    raise PayoutShapeError(
++                                        "a clock pull carries no "
++                                        "settlement id, no gross, and "
++                                        "pays from the free balance")
++                            elif not settlement_id:
+                                 raise PayoutShapeError(
+                                     "a settlement id is required")
+-                            # The book key is derived by the node,
+-                            # scoped to the signing executor: the
+-                            # presenter-chosen id alone is never
+-                            # the key (no cross-presenter squat, no
+-                            # squatting a clock/arrival key).
+-                            settlement_id = submitted_settlement_id(
+-                                sender if isinstance(sender, str) else "",
+-                                settlement_id)
++                            else:
++                                # The book key is derived by the node,
++                                # scoped to the signing executor: the
++                                # presenter-chosen id alone is never
++                                # the key (no cross-presenter squat, no
++                                # squatting a clock/arrival key).
++                                settlement_id = submitted_settlement_id(
++                                    sender if isinstance(sender, str) else "",
++                                    settlement_id)
+                             reason = None
+                         except (PayoutShapeError, ValueError, TypeError) as exc:
+                             owner, settlement_id, gross = "", "", 0
+                             source = "free"
++                            pull_clock = False
+                             reason = f"invalid payout execution ({exc})"
+                         book = _payout_book(lifecycle_mgr)
+                         state = book.get(owner) if owner else None
+@@ -3212,7 +3233,26 @@
+                         elif lifecycle_mgr.rule_offers.clause_for(
+                                 owner, PAYOUT_STREAM_INDEX) is None:
+                             reason = "the owner has published no payout clause"
++                        elif pull_clock and clock_due_period(
++                                state, int(block_timestamp or 0)) is None:
++                            # Not due (before the anchor, past the end
++                            # condition, or this period already paid
++                            # by pull or sweep): refused before any
++                            # evaluation, nothing consumed.
++                            reason = ("no clock period is due for "
++                                      "this rule")
++                        elif pull_clock and _pull_steps >= MAX_PULL_STEPS_PER_BLOCK:
++                            reason = ("clock pull meter exhausted for "
++                                      "this block; the due period is "
++                                      "left to the sweep or a later block")
+                         else:
++                            if pull_clock:
++                                _pull_steps += 1
++                                settlement_id = clock_settlement_id(
++                                    state.terms.rule_id,
++                                    clock_due_period(
++                                        state,
++                                        int(block_timestamp or 0)))
+                             ts_exec = int(block_timestamp or 0)
+                             idx_now = periods.period_index_at(
+                                 state.terms.anchor_ts,
+@@ -3226,7 +3266,7 @@
+                                 state.terms,
+                                 executor=sender if isinstance(sender, str) else "",
+                                 gross=gross,
+-                                trigger_kind=2,
++                                trigger_kind=3 if pull_clock else 2,
+                                 period_index=idx_now,
+                                 settled_in_period=spent_feed,
+                                 firings=state.fires,
+@@ -3258,8 +3298,17 @@
+                                     else None
+                                 )
+                                 if _exec_verdict == 0:
++                                    # A pull never consumes the due
++                                    # point on a skip: the presenter
++                                    # must not be able to burn a
++                                    # period the sweep would have
++                                    # paid later in it. The sweep
++                                    # still steps it this block.
+                                     raise PayoutShapeError(
+-                                        "the clause returned a skip verdict")
++                                        "the clause returned a skip verdict"
++                                        + ("; a pull does not consume "
++                                           "the due period"
++                                           if pull_clock else ""))
+                                 if _exec_verdict == 2:
+                                     raise PayoutShapeError(
+                                         "the clause returned a held-refund "
+@@ -3272,6 +3321,16 @@
+                                     owner, settlement_id, legs,
+                                     ts=int(block_timestamp or 0),
+                                 )
++                                if (pull_clock
++                                        and state.terms.max_total is not None
++                                        and state.total_spent + total
++                                        > state.terms.max_total):
++                                    # Same overrun rule as the sweep:
++                                    # a firing that would pass the
++                                    # authorization total does not fire.
++                                    raise PayoutShapeError(
++                                        "the due firing would exceed "
++                                        "the rule's maximum total")
+                             except PayoutShapeError as exc:
+                                 reason = f"execution refused ({exc})"
+                             else:
+@@ -3302,7 +3361,7 @@
+                             pending_payout_settle = (
+                                 owner, settlement_id, total,
+                                 int(block_timestamp or 0), held_delta,
+-                                list(legs),
++                                list(legs), pull_clock,
+                             )
+                             tx_receipt["logs"].append(
+                                 "Payout executed: " + settlement_id
+@@ -4131,8 +4190,16 @@
+                         pending_payout_remove_owner, "removed")
+                 elif pending_payout_settle is not None:
+                     (s_owner, s_id, s_total, s_ts, s_held,
+-                     s_legs) = pending_payout_settle
+-                    _lifecycle_for_write().payout_rules.settle(
++                     s_legs, s_pull) = pending_payout_settle
++                    # A pull is a clock firing presented early: it
++                    # counts fires/total_spent like the sweep's, or
++                    # the end conditions would read a period that
++                    # paid as a period that never fired.
++                    _settle = (
++                        _lifecycle_for_write().payout_rules.settle_clock
++                        if s_pull else
++                        _lifecycle_for_write().payout_rules.settle)
++                    _settle(
+                         s_owner, s_id, s_total, ts=s_ts, held_delta=s_held,
+                         block=(int(block_height)
+                                if isinstance(block_height, int) else None),
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache b01-supplement8-2026-12-10/tree/consensus/payouts.py b01-index-update2-pull-proof-2026-12-10/tree/consensus/payouts.py
+--- b01-supplement8-2026-12-10/tree/consensus/payouts.py	2026-12-10 14:01:53.532828505 +0000
++++ b01-index-update2-pull-proof-2026-12-10/tree/consensus/payouts.py	2026-12-10 15:11:02.438857342 +0000
+@@ -107,6 +107,14 @@
+ # so every node derives the same next block's sweep from the same
+ # state, across restarts and replays.
+ MAX_CLOCK_STEPS_PER_BLOCK = 128
++# Request-pull (due-period acceleration by a signed presenter): pull
++# evaluations run in the transaction loop, NOT against the clock
++# meter above, so they carry their own per-block meter. Without it a
++# presenter could force unbounded clause evaluations per block for
++# the price of one fee each; with it, pull work per block is bounded
++# exactly like sweep work, and a refused pull leaves the due period
++# for the sweep or a later block.
++MAX_PULL_STEPS_PER_BLOCK = 128
+ LEG_COUNT_STREAM = 20
+ LEG_STREAMS = ((21, 22), (23, 24), (25, 26), (27, 28))
+ MAX_LEGS = len(LEG_STREAMS)
+@@ -1024,6 +1032,69 @@
+         return False
+ 
+ 
++def payment_proof_state_hash(bundle: dict, components: dict) -> Optional[str]:
++    """State hash a payment bundle chains to, or None.
++
++    The bundle alone proves inclusion under the book root. Chaining
++    that root to a block header's `state_hash` additionally needs the
++    preimage components only a node can supply, exactly:
++
++        components = {
++          "consensus_rules": str, "application_rules": str,
++          "accounts_hash": hex64,
++          "meta": {
++            "host_contract": {...},
++            "active_validators": [hex96, ...],
++            "pending_updates": [hex64, ...],
++            "vote_records": [[hex64, hex96], ...],
++            "activation_schedule": [[height, hex64], ...],
++            "checkpoint_references": [[height, hex64], ...],
++            "mechanism_metadata": {...},   # payout_rules_root is
++          },                               # replaced, never trusted
++        }
++
++    The book root placed in the mechanism metadata is the one the
++    bundle's own Merkle paths recompute to; a supplied
++    `payout_rules_root` is ignored. Every other component is taken
++    as supplied and bound by the hash: a withheld component returns
++    None and a false one yields a state hash that does not match the
++    header -- verification fails, a payment is never fabricated.
++    The caller compares the result with the header `state_hash` and
++    recomputes the block hash from the header bytes.
++    """
++    try:
++        root = bundle["book_root"]
++        if not verify_payment_proof(bundle, root):
++            return None
++        meta = components["meta"]
++        mech = dict(meta["mechanism_metadata"])
++        mech["payout_rules_root"] = root
++        from consensus.state import (
++            compute_consensus_meta_hash, compute_consensus_state_hash)
++        meta_hash = compute_consensus_meta_hash(
++            host_contract=dict(meta["host_contract"]),
++            active_validators=[bytes.fromhex(v)
++                               for v in meta["active_validators"]],
++            pending_updates=[bytes.fromhex(v)
++                             for v in meta["pending_updates"]],
++            vote_records=[(bytes.fromhex(a), bytes.fromhex(b))
++                          for a, b in meta["vote_records"]],
++            activation_schedule=[(int(h), bytes.fromhex(v))
++                                 for h, v in meta["activation_schedule"]],
++            checkpoint_references=[
++                (int(h), bytes.fromhex(v))
++                for h, v in meta["checkpoint_references"]],
++            mechanism_specific_metadata=mech,
++        )
++        return compute_consensus_state_hash(
++            str(components["consensus_rules"]).encode("utf-8"),
++            str(components["application_rules"]).encode("utf-8"),
++            bytes.fromhex(components["accounts_hash"]),
++            meta_hash)
++    except Exception:
++        return None
++
++
+ def _records_payload(records: Sequence[dict]) -> List[dict]:
+     """Records in canonical form, for the root, the snapshot rows,
+     and restore -- one shape everywhere, so a restored book roots
+@@ -1097,6 +1168,18 @@
+     return owner, settlement_id, gross
+ 
+ 
++def parse_payout_pull(data: dict) -> bool:
++    """Whether an execution is a request-pull of the due clock period.
++
++    Strictly boolean when present: a truthy non-boolean is refused,
++    never coerced, so the signed field means one thing on every node.
++    """
++    value = data.get("pull_clock", False)
++    if not isinstance(value, bool):
++        raise PayoutShapeError("pull_clock must be a boolean")
++    return value
++
++
+ def parse_payout_source(data: dict) -> str:
+     """The balance an execution pays out of: "free" (the owner's
+     account, the default) or "held" (the rule's held balance --
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache b01-supplement8-2026-12-10/tree/consensus/tx_signing.py b01-index-update2-pull-proof-2026-12-10/tree/consensus/tx_signing.py
+--- b01-supplement8-2026-12-10/tree/consensus/tx_signing.py	2026-12-10 12:30:47.452488131 +0000
++++ b01-index-update2-pull-proof-2026-12-10/tree/consensus/tx_signing.py	2026-12-10 15:09:52.969075434 +0000
+@@ -226,6 +226,12 @@
+         signing_dict["owner"] = payload.get("owner")
+         signing_dict["settlement_id"] = payload.get("settlement_id")
+         signing_dict["gross"] = payload.get("gross")
++        # The pull flag decides whether this execution settles under
++        # the clock period's own id; signed when present (the locked
++        # pattern), so a proposer cannot turn a submitted execution
++        # into a pull or strip a pull back into a submitted execution.
++        if payload.get("pull_clock") is not None:
++            signing_dict["pull_clock"] = payload.get("pull_clock")
+     elif tx_type == TX_TYPE_PAYOUT_REMOVE:
+         signing_dict["rule_id"] = payload.get("rule_id")
+     elif tx_type == TX_TYPE_GRANT_CREATE:

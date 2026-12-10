@@ -1,0 +1,89 @@
+diff -ru orig/commands/createblock.py new/commands/createblock.py
+--- a/commands/createblock.py	2026-12-10 14:31:11.358454079 +0000
++++ b/commands/createblock.py	2026-12-10 14:31:21.710249712 +0000
+@@ -505,6 +505,15 @@
+         book = getattr(lm, "retractable_transfers", None)
+         has_due = getattr(book, "has_due", None)
+         empty_ok = bool(has_due is not None and has_due(block_number, block_timestamp) is True)
++        if not empty_ok:
++            # Idle-chain clock wake: a due payout clock rule seals
++            # an empty block on the same terms, judged at this
++            # candidate's header timestamp under the lock. The
++            # sweep in apply steps it in this block.
++            payout_book = getattr(lm, "payout_rules", None)
++            has_due_clock = getattr(payout_book, "has_due_clock", None)
++            empty_ok = bool(has_due_clock is not None
++                            and has_due_clock(block_timestamp) is True)
+ 
+     # Get batch of reserved transactions from mempool. The chain-write lock is
+     # already held for the whole round, so no second producer can sweep or
+diff -ru orig/miner/service.py new/miner/service.py
+--- a/miner/service.py	2026-12-10 14:31:11.352883514 +0000
++++ b/miner/service.py	2026-12-10 14:31:21.710118966 +0000
+@@ -36,6 +36,8 @@
+         self._last_mine_time = time.time()  # Initialize to avoid immediate mine on startup
+         self._last_due_attempt = 0.0
+         self._wake_for_due = False
++        self._last_clock_scan = 0.0
++        self._last_clock_wake = 0.0
+ 
+     def _due_wake_allowed(self) -> bool:
+         """Empty mempool, but a retractable release is due and the throttle is open."""
+@@ -45,6 +47,41 @@
+         next_height = head['header']['block_number'] + 1 if head else 0
+         return db.has_due_retractables(next_height, int(time.time()))
+ 
++    def _clock_wake_allowed(self) -> bool:
++        """Empty mempool, but a payout clock rule is due at wall time.
++
++        The sweep runs only inside a block, and a period with no
++        block in it is skipped, never caught up -- so on an idle
++        chain the miner must seal a block for a due clock rule
++        exactly as it does for a due retractable release. Two
++        throttles the retractable path does not need: the due
++        scan itself (one visit of every book owner, unlike the
++        retractable LIMIT 1 query) runs at most once per
++        _DUE_WAKE_INTERVAL, and clock wake blocks are sealed at
++        most once per max_block_interval. The second bound is
++        load-bearing: an insufficient or refusing due rule stays
++        due for its whole period, so an unthrottled wake would
++        seal empty blocks at loop cadence until the period ends.
++        At one wake block per interval the idle cadence equals
++        the ordinary block cadence, and the sweep delay table
++        (ceil(N/128) blocks) keeps its wall-clock reading.
++        Funding a late rule needs no wake: the funding
++        transaction makes the mempool non-empty and its block's
++        sweep fires the rule. This is a hint over the in-memory
++        book; the builder re-decides under the chain lock.
++        """
++        now = time.time()
++        if now - self._last_clock_wake < self._max_block_interval:
++            return False
++        if now - self._last_clock_scan < _DUE_WAKE_INTERVAL:
++            return False
++        self._last_clock_scan = now
++        import chain_state
++        book = getattr(chain_state._lifecycle_manager,
++                       "payout_rules", None)
++        has_due = getattr(book, "has_due_clock", None)
++        return bool(has_due is not None and has_due(int(now)) is True)
++
+     def _should_mine(self) -> bool:
+         # 1. Cheap local gates first to avoid driving the Tau engine on every tick.
+         #    On an idle node these short-circuits keep us from running a full
+@@ -52,9 +89,13 @@
+         self._wake_for_due = False
+         pending = db.count_mempool_txs()
+         if pending == 0:
+-            if not self._due_wake_allowed():
++            if self._due_wake_allowed():
++                self._wake_for_due = True
++            elif self._clock_wake_allowed():
++                self._wake_for_due = True
++                self._last_clock_wake = time.time()
++            else:
+                 return False
+-            self._wake_for_due = True
+         else:
+             threshold_met = pending >= self._threshold
+             interval_met = (time.time() - self._last_mine_time) >= self._max_block_interval

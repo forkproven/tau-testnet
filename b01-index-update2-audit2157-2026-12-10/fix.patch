@@ -1,0 +1,301 @@
+--- a/consensus/payouts.py
++++ b/consensus/payouts.py
+@@ -148,6 +148,94 @@
+ # many entries; larger limits are an error, not a silent cap.
+ MAX_PAYMENTS_PAGE = 100
+ 
++# Payee-read cursor, format v1 (frozen 10 Dec 2026 index audit).
++# Wire form: lowercase hex, no 0x, even length, of the canonical
++# JSON bytes (sorted keys, ","/":" separators, UTF-8) of exactly
++# {"chk","offset","payee","state","v"} -- no other keys, and the
++# bytes must re-encode identically, so key order, spacing, number
++# form, and duplicate keys are all malformed, never repaired.
++#   v      1 (integer; any other value is malformed)
++#   payee  96 lowercase hex chars (the address the page is for)
++#   state  64 lowercase hex chars: the book root on the book path,
++#          the persisted-rows digest on the RPC path -- same field,
++#          different value, so a cursor is not portable between
++#          the two paths and fails stale there
++#   offset integer >= 0, at most the entry count (out of range is
++#          malformed, not an empty page)
++#   chk    first 16 hex chars of sha256(b"payout-payments-cursor-v1"
++#          + b"\x00" + canonical_json_bytes({offset,payee,state,v}))
++# The checksum is unkeyed: it catches corruption and casual edits,
++# it is not authentication -- anyone can recompute it, and the
++# binding that matters is payee+state, checked after the checksum.
++# A cursor binds no tip hash or height (see the design text: a page
++# is a pure function of book contents). Pre-v1 cursors (no v/chk)
++# are malformed; cursors are ephemeral page tokens, so no migration.
++CURSOR_VERSION = 1
++_CURSOR_DOMAIN = b"payout-payments-cursor-v1"
++_CURSOR_HEX_RE = re.compile(r"^[0-9a-f]+$")
++
++
++def _cursor_checksum(payee: str, state: str, offset: int) -> str:
++    return hashlib.sha256(
++        _CURSOR_DOMAIN + b"\x00" + canonical_json_bytes({
++            "offset": int(offset), "payee": payee, "state": state,
++            "v": CURSOR_VERSION})).hexdigest()[:16]
++
++
++def encode_payments_cursor(payee: str, state: str, offset: int) -> str:
++    return canonical_json_bytes({
++        "chk": _cursor_checksum(payee, state, offset),
++        "offset": int(offset), "payee": payee, "state": state,
++        "v": CURSOR_VERSION}).hex()
++
++
++def decode_payments_cursor(cursor, *, payee: str, state: str) -> int:
++    """Offset of a v1 cursor, or PayoutShapeError named by class:
++    malformed (shape/checksum/version), another payee, or stale."""
++    try:
++        if not isinstance(cursor, str) or len(cursor) % 2 \
++                or not _CURSOR_HEX_RE.match(cursor):
++            raise ValueError
++        raw = bytes.fromhex(cursor)
++        decoded = json.loads(raw.decode("utf-8"))
++        if not isinstance(decoded, dict) \
++                or set(decoded) != {"chk", "offset", "payee", "state", "v"} \
++                or canonical_json_bytes(decoded) != raw:
++            raise ValueError
++        offset = decoded["offset"]
++        if decoded["v"] != CURSOR_VERSION \
++                or isinstance(decoded["v"], bool) \
++                or not isinstance(offset, int) \
++                or isinstance(offset, bool) or offset < 0 \
++                or not _well_formed_pubkey(decoded["payee"]) \
++                or not isinstance(decoded["state"], str) \
++                or not re.match(r"^[0-9a-f]{64}$", decoded["state"]) \
++                or decoded["chk"] != _cursor_checksum(
++                    decoded["payee"], decoded["state"], offset):
++            raise ValueError
++    except Exception:
++        raise PayoutShapeError("malformed payments cursor")
++    if decoded["payee"] != payee:
++        raise PayoutShapeError("cursor was issued for another payee")
++    if decoded["state"] != state:
++        raise PayoutShapeError(
++            "cursor is stale: the payout book changed since "
++            "it was issued")
++    return offset
++
++
++def insufficient_signals(settlements, *, limit: int = 32):
++    """(latest insufficient-balance signal ids, total count).
++
++    Read-side only: the signals already sit root-covered in the
++    settlements list; this surfaces them for the owner read,
++    bounded to the latest `limit` so the answer cannot grow with
++    the signal history. Each id names rule and period; no height,
++    amount, or fee is recorded (the clock step is fee-free)."""
++    signals = [s for s in settlements
++               if isinstance(s, str) and s.startswith("insufficient:")]
++    return signals[-limit:], len(signals)
++
+ #: Executor identity for node-initiated settlements (clock and
+ #: arrival triggers): the zero pubkey, i.e. the node itself.
+ ZERO_PUBKEY = "00" * 48
+@@ -416,6 +504,24 @@
+     return f"arrival:{tx_id}"
+ 
+ 
++def arrival_settlement_id_for_tx(tx: dict) -> str:
++    """Arrival settlement id derived from the crediting tx itself.
++
++    The id is "arrival:" + sha256 of the canonical JSON of the tx
++    body with any "tx_id" field removed -- byte-identical to
++    block.compute_tx_hash(body) for a body carrying no tx_id, which
++    is the persisted form. Deriving it from the body, not from a
++    tx_id field, makes it a pure function of the block: the
++    proposer's execution copy carries an injected tx_id the
++    persisted body does not, and a sender-chosen tx_id could
++    otherwise squat or collide another credit's arrival key.
++    """
++    body = {k: v for k, v in tx.items() if k != "tx_id"}
++    digest = hashlib.sha256(json.dumps(
++        body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
++    return arrival_settlement_id(digest)
++
++
+ def submitted_settlement_id(executor: str, settlement_id: str) -> str:
+     """Book key of a submitted execution, derived by the node.
+ 
+@@ -732,27 +838,17 @@
+         root = self.root()
+         offset = 0
+         if cursor is not None:
+-            try:
+-                decoded = json.loads(bytes.fromhex(cursor).decode("utf-8"))
+-                offset = int(decoded["offset"])
+-            except Exception:
+-                raise PayoutShapeError("malformed payments cursor")
+-            if decoded.get("payee") != payee:
+-                raise PayoutShapeError("cursor was issued for another payee")
+-            if decoded.get("root") != root:
+-                raise PayoutShapeError(
+-                    "cursor is stale: the payout book changed since "
+-                    "it was issued")
+-            if offset < 0:
+-                raise PayoutShapeError("malformed payments cursor")
++            offset = decode_payments_cursor(
++                cursor, payee=payee, state=root)
+         entries = self.payments_to(payee)
++        if offset > len(entries):
++            raise PayoutShapeError("malformed payments cursor")
+         page = entries[offset:offset + limit]
+         next_offset = offset + len(page)
+         next_cursor = None
+         if next_offset < len(entries):
+-            next_cursor = json.dumps(
+-                {"payee": payee, "root": root, "offset": next_offset},
+-                sort_keys=True, separators=(",", ":")).encode().hex()
++            next_cursor = encode_payments_cursor(
++                payee, root, next_offset)
+         return {
+             "entries": page,
+             "next_cursor": next_cursor,
+--- a/consensus/engine.py
++++ b/consensus/engine.py
+@@ -52,6 +52,7 @@
+     PAYOUT_STREAM_INDEX,
+     ZERO_PUBKEY,
+     arrival_settlement_id,
++    arrival_settlement_id_for_tx,
+     clock_due_period,
+     clock_settlement_id,
+     FIRE_VERDICT_STREAM,
+@@ -4152,7 +4153,11 @@
+                         a_state = a_book.get(a_owner) if a_book else None
+                         if a_state is None or not a_state.terms.on_arrival:
+                             continue
+-                        a_sid = arrival_settlement_id(tx_id)
++                        # Derived from the tx body, not tx_id: the
++                        # proposer's execution copy carries an injected
++                        # tx_id the persisted body does not, so a tx_id-
++                        # derived key would differ proposer vs follower.
++                        a_sid = arrival_settlement_id_for_tx(tx)
+                         stepped = _step_triggered_payout(
+                             a_book, lifecycle_mgr.rule_offers,
+                             a_owner, a_sid, arrival_credits[a_owner],
+--- a/consensus/facade.py
++++ b/consensus/facade.py
+@@ -581,30 +581,29 @@
+         digest = _hashlib.sha256(_json.dumps(
+             [[r[0], r[1], r[2]] for r in rows],
+             sort_keys=True).encode()).hexdigest()
++        # Cursor format v1, shared with PayoutBook.payments_to_page
++        # (consensus.payouts): the state bound here is the rows
++        # digest above, on the book path it is the book root, so a
++        # cursor is not portable between the two paths.
++        from consensus.payouts import (PayoutShapeError,
++                                      decode_payments_cursor,
++                                      encode_payments_cursor)
+         offset = 0
+         if cursor is not None:
+             try:
+-                decoded = _json.loads(bytes.fromhex(cursor).decode())
+-                offset = int(decoded["offset"])
+-            except Exception:
+-                raise ValueError("malformed payments cursor")
+-            if decoded.get("payee") != payee_pubkey:
+-                raise ValueError("cursor was issued for another payee")
+-            if decoded.get("digest") != digest:
+-                raise ValueError(
+-                    "cursor is stale: the payout book changed since "
+-                    "it was issued")
+-            if offset < 0:
+-                raise ValueError("malformed payments cursor")
++                offset = decode_payments_cursor(
++                    cursor, payee=payee_pubkey, state=digest)
++            except PayoutShapeError as exc:
++                raise ValueError(str(exc))
+         entries = self.get_payout_payments(payee_pubkey)
++        if offset > len(entries):
++            raise ValueError("malformed payments cursor")
+         page = entries[offset:offset + limit]
+         next_offset = offset + len(page)
+         next_cursor = None
+         if next_offset < len(entries):
+-            next_cursor = _json.dumps(
+-                {"payee": payee_pubkey, "digest": digest,
+-                 "offset": next_offset},
+-                sort_keys=True, separators=(",", ":")).encode().hex()
++            next_cursor = encode_payments_cursor(
++                payee_pubkey, digest, next_offset)
+         return {
+             "entries": page,
+             "next_cursor": next_cursor,
+--- a/commands/getpayouts.py
++++ b/commands/getpayouts.py
+@@ -26,6 +26,7 @@
+     "coverage": "installed_rules_only_removed_rules_not_retained",
+     "payment_proof": "merkle_inclusion_under_book_root_in_state_hash",
+     "fee": "executor_pays_the_standard_fee",
++    "insufficient_signals": "latest_32_clock_insufficient_periods_no_height_or_amount",
+     "max_recipients": 8,
+     "max_legs": 4,
+ }
+@@ -57,6 +58,9 @@
+             "payments_coverage": page["coverage"],
+             "semantics": SEMANTICS}
+     if row is not None:
++        from consensus.payouts import insufficient_signals
++        _signals, _signals_total = insufficient_signals(
++            row.get("settlements") or [])
+         data["payout_rule"] = {
+             "rule_id": row["rule_id"],
+             "owner_pubkey": row["owner_pubkey"],
+@@ -68,6 +72,8 @@
+             "period_index": row["period_index"],
+             "spent_in_period": row["spent_in_period"],
+             "settled_count": len(row["settlements"]),
++            "insufficient_signals": _signals,
++            "insufficient_signals_total": _signals_total,
+             "records_count": len(row.get("records") or []),
+             "due": row["due"],
+             "on_arrival": row["on_arrival"],
+--- a/tests/test_payout_triggers.py
++++ b/tests/test_payout_triggers.py
+@@ -30,6 +30,7 @@
+     PayoutShapeError,
+     PayoutTerms,
+     arrival_settlement_id,
++    arrival_settlement_id_for_tx,
+     clock_due_period,
+     clock_settlement_id,
+     parse_payout_install,
+@@ -363,14 +364,15 @@
+     assert ch.bal[BOB] == 1_000 - 7 + 101 - 20
+     assert ch.bal[PROPOSER] - proposer_before == 7
+     state = ch.book.get(BOB)
+-    assert state.settlements == [arrival_settlement_id(tx["tx_id"])]
++    assert state.settlements == [arrival_settlement_id_for_tx(tx)]
+ 
+ 
+ def test_a_5_percent_royalty_on_101_pays_5_once():
+     # Maintainer case 2, arrival form: the royalty settles under
+-    # the crediting transaction's id, so the same credit replayed
+-    # under the same id pays nothing the second time -- the credit
+-    # itself still lands; only the settlement is idempotent.
++    # an id derived from the crediting transaction's body hash, so
++    # re-applying the same credit pays nothing the second time,
++    # while a distinct credit -- even one carrying the same
++    # sender-chosen tx_id -- is a different transaction and pays.
+     ch = Chain({ALICE: 10_000, BOB: 0, CAROL: 0, MALLORY: 0, PROPOSER: 0})
+     ch.install_rule(BOB, SK_BOB, height=20, recipients=[CAROL],
+                     extra={"on_arrival": True})
+@@ -386,9 +388,11 @@
+                          tx_id="credit-101")
+     ch.block([replay], height=22, ts=NOW)
+     assert ch.accepted(replay), ch.receipt(replay)
+-    assert ch.bal[CAROL] == 5
+-    assert ch.bal[BOB] == 101 - 5 + 101
+-    assert ch.book.get(BOB).settlements == ["arrival:credit-101"]
++    assert ch.bal[CAROL] == 10
++    assert ch.bal[BOB] == 101 - 5 + 101 - 5
++    assert ch.book.get(BOB).settlements == [
++        arrival_settlement_id_for_tx(tx),
++        arrival_settlement_id_for_tx(replay)]
+ 
+ 
+ def test_a_routed_share_never_triggers_another_route():

@@ -1,0 +1,111 @@
+2026-12-10 15:13:18 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_has_due_retractables_read0/node.sqlite
+2026-12-10 15:13:18 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_has_due_retractables_read0/node.sqlite
+2026-12-10 15:13:18 INFO [db] Added block #0 to database
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+.2026-12-10 15:13:18 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_height_release_due_seals_0/node.sqlite
+2026-12-10 15:13:18 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_height_release_due_seals_0/node.sqlite
+2026-12-10 15:13:18 INFO [db] Added block #0 to database
+2026-12-10 15:13:18 DEBUG [chain_state] compute_accounts_hash: 85a961baa3fdcb0d18d5dd0e71b91d8417c926ebd2f367a304deef400fcd07b3 len=232 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:18 DEBUG [chain_state] compute_accounts_hash: 155e4d5d06a9c7114f7bcad2cffb483ff438af0e6607726e1157ca5ff052d891 len=435 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:18 DEBUG [chain_state] compute_accounts_hash: 85a961baa3fdcb0d18d5dd0e71b91d8417c926ebd2f367a304deef400fcd07b3 len=232 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:18 DEBUG [chain_state] compute_accounts_hash: 155e4d5d06a9c7114f7bcad2cffb483ff438af0e6607726e1157ca5ff052d891 len=435 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:18 INFO [miner.service] SoleMiner: produced block #1 hash=d0d13731c191
+2026-12-10 15:13:18 WARNING [miner.service] SoleMiner: network service not available; block not broadcasted.
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+.2026-12-10 15:13:18 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_time_release_due_seals_em0/node.sqlite
+2026-12-10 15:13:18 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_time_release_due_seals_em0/node.sqlite
+2026-12-10 15:13:18 INFO [db] Added block #0 to database
+2026-12-10 15:13:18 DEBUG [chain_state] compute_accounts_hash: 85a961baa3fdcb0d18d5dd0e71b91d8417c926ebd2f367a304deef400fcd07b3 len=232 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:18 DEBUG [chain_state] compute_accounts_hash: 155e4d5d06a9c7114f7bcad2cffb483ff438af0e6607726e1157ca5ff052d891 len=435 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 85a961baa3fdcb0d18d5dd0e71b91d8417c926ebd2f367a304deef400fcd07b3 len=232 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 155e4d5d06a9c7114f7bcad2cffb483ff438af0e6607726e1157ca5ff052d891 len=435 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 INFO [miner.service] SoleMiner: produced block #1 hash=168d12ff6c53
+2026-12-10 15:13:19 WARNING [miner.service] SoleMiner: network service not available; block not broadcasted.
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_not_due_seals_nothing0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_not_due_seals_nothing0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_wake_refused_when_nothing0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_wake_refused_when_nothing0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Mempool is empty (no pending txs); no block produced.
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_wake_if_due_flag_is_requi0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_wake_if_due_flag_is_requi0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 85a961baa3fdcb0d18d5dd0e71b91d8417c926ebd2f367a304deef400fcd07b3 len=232 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 155e4d5d06a9c7114f7bcad2cffb483ff438af0e6607726e1157ca5ff052d891 len=435 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 85a961baa3fdcb0d18d5dd0e71b91d8417c926ebd2f367a304deef400fcd07b3 len=232 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 155e4d5d06a9c7114f7bcad2cffb483ff438af0e6607726e1157ca5ff052d891 len=435 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Mempool is empty (no pending txs); no block produced.
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_decision_uses_the_candida0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_decision_uses_the_candida0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 85a961baa3fdcb0d18d5dd0e71b91d8417c926ebd2f367a304deef400fcd07b3 len=232 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 155e4d5d06a9c7114f7bcad2cffb483ff438af0e6607726e1157ca5ff052d891 len=435 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 85a961baa3fdcb0d18d5dd0e71b91d8417c926ebd2f367a304deef400fcd07b3 len=232 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+2026-12-10 15:13:19 DEBUG [chain_state] compute_accounts_hash: 155e4d5d06a9c7114f7bcad2cffb483ff438af0e6607726e1157ca5ff052d891 len=435 content={"balances":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Mempool is empty (no pending txs); no block produced.
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_failed_attempt_resolves_n0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_failed_attempt_resolves_n0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_eligibility_gate_still_ap0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_eligibility_gate_still_ap0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_membership_gate_still_app0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_membership_gate_still_app0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_due_wake_is_throttled0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_due_wake_is_throttled0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+.2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_nonempty_mempool_keeps_th0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Database initialized at /tmp/pytest-of-root/pytest-3/test_nonempty_mempool_keeps_th0/node.sqlite
+2026-12-10 15:13:19 INFO [db] Added block #0 to database
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+.
+12 passed in 5.81s

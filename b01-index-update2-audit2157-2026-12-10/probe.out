@@ -1,0 +1,88 @@
+loadavg [5.36, 5.83, 4.96] python 3.14.9
+
+== P1 outcome readability (book level) ==
+skip: records [{'id': 'clock:c7b7664432fab99d9acb3dbeb1c51881f01bdd33e1ddaf5bebe9027815b7c55a:3', 'block': 41, 'legs': [], 'verdict': 'skip', 'held_delta': 0}] payee_read [] root_changed True
+insufficient first/second write: True False records 1 payee_read [] signals_helper (['insufficient:c7b7664432fab99d9acb3dbeb1c51881f01bdd33e1ddaf5bebe9027815b7c55a:4'], 1)
+refused no-legs: PayoutShapeError(the rule produced no legs) records 1==1 settlements 2==2 root_same True
+refused over-cap: PayoutShapeError(execution exceeds the per-execution cap) records 1==1 settlements 2==2 root_same True
+malformed leg index: PayoutShapeError(a leg names an undeclared recipient) records 1==1 settlements 2==2 root_same True
+malformed leg count: PayoutShapeError(leg count output is malformed) records 1==1 settlements 2==2 root_same True
+
+== P2 next-firing fee guarantee (arithmetic; fee order code-read) ==
+clock: fee=0; balance==legs 5000 fires, leaves 0; next period legs 5000 > balance 0 -> insufficient signal, stays due, re-stepped inside 128/block meter, no fee ever owed
+submitted presenter!=owner: owner balance==legs 5000 settles, leaves 0, presenter pays fee 20; next execution needs owner re-funded 5000 and presenter fee 20 again -- no reserve is held for either
+submitted presenter==owner: balance 5019 (legs+fee-1) -> legs check passes, fee check fails, whole tx rejected, settlement id not recorded (reusable); balance 5020 settles, leaves 0
+arrival: crediting sender pays fee 20; owner needs legs 5000 covered by balance incl. credit; shortfall -> no signal, credit stays whole, that credit's route does not retry
+
+== P3 record-to-transaction binding ==
+old derivation proposer(tx_id injected): arrival:302be5ff48d921f3ac4d07582ed4f74c0ae64efa525a89401ef8ae62ab79f06d
+old derivation follower(body, no tx_id): arrival:0  (index fallback)
+new derivation proposer: arrival:302be5ff48d921f3ac4d07582ed4f74c0ae64efa525a89401ef8ae62ab79f06d
+new derivation follower: arrival:302be5ff48d921f3ac4d07582ed4f74c0ae64efa525a89401ef8ae62ab79f06d equal True == arrival:+compute_tx_hash(body) True
+sender-chosen tx_id ignored by new derivation: True
+record fields exactly: ['block', 'held_delta', 'id', 'legs', 'verdict'] {'id': 'arrival:302be5ff48d921f3ac4d07582ed4f74c0ae64efa525a89401ef8ae62ab79f06d', 'block': 42, 'legs': [['000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003', 20]], 'verdict': 'paid', 'held_delta': 0}
+proof verifies: True record_proof hashes 0 row_proof hashes 0 bundle canonical bytes 1431
+tamper amount+1: verify=False
+tamper block+1: verify=False
+tamper fee field added: verify=True
+tamper tx position added: verify=True
+submitted id form: submitted:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a:invoice-1
+clock id form: clock:c7b7664432fab99d9acb3dbeb1c51881f01bdd33e1ddaf5bebe9027815b7c55a:3
+
+== P4 cursor format v1 byte-exact ==
+page1 entries 100 cursor hex chars 454 raw bytes 227
+cursor raw: {"chk":"7fe259a3083aba24","offset":100,"payee":"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003","state":"cfbd4f6a1b9453ffa99a88b2edb503df80a90bdd47362c94454e14631bd274d0","v":1}
+cursor hex: 7b2263686b223a2237666532353961333038336162613234222c226f6666736574223a3130302c227061796565223a22303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303033222c227374617465223a2263666264346636613162393435336666613939613838623265646235303364663830613930626464343733363263393434353465313436333162643237346430222c2276223a317d
+decoded: {'chk': '7fe259a3083aba24', 'offset': 100, 'payee': '000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003', 'state': 'cfbd4f6a1b9453ffa99a88b2edb503df80a90bdd47362c94454e14631bd274d0', 'v': 1} offset roundtrip 100
+pages 100 100 50 final cursor None
+old-format {payee,root,offset}: malformed payments cursor
+offset tampered, chk stale: malformed payments cursor
+uppercase hex: malformed payments cursor
+0x prefix: malformed payments cursor
+extra key: malformed payments cursor
+spaced json: malformed payments cursor
+foreign payee (valid chk): cursor was issued for another payee
+stale state (valid chk): cursor is stale: the payout book changed since it was issued
+offset beyond entries (valid chk): malformed payments cursor
+offset == entries (valid: empty page, null cursor) ACCEPTED?!
+
+== P5 total-live envelope, one table (canonical bytes) ==
+typical full book snapshot rows canonical bytes: 3911703 rows 4097 sentinel row bytes 21
+typical full-book cold root median 0.5015s root ac6f75d8c37748c9b10112a37a7c0870b32339a2cc389c53857f097448061333
+rss after typical book MB: 65.3
+one rule at record+submitted cap row bytes: 186275 x4096 = 762982400
+  settlements: 61843 B/rule, x4096 = 253308928
+  records: 123795 B/rule, x4096 = 507064320
+  recipients: 100 B/rule, x4096 = 409600
+  terms+counters: 611 B/rule
+cap rule record-leaf hash inputs 229156 B, settlement-key hash inputs 61330 B, records-root median 0.0102s; x4096 arithmetic: 1189830656 B hash inputs, 41.63s records-root time alone (arithmetic, not a full-book cap measurement)
+max submitted key chars: 235
+worst-case row (max ids, 4 legs) bytes: 507188 x4096 = 2077442048
+  worst settlements: 121857 B/rule, x4096 = 499126272
+  worst records: 384001 B/rule, x4096 = 1572868096
+insufficient signal key 80 chars; daily unfunded full book growth/year canonical ~124088320 B (key + JSON quotes/comma), outside the cap bound
+resident texts: 2 x 1809 = 3618 B typical, screen max 2 x 8192 = 16384 B; sweep cursor sentinel counted above; payee cursor 454 hex chars client-held, not stored
+
+== P6 rerun vectors (raw values) ==
+rule_id example: c7b7664432fab99d9acb3dbeb1c51881f01bdd33e1ddaf5bebe9027815b7c55a
+record leaf example: 6545146fcc53e099acdcc45706aaca0fa713614dfc4f1032efaa9ad4183eb58b
+book root example (book2): ffd622e510196c8eda0d4b028a7cfd21c0897794a5fb39c828ed4d2e8177d3fb
+drain: ceil(4096/128) = 32 blocks, 16.0 min at 30s/block
+evidence clause sha256 (consolidated appendix): 85ad0d5a4a92eeeaead341cc764237b7e6b4b4f38efa4f4f7d81da594fcbbd0c
+
+== P7 rule/record id preimage + collision ==
+plain rule_id 60d1dc0bb47eb47253381f41b17ff914206ad7bd39ebd239beed4aab87ed38af
+trigger rule_id c7b7664432fab99d9acb3dbeb1c51881f01bdd33e1ddaf5bebe9027815b7c55a
+locked no-trigger rule_id 266d96f37d7a4331310ffdf2d5ca85f0f521b34d9a9c041a1a3073f5964250b6
+plain preimage canonical bytes: 326 sha256 == rule_id: True
+clause text in preimage: False (terms only); same terms, any clause, same rule_id: True
+sequence_number+1 changes id: True
+other owner same terms changes id: True
+before reinstall records/settlements: 1 1
+identical reinstall same rule_id: True records/settlements reset: 0 0
+
+== P8 submitted/pull scale choice (own arithmetic) ==
+N=4096: clock drain ceil(N/128)=32 blocks =0.27h at 30s; typical snapshot ~3911703 B; cap worst ~762982400 B; due-scan scale x1.0 of measured full-book scan
+N=100000: clock drain ceil(N/128)=782 blocks =6.52h at 30s; typical snapshot ~95500561 B; cap worst ~18627500000 B; due-scan scale x24.4 of measured full-book scan
+submitted-only at same 128/block service rate: same block count, but N signed txs + N presenter fees + presenter liveness, vs clock 0 txs, 0 fees, node sweep; submitted path exists today capped 512/rule, arrival is pull-by-credit
+book cap 4096 records/rule 512 meter 128

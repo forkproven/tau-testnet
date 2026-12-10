@@ -1,0 +1,221 @@
+{
+ "pull_meter_const": 128,
+ "clock_meter_const": 128,
+ "A_submitted_raw_clock_id": {
+  "accepted": true,
+  "settlements": [
+   "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0",
+   "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0"
+  ],
+  "bob_delta_total": 200,
+  "fires": 1,
+  "note": "submitted paid 100 under submitted:<executor>:clock:... then the same block's sweep paid the clock period 100 again"
+ },
+ "A2_period_cap_100": {
+  "bob_delta": 100,
+  "fires": 0,
+  "settlements": [
+   "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:inv-1"
+  ],
+  "due_still_open": 0
+ },
+ "A2_next_period_clock": {
+  "bob_delta": 200,
+  "fires": 1
+ },
+ "B_pull_before_due": {
+  "accepted": false,
+  "receipt": {
+   "logs": [
+    "Payout execution ignored: no clock period is due for this rule"
+   ],
+   "reason": "payout_not_executed"
+  },
+  "bob": 1000,
+  "evals": [],
+  "settlements": []
+ },
+ "B_pull_at_due_same_block_sweep": {
+  "accepted": true,
+  "bob": 1090,
+  "alice": 9890,
+  "proposer": 20,
+  "fires": 1,
+  "total_spent": 100,
+  "settlements": [
+   "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0"
+  ],
+  "records": [
+   [
+    "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0",
+    22,
+    [
+     [
+      "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+      100
+     ]
+    ]
+   ]
+  ],
+  "due_after": null,
+  "evals": [
+   [
+    "3",
+    false
+   ]
+  ]
+ },
+ "B_pull_again_same_period": {
+  "accepted": false,
+  "receipt": {
+   "logs": [
+    "Payout execution ignored: no clock period is due for this rule"
+   ],
+   "reason": "payout_not_executed"
+  },
+  "bob": 1090,
+  "fires": 1
+ },
+ "B_pull_next_period": {
+  "accepted": true,
+  "bob": 1180,
+  "fires": 2,
+  "settlements": [
+   "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0",
+   "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:1"
+  ]
+ },
+ "C_two_pulls_one_block": {
+  "first_accepted": true,
+  "second_accepted": false,
+  "second_receipt": {
+   "logs": [
+    "Payout execution ignored: no clock period is due for this rule"
+   ],
+   "reason": "payout_not_executed"
+  },
+  "bob": 1090,
+  "carol": 1000,
+  "fires": 1,
+  "records": 1
+ },
+ "C2_sweep_then_pull": {
+  "bob_delta": 100,
+  "pull_accepted": false,
+  "fires": 1
+ },
+ "D_pull_skip_then_sweep_same_block": {
+  "pull_accepted": false,
+  "receipt": {
+   "logs": [
+    "Payout execution ignored: execution refused (the clause returned a skip verdict; a pull does not consume the due period)"
+   ],
+   "reason": "payout_not_executed"
+  },
+  "bob_delta": 100,
+  "fires": 1,
+  "settlements": [
+   "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0"
+  ],
+  "evals": [
+   [
+    "3",
+    false
+   ],
+   [
+    "3",
+    true
+   ]
+  ]
+ },
+ "E_pull_insufficient": {
+  "accepted": false,
+  "receipt": {
+   "logs": [
+    "Payout execution ignored: owner balance cannot cover the legs"
+   ],
+   "reason": "payout_not_executed"
+  },
+  "bob_delta": 0,
+  "settlements": [
+   "insufficient:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0"
+  ],
+  "due_still_open": 0
+ },
+ "E_pull_after_funding": {
+  "accepted": true,
+  "bob_delta": 100,
+  "fires": 1,
+  "settlements": [
+   "insufficient:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0",
+   "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0"
+  ]
+ },
+ "F_max_total_150": {
+  "bob_delta": 100,
+  "second_pull_accepted": false,
+  "receipt": {
+   "logs": [
+    "Payout execution ignored: execution refused (the due firing would exceed the rule's maximum total)"
+   ],
+   "reason": "payout_not_executed"
+  },
+  "fires": 1,
+  "total_spent": 100
+ },
+ "G_pull_meter_patched_to_2": {
+  "accepted": [
+   true,
+   true,
+   false
+  ],
+  "third_receipt": {
+   "logs": [
+    "Payout execution ignored: clock pull meter exhausted for this block; the due period is left to the sweep or a later block"
+   ],
+   "reason": "payout_not_executed"
+  },
+  "bob_delta": 300,
+  "fires_by_owner": [
+   1,
+   1,
+   1
+  ],
+  "note": "third period paid by the sweep in the same block"
+ },
+ "H_submitted_after_pull_cap_allows": {
+  "bob_delta": 200,
+  "fires": 1,
+  "settlements": [
+   "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0",
+   "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:inv-9"
+  ]
+ },
+ "H2_clause_gates_kind3": {
+  "submitted_accepted": false,
+  "bob_delta": 100,
+  "fires": 1,
+  "settlements": [
+   "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0"
+  ]
+ },
+ "I_pull_with_id": {
+  "accepted": false,
+  "receipt": {
+   "logs": [
+    "Payout execution ignored: invalid payout execution (a clock pull carries no settlement id, no gross, and pays from the free balance)"
+   ],
+   "reason": "payout_not_executed"
+  }
+ },
+ "I_proposer_flip_to_pull": {
+  "accepted": false,
+  "bob_delta": 100,
+  "fires": 1
+ },
+ "loadavg": [
+  4.89404296875,
+  5.8291015625,
+  4.923828125
+ ]
+}

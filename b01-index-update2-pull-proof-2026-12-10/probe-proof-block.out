@@ -1,0 +1,89 @@
+{
+ "settlement_id": "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0",
+ "record": {
+  "id": "clock:24710cd21fbe83c59162b314a6af790c82d685ed5a76b96fc0a3469f89d1d7f5:0",
+  "block": 21,
+  "legs": [
+   [
+    "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+    100
+   ]
+  ],
+  "verdict": "paid",
+  "held_delta": 0
+ },
+ "bundle_bytes": 1425,
+ "bundle_hashes": 0,
+ "book_root": "8fc2d63b6206baefe61a62bd96cd33910d30c1e7c8388d89b662db9cc5328ee8",
+ "verify_to_book_root": true,
+ "components_bytes": 745,
+ "consensus_rules_bytes": 38,
+ "application_rules_bytes": 17,
+ "mechanism_metadata_keys": [
+  "retractable_transfers_root",
+  "rule_clauses_root",
+  "rule_offers_root",
+  "vote_quorum"
+ ],
+ "derived_state_hash": "33dbd354dad71d40e3ebbd075f75a41c2e847b3a4a16152830a648cab8dff38d",
+ "header_state_hash": "33dbd354dad71d40e3ebbd075f75a41c2e847b3a4a16152830a648cab8dff38d",
+ "state_hash_matches": true,
+ "block_hash": "b2abf33182c28c705f045eb926e11a94ee60ce8d1091eacf2d5583320077d27c",
+ "block_hash_recomputed": "b2abf33182c28c705f045eb926e11a94ee60ce8d1091eacf2d5583320077d27c",
+ "block_hash_matches": true,
+ "bob": 1100,
+ "fires": 1,
+ "withhold_consensus_rules": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "withhold_application_rules": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "withhold_accounts_hash": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "withhold_meta": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "withhold_mechanism_metadata": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "withhold_active_validators": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "false_accounts_hash": {
+  "derived": "96a788b35ed03b8eed13f1a01642f3d63ca4de0d0baa3e317edf98be4cb29f85",
+  "reaches_header": false
+ },
+ "false_vote_quorum": {
+  "derived": "9458872d4d85a95a393f2bb60ef021161cfc0cfbeaed25dc41bfe9f2993ac285",
+  "reaches_header": false
+ },
+ "false_payout_root_supplied_ignored": {
+  "derived": "33dbd354dad71d40e3ebbd075f75a41c2e847b3a4a16152830a648cab8dff38d",
+  "reaches_header": true
+ },
+ "tamper_record_amount_plus1": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "tamper_bundle_book_root": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "empty_components": {
+  "derived": null,
+  "reaches_header": false
+ },
+ "loadavg": [
+  4.77197265625,
+  5.94775390625,
+  4.9208984375
+ ]
+}

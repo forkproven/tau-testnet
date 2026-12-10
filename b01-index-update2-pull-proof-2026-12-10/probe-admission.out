@@ -1,0 +1,37 @@
+{
+ "pull_well_formed": {
+  "ok": null,
+  "error": null,
+  "repr": "<consensus.admission.AdmissionResult object at 0x7c0e4655a660>"
+ },
+ "pull_with_id": {
+  "ok": null,
+  "error": "A clock pull carries no settlement_id, no gross, and pays from the free balance.",
+  "repr": "<consensus.admission.AdmissionResult object at 0x7c0e46543390>"
+ },
+ "pull_with_gross": {
+  "ok": null,
+  "error": "A clock pull carries no settlement_id, no gross, and pays from the free balance.",
+  "repr": "<consensus.admission.AdmissionResult object at 0x7c0e465434d0>"
+ },
+ "pull_held_source": {
+  "ok": null,
+  "error": "A clock pull carries no settlement_id, no gross, and pays from the free balance.",
+  "repr": "<consensus.admission.AdmissionResult object at 0x7c0e465750f0>"
+ },
+ "pull_non_bool": {
+  "ok": null,
+  "error": "Malformed payout_execute: pull_clock must be a boolean.",
+  "repr": "<consensus.admission.AdmissionResult object at 0x7c0e46574fc0>"
+ },
+ "submitted_no_id": {
+  "ok": null,
+  "error": "payout_execute needs a settlement_id.",
+  "repr": "<consensus.admission.AdmissionResult object at 0x7c0e4651ad50>"
+ },
+ "submitted_ok": {
+  "ok": null,
+  "error": null,
+  "repr": "<consensus.admission.AdmissionResult object at 0x7c0e467ebce0>"
+ }
+}

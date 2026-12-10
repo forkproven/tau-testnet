@@ -15,12 +15,18 @@ This is a living file: it is updated in place as the design is
 audited, and every update is announced in a comment on the issue
 stating what changed, so no update is silent. The first announced
 update is section 12.7–12.12 and the appendix, added the same day
-after a further audit of our own definitions.
+after a further audit of our own definitions (index comment
+7590301510). The second announced update is section 16, added the
+same day after three further internal audits; where section 16
+conflicts with earlier sections, section 16 wins.
 
 Base: main `569b09de`. Evidence branch `b01-evidence-2026-12-09`;
 rebased tree branch `b01-implementation-569` (base `569b09de`, head
 `4cf1d00f`). Regression over the seven payout/B01 test files:
-43 passed, 3 skipped, identical from supplement 4 through 8.
+43 passed, 3 skipped, identical from supplement 4 through 8; on
+the combined second-update tree 41 passed, 3 skipped, 2 calendar-
+flow failures by the 208-period horizon refusal, stated in
+section 16.6 — not hidden, not test-edited.
 
 ## 1. Model: policy in the rule, machinery in the node
 
@@ -121,21 +127,11 @@ not "no step in the install block". (Supplement 7 §5.)
 
 ## 3. Clock, refusal, insufficient balance
 
-Install caps the end horizon at 208 weekly periods (about 4 years,
-counted in the rule's period index from its install period); 209 is
-refused at install, 208 accepted. Rule-condition refusal consumes
-the period's due point, with bounded declared retries only
-(`clock_retries`, default 0, max 3); a missed period is recorded
-(`missed:<rule>:<period>`) and never caught up. Tree separation,
-stated plainly after audit: that refusal-consumption, `missed:`
-record, `clock_retries`, and 208 horizon are amendment A4 of the
-revision, implemented and measured in a tree copy; they are not in
-the tree supplements 6–8 cite, where a refusal, malformed, or
-clause-less due rule writes nothing, stays due, and is re-stepped
-every block, like insufficient minus the signal. Integrating A4
-into the cited tree, or keeping it a separate amendment, is a
-decision on record; until then the two behaviours are stated
-separately wherever they differ (sections 12.7, 12.9). What a payee holds
+Amendment A4 (refusal consumes the due point, `missed:` id,
+`clock_retries`, 208-period horizon) is integrated into the same
+tree supplements 6-8 cite, measured before/after; the full
+statement is section 16.5, which replaces the earlier
+tree-separation note. What a payee holds
 after a missed period: the held balance, the next period's payment,
 and the end-condition refund. A refused settlement leaves the
 arrival credit whole with the owner. (Revision §4.)
@@ -586,8 +582,7 @@ retractable due: `_should_mine = False`.
 
 Proposed closure, smallest, following the retractable pattern
 exactly; patch in the records, apply-check and compile verified,
-not yet run live or through the full regression, and not claimed
-beyond that: `PayoutBook.has_due_clock(ts)` — the sweep's own
+run live on a single node in the second update, section 16.5: `PayoutBook.has_due_clock(ts)` — the sweep's own
 due predicate, early exit on the first due rule — as a miner hint
 plus a builder re-check under the lock at the candidate header
 timestamp, with two throttles the retractable path does not need.
@@ -995,41 +990,505 @@ cited.
 | Payment record, payee read, scale/delay | 7587982383 | `b01-settlement-record-2026-12-10/` (REPORT, fix.patch, probes) | `0c3bca57` |
 | Kind guard, comparison, block budget, slot, defer/terminal | 7588271548 | `b01-kind-budget-2026-12-10/` (REPORT, fix.patch, fix-full-tree.patch, probes, regression) | `139e11a5` |
 | Insufficient integration, Merkle proof, movement coverage, bounded read, retention, reorg, hash map, fairness, sustained rate | 7588591307 | `b01-supplement8-2026-12-10/` (REPORT, fix.patch, probes, regression) | `931b4e6d` |
-| Idle-chain wake, storage total, cursor binding, determinism, screening, evidence hashes, due definition, mandatory sweep, delay formula, intra-block mutation, hydration, pin precision; this consolidated text | this index comment | `b01-consolidation-audit-2026-12-10/` (REPORT, REPORT2, probes, idle-wake.patch, evidence-clause.txt), `B01-CONSOLIDATED-DESIGN-2026-12-10.md` | cited in the index comment |
+| Idle-chain wake, storage total, cursor binding, determinism, screening, evidence hashes, due definition, mandatory sweep, delay formula, intra-block mutation, hydration, pin precision; this consolidated text | 7590301510 | `b01-consolidation-audit-2026-12-10/` (REPORT, REPORT2, probes, idle-wake.patch, evidence-clause.txt), `B01-CONSOLIDATED-DESIGN-2026-12-10.md` | `30f95908` |
+| Second update: outcomes, fee guarantee, record binding, cursor v1, envelope, rerun, ids, scale choice; request-pull, proof to block hash, sequential bound, meter arithmetic; A4 integration, idle-wake live, combined regression | second update comment | `b01-index-update2-2026-12-10/` (combined.patch, regression-combined.out, regression-miner-combined.out), `b01-index-update2-audit2157-2026-12-10/`, `b01-index-update2-pull-proof-2026-12-10/`, `b01-index-update2-a4-idlewake-2026-12-10/` (REPORT, probes, patches each) | cited in the update comment |
 
 Patch chain, stated: supplement 4 applies cleanly to the supplement
 1 insufficient tree; supplement 5 to the rebased tree; supplement 6
 on supplement 5's tree (dry run against the older rebased snapshot
 fails 3 of 11 `payouts.py` hunks, that snapshot predating supplements
 4–5); supplement 7 regression on the full sixth-supplement tree;
-supplement 8 combined patch against supplement 7's tree. The
-idle-wake patch of section 12.1 applies cleanly to the supplement 8
-tree and compiles; it has not been run live or through the full
-regression, and is proposed, not claimed.
+supplement 8 combined patch against supplement 7's tree. The idle-wake patch of section 12.1 is integrated and run live
+single-node in the second update (section 16.5); the combined
+second-update patch applies to the supplement 8 tree.
 
 ## 15. Limits, in one place
 
 Shared contended machine for every wall time; one host for every
 two-node run; cross-host unmeasured. The resident cap and the
-52-period refused-arrival deadline are proposals, not in force. The
-idle-chain wake is a proposed patch, gate-probed only. The
+52-period refused-arrival deadline are proposals, not in force. The idle-chain wake is integrated and live-run single-node
+(section 16.5); two-node and native-evaluation wake runs remain
+unmeasured. The
 insufficient signal key grows without a time bound until a prune or
 cap decision is taken. SQLite page/index overhead, in-memory book
 size at the record cap, restore at the record cap, and per-block
 write amplification at the cap are unmeasured. Fairness rotation,
 cursor resume, and sweep determinism are simulated and code-read,
-not live flood or two-node parity runs. Amendment A4 (refusal consumption, `missed:`,
-retries, 208 horizon) is measured in its own tree and not yet
-integrated into the cited tree, section 3. Restore validates id
+not live flood or two-node parity runs. Amendment A4 is integrated (section 16.5) at the price of two
+calendar-flow regression failures by horizon refusal, a stated
+decision; pre-amendment rows are not horizon-bounded. Restore validates id
 recompute only; cap, shape, and restored-root checks at hydration
 are not built, section 12.11. Reorg, crash, and
 idempotency are code-read plus existing machinery, not crash
-injection. Proofs chain to `payout_rules_root`; the meta-hash
-preimage and DHT-snapshot remainders stand. Grant two-sender
+injection. Proofs verify to the block hash with node-supplied components
+(section 16.3); the DHT-snapshot remainder stands, and execute
+`source` / install trigger fields are not yet in the signing
+preimage (section 16.7). Grant two-sender
 isolation, dedicated clock/submitted isolation, idle-machine
 admission timing, and the binding admission population between 64
 and 200 are unmeasured. The seven decisions and the additional
 confirm-or-reject points in section 11 stand as proposed.
+
+## 16. Second announced update (2026-12-10, same day)
+
+Three further internal audits, records under
+`b01-index-update2-audit2157-2026-12-10/`,
+`b01-index-update2-pull-proof-2026-12-10/`, and
+`b01-index-update2-a4-idlewake-2026-12-10/`, combined patch and
+combined regression under `b01-index-update2-2026-12-10/`. Where
+this section conflicts with earlier sections, this section wins.
+Implemented in the combined patch, each measured below: cursor
+format v1, arrival id from the crediting transaction body hash,
+insufficient signals in the owner read, request-pull of a due
+clock period, proof verification to the block hash, amendment A4
+integration, and the idle-chain wake. Not implemented, stated:
+a refusal signal, a fee reserve, a dedicated header field, an
+incremental root cache, signing-preimage coverage for older
+execute/install fields (section 16.7).
+
+### 16.1 Outcomes, fee guarantee, record binding
+
+Last-step outcomes, per path. A clock skip writes a `skip` record
+with its block height. A clock step the owner's balance cannot
+cover writes one `insufficient:<rule>:<period>` signal per period
+— readable by the owner in `getpayouts` (`insufficient_signals`,
+latest 32, plus a total; read-side only, no root change), naming
+the period only: no height, no attempted amount, no fee. A
+refused, malformed, or clause-less clock step now consumes its
+due point under amendment A4 (section 16.5) and writes
+`clock:`+`missed:` ids, no record; the class of refusal is not
+recorded. Arrival refusals write nothing and the credit stays
+whole. A refused submitted execution is rejected with receipt
+reason `payout_not_executed` and the reason class in its log,
+charges no fee, and does not burn its settlement id. A
+first-per-period refusal-class signal is the smallest closure if
+one is wanted; not built, because it is consensus state with the
+same growth term and overlaps the `missed:` id.
+
+No fee reserve is held, because the recurring path has no fee to
+reserve against. A clock firing is fee-free: the only cover check
+is balance against the legs total, so a balance exactly equal to
+the legs fires and leaves zero, and the next period is then
+insufficient — signalled once, due preserved, firing late if
+funded within the period. What is not guaranteed is the next
+period's legs amount; that is owner funding, not escrow. On the
+signed paths the fee is the presenter's (submitted/pull) or the
+crediting sender's (arrival), under the signed `fee_limit`, and
+the owner's balance is checked against legs only. When presenter
+and owner are the same account the fee check reads the post-legs
+balance: legs-plus-fee-minus-one rejects the whole transaction
+atomically, burning neither settlement id nor fee;
+legs-plus-fee settles to zero. An arrival shortfall writes no
+signal and does not retry that credit.
+
+A payment record commits exactly `{id, block, legs, verdict,
+held_delta}`. It carries no fee, transaction position, or
+transaction hash, and unknown fields are stripped by the
+canonical payload, so those quantities are uncommitted, not
+merely absent. Binding to a causing transaction is in the
+settlement id. An arrival record's id is `arrival:` plus the
+sha256 of the canonical JSON of the crediting transaction body
+with any `tx_id` field removed — for a body carrying no `tx_id`,
+the persisted form, byte-identical to the transaction hash the
+block itself lists — so a payee holding the block body matches
+the record to exactly one transaction by hashing, identically on
+every node. This derivation replaces the earlier `tx_id`-field
+derivation, which the audit found divergent: the proposer
+injects `tx_id` into its execution copy and keeps it out of the
+persisted body, so proposer and follower derived different
+settlement keys and different book roots for the same block, and
+a sender-chosen `tx_id` could squat another credit's arrival
+key. Both are removed by construction; two distinct credits
+carrying the same sender-chosen `tx_id` now both settle, and
+re-applying the same credit still settles once. One test
+expectation changed accordingly, in the patch. A submitted
+record's id binds signing executor and presenter-chosen raw id;
+the causing transaction is found by scanning the record's block,
+pays-once guaranteeing at most one settled, position derivable
+but not committed. A clock record has no causing transaction;
+its id binds rule and period. The presenting or crediting
+transaction's fee lives in its receipt, not in the record.
+
+### 16.2 Cursor format v1, envelope, ids, scale choice
+
+The payee-read cursor format is frozen at version 1, one codec
+for the book path and the RPC path (before, two unversioned
+shapes). Wire form: lowercase hex without `0x`, even length, of
+the canonical JSON bytes of exactly
+`{"chk","offset","payee","state","v"}`; the bytes must re-encode
+identically, so key order, spacing, number form, and duplicate
+keys are malformed, never repaired. `v` is 1. `payee` is the
+96-hex address. `state` is 64 hex: the book root on the book
+path, the persisted-rows digest on the RPC path — one format,
+two state values, so a cursor is not portable between paths and
+fails stale there. `offset` is an integer from 0 to the entry
+count; beyond the count is malformed, not a silent empty page.
+`chk` is the first 16 hex chars of
+`sha256("payout-payments-cursor-v1" ‖ 0x00 ‖
+canonical_json({offset,payee,state,v}))` — an unkeyed checksum
+against corruption and casual edits, not authentication; the
+binding that matters is payee plus state, checked after it, with
+named errors for malformed, foreign, and stale cursors. Size is
+224 + digits(offset) raw bytes, at most 231 bytes / 462 hex
+chars. No tip hash or height is bound, by the choice in section
+12.3. Pre-v1 cursors are malformed; they are ephemeral page
+tokens and pagination simply restarts. This replaces section
+12.3's unversioned description.
+
+Total-live envelope, replacing section 12.2's two-column table.
+Canonical snapshot bytes at the stated scale (4,096 rules, 2
+resident texts as proposed), measured: typical (1 record/rule)
+3,915,321 B total; example cap (512 records + 512 submitted
+keys/rule, 1 leg, short ids — the shape behind the earlier
+0.80 GB figure) 762,986,039 B; worst cap (512 records,
+maximum-length submitted ids, 4 legs, 8-digit amounts)
+2,077,458,453 B, about 2.08 GB, of which records
+1,572,868,096 B and settlement keys 499,126,272 B. The earlier
+0.80 GB was an example shape, not the envelope bound; this
+table says so. Resident texts 3,618 B typical, 16,384 B at the
+screen maximum. The payee cursor is client-held, not stored;
+the sweep cursor sits inside the 21 B sentinel row. Outside the
+bound: the insufficient signal key grows one per period per
+unfunded rule, about 124,088,320 B/year for a full book of
+unfunded daily rules, now bounded for new installs by the
+208-period horizon (section 16.5) and unbounded for
+pre-amendment rows. SQLite page/index overhead and in-memory
+book size at cap remain unmeasured. Root recompute has no
+per-row cache: at example cap, one rule's record-leaf hash
+inputs are 229,156 B and records-root median 0.0102 s, so a
+full-book recompute at cap shape is arithmetic of about 1.19 GB
+of hash inputs and about 42 s of records-root time alone —
+past a 30 s block. An incremental per-row root cache is the
+closure if that shape must be served; not built. Reaching cap
+shape book-wide requires about 2.1 million settlements first,
+stated as the path, not as a dismissal.
+
+A rule id is the sha256 hex of the canonical JSON of its terms:
+`{owner, max_per_execution, max_per_period, recipients,
+period_kind, anchor_ts, sequence_number}`, plus the trigger
+fields `{due, on_arrival, end_period_index, max_fires,
+max_total}` when a trigger is set, plus `{locked: true}` and,
+for a locked rule without a trigger, the end-condition fields —
+so plain and unlocked rules keep their earlier ids. The clause
+text is not in the preimage: the id identifies terms, not
+behaviour, destination consent binds terms, and reinstalling
+identical terms reuses the id and resets the row's records,
+settlement keys, and counters, subject to the held and lock
+refusals. `sequence_number` distinguishes generations when
+bumped. The book is keyed by owner, so ids cannot alias across
+owners; remove and restore check the id against the row, and
+restore refuses a row whose id does not recompute. There is no
+spawn or credit sub-rule and no spawn id; held is a leg index
+inside the one rule. A record's identity is its settlement id
+within its rule row — a repeat is refused — and its leaf binds
+owner, rule id, and index, so one settlement id under two rules
+is two leaves. Hash collision beyond identical terms is the
+sha256 birthday bound and is not otherwise handled.
+
+The scale is a choice, stated with its alternative. At most
+4,096 accounts hold a clock rule; the sweep steps at most 128
+per block; a full book due at once drains in 32 blocks, about
+16 minutes at 30 s/block, fee-free, with no presenter who must
+be live or funded at the due moment. Submitted execution,
+request-pull (section 16.3), and arrival routing exist in the
+same design as complements, so a submitted-only shape is
+available where presenter dependence is acceptable; at the same
+service rate it drains in the same number of blocks but costs
+one signed transaction and one fee per firing. The book cap is
+where the four linear terms stay inside one block budget:
+storage (3.9 MB typical, up to about 2.08 GB worst-cap shape),
+the unmetered due-scan (0.05–0.09 s measured at a full book),
+root recompute, and drain delay. At 100,000 rules those terms
+scale by about 24 — roughly 95 MB typical storage, a due-scan
+of roughly 1–2 s per block, and 782 blocks (about 6.5 hours)
+to drain at the same meter — so a larger book is a decision
+with its price named, not a limit we failed to notice.
+
+### 16.3 Request-pull, proof to the block hash
+
+Request-pull, added and measured: a due clock period can be
+presented early by anyone willing to pay the standard
+transaction fee. The pull is a signed execution carrying
+`pull_clock: true` and no settlement id of its own (anything
+else refused at admission and at apply, by name; non-boolean
+refused, never coerced); the node derives the due period's own
+`clock:<rule_id>:<period>` id, steps the clause as a clock
+firing (trigger kind 3, gross 0) with the presenter as the
+executor input, and settles through the clock path, so the
+period pays once across pull and sweep and the firing counters
+advance exactly as a sweep firing's. The flag is in the signing
+preimage when present, so a proposer cannot flip a signed
+submitted execution into a pull or strip a pull into a
+submitted execution. Before the period is due, after it has
+paid, or past the rule's end condition, a pull is refused
+before any evaluation. A skip verdict, an insufficient
+balance, or malformed legs on a pull refuse the transaction
+and leave the period due for the sweep — a presenter cannot
+burn a period. A held-refund (verdict-2) firing cannot be
+pulled; it belongs to the sweep. A pull pays from free balance
+only. Pull evaluations carry their own meter of 128 per block,
+separate from the sweep's 128, counted only when a due period
+is about to be evaluated; a pull refused by the meter leaves
+the period to the sweep or a later block. Measured on the node
+(scripted evaluator, real apply): pull at due paid once with
+the same block's sweep finding nothing due; two pulls in one
+block paid once, in transaction order; sweep-then-pull paid
+once; early pull refused with zero evaluations; insufficient
+pull wrote no signal and the funded pull paid late in the same
+period; presenter fee 10 at o9 = 10, leg 100, proposer credited
+the fee; meter refusal left the third period to the sweep,
+which paid it in the same block. Scope, stated: pays-once
+covers the clock period id across pull and sweep. A submitted
+execution remains a separate authorization bounded by the
+declared caps and the clause's trigger-kind (i30) and
+period-spend (i26) inputs — measured: a submitted execution
+naming the clock period in its raw id and the same block's
+sweep both paid under a clause ignoring kind and a period cap
+allowing both, and exactly once under a kind-3 gate or a
+one-payment period cap. An owner who wants a period to pay
+once across every path gates the clause or sets the period cap
+to one payment.
+
+Proof to the block hash, closed and run: a kept payment bundle
+plus the components only a node can supply — consensus rules
+text, application rules text, accounts hash, and the meta-hash
+preimage (host contract, validator set, pending updates, votes,
+activation schedule, checkpoint references, mechanism metadata)
+— verify to the header `state_hash` and from there to the
+block hash. The book root placed in the metadata is recomputed
+from the bundle's own Merkle paths, never taken from the node
+(a false supplied root is ignored and replaced, probed).
+Withholding any component makes verification fail; a false
+component yields a state hash that does not match the header; a
+one-unit record tamper fails; none can make a false payment
+verify. The bundle alone verifies to the book root offline.
+Measured bundle 1,425 canonical bytes at one rule/one record
+(full-book 2,549 B and 512-record 2,289 B as before, bound 21
+hashes); components 745 B in the harness run, dominated in a
+live chain by the rules texts, no live size claimed. A
+dedicated header field would remove the component supply at
+header-format and activation cost; not built, maintainer's
+call. This replaces section 7's remainder statement.
+
+### 16.4 Sequential by design; meter arithmetic
+
+Stepping is sequential by design. Selection is a pure function
+of parent state and header timestamp, pulls step in transaction
+order, the sweep in cursor-rotated owner order, and each step
+reads the state earlier steps left — balances, held, period
+spend, counters, record order. No parallel scaling is claimed;
+a future parallel design owes a partition-independence proof
+(shared recipients, an owner balance an earlier step drained,
+an insufficient verdict depending on a prior leg) and a
+determinism run across worker counts. Wall, arithmetic over
+posted measures: at most 256 clock-family evaluations in a
+block (128 pull + 128 sweep), 14.82 s at the slowest-step
+median (0.0579 s), 23.04 s at the measured evaluation rate
+(0.09 s/step at 2 resident texts), 26.88 s on the p95 basis,
+inside the 30 s interval before the other additive budget rows
+(root recompute median 0.188 s at a full book, due scan
+0.051–0.091 s, releases at most 8, loop transactions under
+their own caps and fees).
+
+Raising the 128 meter would shorten delay without raising the
+stated scale; the meter is a node constant, so raising it is a
+code change every node takes together, and there is no
+governance path today that names a clause text and grants it
+its own step budget. Arithmetic over the posted step measures,
+labelled arithmetic: meter 256 drains a full book in 16
+blocks (about 8 minutes) at 14.82–26.88 s of sweep wall
+depending on basis; meter 512 in 8 blocks (about 4 minutes) at
+29.64 s on the slowest-median basis but 46.08 s at the
+measured evaluation rate and 53.76 s on the p95 basis, past
+the block interval; meter 1024 in 4 blocks at 59.29–107.52 s.
+Book machinery at meter 512 measured (full book, every rule
+due, medians of 5, shared machine): due scan 0.067 s, settle
+and record 0.016 s, root recompute about 0.13–0.19 s, state
+growth about 161 KB per full-meter block, 314 bytes per
+settlement; the 512-record lifetime cap binds regardless. On
+current measures 256 is the largest raise the arithmetic
+supports, and it wants a fresh worst-block run before it is
+promised. A per-text voted budget is a bound only with a work
+counter in the engine; without one it is arithmetic over a
+measured step, stated as such.
+
+### 16.5 Amendment A4 integrated; idle wake live
+
+Refusal, missed, retries, and horizon (amendment A4) are
+integrated in the same tree supplements 6–8 cite, with three
+stated adaptations: `missed:` is ids-only (`clock:`+`missed:`
+in settlements, no structured record, no 512-slot — the
+original code would have written two `paid` records under the
+record machinery and failed at the cap); `clock_retries: 0` is
+omitted from the rule-id payload, so retries=0 ids are
+byte-identical to supplement 8 and pre-amendment rows restore
+exactly (the root still changes: +85 B/row canonical, about
+348 KB at a full book); installing before the anchor clamps to
+period 0. A refused due step — malformed legs, a cap refusal
+including the 512-record cap, a max-total overrun, a malformed
+refund, or no clause — consumes the period's due point:
+`clock:<rule>:<period>` and `missed:<rule>:<period>` are
+written to the settlements list, root-covered, never pruned,
+with no structured record and no record-cap slot consumed,
+exactly as the insufficient signal is written; the payee read
+shows nothing for a missed period, and the missed period is
+never caught up — the next period's due point is intact.
+Retries are declared at install (`clock_retries`, default 0,
+max 3; -1 and 4 refused by name): a refusing rule is stepped
+at most 1 + `clock_retries` times in a period. Insufficient
+balance is a different class and is unchanged: it consumes
+neither the due point nor the retry budget, writes its signal
+once per period, and fires late when funded in the same
+period; a leg that is both over cap and unfunded is a refusal.
+Install caps the end horizon at 208 periods of the rule's own
+kind from its install period (208 accepted, 209 refused at
+install by name), and the clock is inert past install + 208
+whatever end condition was declared, so `missed:` and
+`insufficient:` ids are bounded at one per period over at most
+209 due periods. The bound is in periods, not wall time: 208
+weekly periods is about 4 years, 208 daily about 7 months, 208
+monthly about 17 years; a longer-lived payment reinstalls.
+Rules installed before this amendment carry no install period
+and are not horizon-bounded, measured. Measured on the
+integrated tree (engine apply and sweep, scripted legs):
+before, a refusing due rule was evaluated once per block with
+nothing written and end 208 and 209 were both accepted; after,
+refusal consumed once with 0 evaluations for the rest of the
+period, retries=2 stepped exactly 3 times then missed with a
+fresh budget next period, insufficient-then-refusal preserved
+the retry budget, at 511 records a refusal still consumed its
+due point and wrote no record, at 512 a conforming due step's
+cap-refusal consumed its due point instead of being re-stepped
+forever, and missed ids are 145 B/period with snapshot/restore
+root equal. Sections 12.7 and 12.9 read with this: refusal
+consumes with a `missed:` id and bounded declared retries in
+the cited tree (no second tree); refusal `F` burdens only that
+period's first rotation, at most 1 + `clock_retries` attempts;
+the first-rotation formula `ceil((N+F+1)/128)` is unchanged.
+
+The idle-chain closure of section 12.1 is integrated and run
+live on a single node (real miner, builder, database, and
+sweep; scripted clause evaluation, eligibility stubbed as in
+the retractable-wake tests; empty mempool throughout): a
+funded due rule sealed one wake block and fired in it
+(recipient +5,000, mempool 0, seal 0.161 s at a 3,600 s
+interval so only the clock wake could seal); a not-due rule
+sealed nothing; the builder re-check refused an empty block
+with nothing due and sealed with a due rule, miner hint
+bypassed both ways; an unfunded due rule polled every 0.25 s
+at an accelerated 5 s wake interval sealed 3 blocks in 11 s
+(0.18 s, 5.44 s, 10.64 s), one insufficient signal total, no
+flood; at the default 30 s interval the first wake sealed and
+immediate retries sealed nothing, gate closed at 29 s and open
+at 31 s, scan throttle 2 s verified. A refusing rule now
+consumes its due point in the wake block and stops waking the
+chain that period; the sustained wake load is the insufficient
+cohort, at most one wake block per interval. Not claimed: a
+two-node run, native clause evaluation in the wake block, or
+proposer-eligibility behaviour beyond the existing gate.
+
+### 16.6 Combined regression, stated plainly
+
+The three audits' patches were combined onto one supplement-8
+tree copy (one constant-insertion conflict resolved by hand)
+and the seven payout/B01 test files re-run on the combined
+tree: **41 passed, 3 skipped, 2 failed** — both failures
+`test_payout_calendar_vectors.py` flow tests installing end
+periods far past install+208 (a 4,800-period monthly horizon
+to Dec 2399 and a 300-period/25-year dense drive), now refused
+by name: "end_period_index exceeds the install horizon cap
+(208 periods)". The calendar helper vectors in the same file
+still pass. This is a genuine design conflict, not a code
+defect: a 208-period life cap and a 25-year monthly standing
+payment cannot both hold without reinstall. It needs a
+maintainer-visible decision — keep the cap and re-scope those
+flow tests to within-horizon schedules (calendar arithmetic
+unchanged, helper vectors still cover Dec 2399), or scale the
+cap by period kind. The tests were not edited to pass.
+`tests/test_miner_retractable_wake.py` on the combined tree:
+12 passed. Each audit's own tree separately: 43 passed,
+3 skipped (outcome/cursor audit; request-pull audit, plus
+admission subset 9 passed) and 41/3/2 (A4 tree). The combined
+patch is `b01-index-update2-2026-12-10/combined.patch`
+against the supplement-8 tree.
+
+### 16.7 Open items this update adds or confirms
+
+1. Signing preimage: the execute transaction's `source` field
+   and the install transaction's trigger/end-condition fields
+   (`due`, `on_arrival`, `end_period_index`, `max_fires`,
+   `max_total`) are read at apply but are not in the signing
+   preimage (only `locked`, and now `pull_clock`, when
+   present). A proposer rewriting those fields in flight is not
+   stopped by the signature today. Closing them needs the same
+   signed-when-present treatment and a replay decision; flagged,
+   not folded in silently.
+2. The 208-period horizon decision (section 16.6), and
+   pre-amendment rows not being horizon-bounded.
+3. Refusal-class signal, incremental root cache at cap shape,
+   past-period insufficient-signal prune: smallest closures
+   stated, not built.
+4. Arrival-id derivation change and cursor v1 are behaviour
+   changes for clients and for any state written before them;
+   cursors restart pagination, arrival ids are pure functions
+   of the block from now on.
+5. Everything in section 15 not replaced above stands: shared
+   contended machine, resident cap and refused-arrival deadline
+   proposals, hydration validation limits, DHT-snapshot
+   remainder, unmeasured grant isolation and admission
+   population.
+
+### 16.8 Rerun vectors
+
+Pins: main `569b09de`; supplement-8 evidence head `931b4e6d`;
+index comment 7590301510, evidence head `30f95908`; rebased
+tree `b01-implementation-569` head `4cf1d00f`; evidence clause
+sha256
+`85ad0d5a4a92eeeaead341cc764237b7e6b4b4f38efa4f4f7d81da594fcbbd0c`
+(1,809 bytes, appendix). Records for this update:
+`b01-index-update2-audit2157-2026-12-10/` (probe.py, probe.out,
+fix.patch, regression.out),
+`b01-index-update2-pull-proof-2026-12-10/` (probe-pull.py,
+probe-proof-block.py, probe-meter.py, probe-admission.py,
+outputs, fix.patch, regression.out),
+`b01-index-update2-a4-idlewake-2026-12-10/` (probe_a4.py,
+probe_idle_live.py, outputs, a4-idlewake.patch,
+regression.out, regression-miner.out), and
+`b01-index-update2-2026-12-10/` (combined.patch,
+regression-combined.out, regression-miner-combined.out).
+
+Exact commands, from a supplement-8 tree checkout with the
+combined patch applied, Python 3.14 with the tree's
+requirements:
+
+```
+python -m pytest tests/test_payouts.py tests/test_payouts_apply.py \
+  tests/test_payout_triggers.py tests/test_payout_held_legs.py \
+  tests/test_payout_fire_verdict.py \
+  tests/test_payout_calendar_vectors.py \
+  tests/test_b01_owed_closers.py -q
+# 41 passed, 3 skipped, 2 failed (horizon refusals, section 16.6)
+python -m pytest tests/test_miner_retractable_wake.py -q
+# 12 passed (needs data/genesis.json present)
+```
+
+Raw vector values a rerun must reproduce exactly: probe clock
+rule id
+`c7b7664432fab99d9acb3dbeb1c51881f01bdd33e1ddaf5bebe9027815b7c55a`;
+plain-terms rule id
+`60d1dc0bb47eb47253381f41b17ff914206ad7bd39ebd239beed4aab87ed38af`
+(preimage 326 canonical bytes); arrival id
+`arrival:302be5ff48d921f3ac4d07582ed4f74c0ae64efa525a89401ef8ae62ab79f06d`;
+record leaf
+`6545146fcc53e099acdcc45706aaca0fa713614dfc4f1032efaa9ad4183eb58b`;
+book root after that settlement
+`ffd622e510196c8eda0d4b028a7cfd21c0897794a5fb39c828ed4d2e8177d3fb`;
+typical full-book snapshot 3,911,703 canonical bytes, root
+`ac6f75d8c37748c9b10112a37a7c0870b32339a2cc389c53857f097448061333`;
+cursor example offset 100: 227 raw bytes, 454 hex chars,
+`chk` `7fe259a3083aba24`. Timings and RSS are machine figures
+and are labelled as such wherever they appear; every hash,
+byte count, and verdict above is exact.
 
 ## Appendix. Evidence clause, verbatim
 
