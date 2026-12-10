@@ -1,0 +1,54 @@
+{
+ "mode": "refuse",
+ "clause": "always ( (i30[t]:bv[16] = { #x0003 }:bv[16] -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x004e20 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && (i30[t]:bv[16] != { #x0003 }:bv[16] -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).",
+ "blocks": [
+  {
+   "height": 21,
+   "ts": 1767225600,
+   "block_s": 0.021665886999471695,
+   "native_payout_evals": 1,
+   "settlements": [],
+   "fires": 0,
+   "held": 0,
+   "total_spent": 0,
+   "owner_balance": 10000,
+   "sink_balance": 0
+  },
+  {
+   "height": 22,
+   "ts": 1767229200,
+   "block_s": 0.02116364399989834,
+   "native_payout_evals": 1,
+   "settlements": [],
+   "fires": 0,
+   "held": 0,
+   "total_spent": 0,
+   "owner_balance": 10000,
+   "sink_balance": 0
+  },
+  {
+   "height": 23,
+   "ts": 1767232800,
+   "block_s": 0.022966669999732403,
+   "native_payout_evals": 1,
+   "settlements": [],
+   "fires": 0,
+   "held": 0,
+   "total_spent": 0,
+   "owner_balance": 10000,
+   "sink_balance": 0
+  },
+  {
+   "height": 24,
+   "ts": 1767830400,
+   "block_s": 0.020324514000094496,
+   "native_payout_evals": 1,
+   "settlements": [],
+   "fires": 0,
+   "held": 0,
+   "total_spent": 0,
+   "owner_balance": 10000,
+   "sink_balance": 0
+  }
+ ]
+}
