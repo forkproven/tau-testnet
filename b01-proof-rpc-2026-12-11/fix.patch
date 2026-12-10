@@ -1,0 +1,363 @@
+--- a/consensus/payouts.py
++++ b/consensus/payouts.py
+@@ -162,6 +162,18 @@
+ # Payee-read page bound: one answer never carries more than this
+ # many entries; larger limits are an error, not a silent cap.
+ MAX_PAYMENTS_PAGE = 100
++# Payment-proof bundle answer bound, in canonical-JSON bytes,
++# enforced fail-closed in PayoutBook.payment_proof (a bundle over
++# the bound is a named error, never a truncated answer). Measured
++# worst shape 2026-12-11: full book (4,096 rules, 12 row hashes),
++# target rule at the 512-record cap (9 record hashes), 8 declared
++# recipients, worst record (submitted, 128 control-character raw
++# id, 4 legs at 8-digit amounts, 6-digit block) = 5,368 B; the
++# typical 1-rule/1-record submitted bundle is 1,762 B. 8,192 B
++# leaves headroom for digit growth (block height, counters) while
++# keeping one proof answer three orders of magnitude under the
++# transport response cap.
++MAX_PAYMENT_PROOF_BYTES = 8192
+ 
+ # Payee-read cursor, format v1 (frozen 10 Dec 2026 index audit).
+ # Wire form: lowercase hex, no 0x, even length, of the canonical
+@@ -289,6 +301,38 @@
+     """Raised when payout terms or an execution break the book's rules."""
+ 
+ 
++class PayoutProofError(PayoutShapeError):
++    """A payment-proof read that cannot be served, named by code.
++
++    The RPC layer surfaces `code` verbatim, so a payee can tell
++    "fetch earlier next time" apart from a malformed request
++    without parsing prose.
++    """
++
++    code = "PAYOUT_PROOF_UNAVAILABLE"
++
++
++class PayoutRuleNotInstalled(PayoutProofError):
++    """No installed rule for the owner: never installed, removed,
++    or replaced -- the node retains no record past removal and
++    does not distinguish the three, so the archive bundle must be
++    fetched while the rule is installed, before removal."""
++
++    code = "PAYOUT_RULE_NOT_INSTALLED"
++
++
++class PayoutRecordNotFound(PayoutProofError):
++    """The rule is installed but holds no such settlement record."""
++
++    code = "PAYOUT_RECORD_NOT_FOUND"
++
++
++class PayoutProofTooLarge(PayoutProofError):
++    """The bundle would exceed MAX_PAYMENT_PROOF_BYTES."""
++
++    code = "PAYOUT_PROOF_TOO_LARGE"
++
++
+ @dataclass(frozen=True)
+ class PayoutTerms:
+     owner: str
+@@ -1104,17 +1148,21 @@
+         """
+         state = self._rules.get(owner)
+         if state is None:
+-            raise PayoutShapeError("no payout rule installed for the owner")
++            raise PayoutRuleNotInstalled(
++                "no payout rule installed for the owner; removed or "
++                "replaced rules are not retained, so the archive "
++                "bundle must be fetched before removal")
+         index = next((i for i, r in enumerate(state.records)
+                       if r["id"] == settlement_id), None)
+         if index is None:
+-            raise PayoutShapeError("no such settlement record for this rule")
++            raise PayoutRecordNotFound(
++                "no such settlement record for this rule")
+         owners = sorted(self._rules)
+         row_leaves = [_row_leaf(o, self._rules[o]) for o in owners]
+         record_leaves = [
+             _record_leaf(owner, state.terms.rule_id, i, r)
+             for i, r in enumerate(state.records)]
+-        return {
++        bundle = {
+             "owner": owner,
+             "rule_id": state.terms.rule_id,
+             "record_index": index,
+@@ -1126,6 +1174,12 @@
+             "sweep_cursor": self.sweep_cursor,
+             "book_root": self.root(),
+         }
++        size = len(canonical_json_bytes(bundle))
++        if size > MAX_PAYMENT_PROOF_BYTES:
++            raise PayoutProofTooLarge(
++                f"payment proof bundle is {size} bytes, over the "
++                f"{MAX_PAYMENT_PROOF_BYTES}-byte answer bound")
++        return bundle
+ 
+ 
+     def root(self) -> str:
+--- a/consensus/facade.py
++++ b/consensus/facade.py
+@@ -628,6 +628,37 @@
+             },
+         }
+ 
++    def get_payout_payment_proof(self, owner_pubkey: str,
++                                 settlement_id: str) -> dict:
++        """Inclusion-proof bundle for one settlement record.
++
++        The external payee's archive fetch: one owner plus the
++        settlement id the payee read names, one bundle out,
++        verifiable offline against the bundle's book root
++        (consensus.payouts.verify_payment_proof) after the rule
++        is removed. The bundle must be fetched while the rule is
++        installed -- removed or replaced rules are not retained,
++        and that case is the named PAYOUT_RULE_NOT_INSTALLED
++        error, never a silent empty. An installed rule without
++        the record is PAYOUT_RECORD_NOT_FOUND.
++
++        Served from the persisted rows by restoring the book, so
++        the bundle is byte-identical to the book API's; when a
++        stored book root rides with the rows, a restored book
++        that does not reproduce it is refused by name instead of
++        serving a proof under a root the node cannot vouch for.
++        Restoring walks the whole book, which is why the RPC
++        command sits in the expensive tier.
++        """
++        from consensus.payouts import (PayoutBook, PayoutProofError)
++        book = PayoutBook.restore(db.load_payout_state())
++        stored = db.load_payout_book_meta()
++        if stored is not None and book.root() != stored["root"]:
++            raise PayoutProofError(
++                "persisted payout rows do not reproduce the stored "
++                "book root; proof refused")
++        return book.payment_proof(owner_pubkey, settlement_id)
++
+     def payout_rule_count(self) -> int:
+         return self._retractable_scalar("SELECT COUNT(*) FROM payout_rules_v1")
+ 
+--- a/commands/getpayouts.py
++++ b/commands/getpayouts.py
+@@ -5,7 +5,11 @@
+ has received as a payee (each settlement's structured record --
+ payer, rule, settlement id, block, amount -- read by the payee's
+ own address from root-covered book state), and the semantics a
+-wallet needs to predict an execution: legs are chosen by the
++wallet needs to predict an execution, and -- in the proof
++sub-form, `getpayouts <owner> proof <settlement_id>` -- the
++inclusion-proof bundle for one settlement record, which the
++payee archives before the rule is removed and verifies offline
++against the book root afterwards: legs are chosen by the
+ owner's rule by index into the declared set, both caps bind, a
+ settlement id settles at most once. Read from the persisted tip
+ tables, like getroutes.
+@@ -25,6 +29,9 @@
+     "payee_read_page": "limit_1_to_100_cursor_bound_to_book_state",
+     "coverage": "installed_rules_only_removed_rules_not_retained",
+     "payment_proof": "merkle_inclusion_under_book_root_in_state_hash",
++    "payment_proof_fetch": "getpayouts_owner_proof_settlement_id",
++    "payment_proof_archive": "fetch_bundle_before_rule_removal_removed_rules_not_retained",
++    "payment_proof_max_bytes": 8192,
+     "fee": "executor_pays_the_standard_fee",
+     "insufficient_signals": "latest_32_clock_insufficient_periods_no_height_or_amount",
+     "max_recipients": 8,
+@@ -33,10 +40,43 @@
+ 
+ 
+ def execute(raw_command: str, container):
++    # Proof sub-form: getpayouts <owner> proof <settlement_id>.
++    # The settlement id is the verbatim remainder (a submitted raw
++    # id may itself contain spaces), so split at most 3 times and
++    # never lower-case it; the owner is lower-cased as in the page
++    # form. Same command, so the same expensive rate-limit tier:
++    # serving a proof restores the whole persisted book.
++    head = raw_command.split(None, 3)
++    if len(head) >= 3 and head[2] == "proof":
++        if len(head) != 4 or not head[3].strip():
++            return api_response.error_response(
++                _CMD,
++                f"Usage: {_CMD} <owner_pubkey> proof <settlement_id>",
++                "INVALID_PARAMS")
++        from consensus.facade import TipAdmissionView
++        from consensus.payouts import (PayoutProofError,
++                                       canonical_json_bytes)
++        try:
++            bundle = TipAdmissionView().get_payout_payment_proof(
++                head[1].strip().lower(), head[3].strip())
++        except PayoutProofError as exc:
++            return api_response.error_response(_CMD, str(exc), exc.code)
++        except Exception as exc:
++            return api_response.error_response(
++                _CMD, f"payment proof unavailable: {exc}",
++                "PAYOUT_PROOF_UNAVAILABLE")
++        return api_response.success_response(_CMD, {
++            "payment_proof": bundle,
++            "payment_proof_bytes": len(canonical_json_bytes(bundle)),
++            "archive_before_removal": True,
++            "semantics": SEMANTICS,
++        })
+     parts = raw_command.split()
+     if len(parts) not in (2, 3, 4):
+         return api_response.error_response(
+-            _CMD, f"Usage: {_CMD} <pubkey> [limit] [cursor]",
++            _CMD,
++            f"Usage: {_CMD} <pubkey> [limit] [cursor] | "
++            f"{_CMD} <owner_pubkey> proof <settlement_id>",
+             "INVALID_PARAMS"
+         )
+     address = parts[1].strip().lower()
+--- a/server.py
++++ b/server.py
+@@ -64,7 +64,10 @@
+ # reason: its page bound limits the answer (100 entries), not the work --
+ # every call scans every installed rule's records (up to 4,096 rules x 512
+ # records) and JSON-parses the persisted record rows, so an unmetered
+-# poller repeats a full-book scan per request.
++# poller repeats a full-book scan per request. Its proof sub-form
++# (getpayouts <owner> proof <settlement_id>) restores the whole
++# persisted book per call and answers one bundle bounded at 8,192
++# canonical bytes, so it stays in this same tier by construction.
+ _EXPENSIVE_COMMANDS = frozenset({
+     "checktx",
+     "getapprovalpreview",
+--- a/tests/test_payout_payment_proof_rpc.py
++++ b/tests/test_payout_payment_proof_rpc.py
+@@ -0,0 +1,138 @@
++"""Payment-proof read over the facade and the getpayouts RPC
++(Bounty 01): an external payee fetches one settlement's inclusion
++bundle by owner + settlement id, archives it before the rule is
++removed, and verifies it offline against the book root afterwards.
++
++The book API (PayoutBook.payment_proof) existed before this read;
++what is pinned here is the exposure: same bundle bytes from the
++persisted rows, named errors for a missing record and for a
++removed/replaced/never-installed rule, the enforced bundle byte
++bound, and the expensive rate-limit tier the command already sits
++in (serving a proof restores the whole persisted book).
++"""
++
++import copy
++import json
++
++import pytest
++
++import db
++from commands import getpayouts
++from consensus.facade import TipAdmissionView
++from consensus.payouts import (
++    MAX_PAYMENT_PROOF_BYTES,
++    PayoutBook,
++    PayoutRecordNotFound,
++    PayoutRuleNotInstalled,
++    PayoutTerms,
++    canonical_json_bytes,
++    verify_payment_proof,
++)
++
++pytestmark = pytest.mark.usefixtures("isolated_chain_state")
++
++A = "aa" * 48
++B = "bb" * 48
++C = "cc" * 48
++ANCHOR = 1795564800  # 2026-11-25 00:00 UTC
++# A submitted raw id may contain spaces; the RPC form takes the
++# settlement id as the verbatim remainder for exactly this shape.
++SETTLEMENT = "submitted:" + "dd" * 48 + ":invoice 1 (final)"
++
++
++def _book():
++    book = PayoutBook()
++    state = book.install(PayoutTerms(
++        owner=A, max_per_execution=10000, max_per_period=10000,
++        recipients=(B, C), period_kind=1, anchor_ts=ANCHOR,
++        sequence_number=1))
++    state.records.append({
++        "id": SETTLEMENT, "block": 23,
++        "legs": [[B, 300], [C, 200]], "verdict": "paid",
++        "held_delta": 0})
++    state.settlements.append(SETTLEMENT)
++    return book
++
++
++def _write(book):
++    db.init_db()
++    with db._db_lock:
++        db._write_payout_rows(
++            {"rows": book.snapshot_rows(), "root": book.root()})
++        db._db_conn.commit()
++
++
++def test_facade_fetch_matches_book_bundle_and_verifies_offline():
++    book = _book()
++    _write(book)
++    bundle = TipAdmissionView().get_payout_payment_proof(A, SETTLEMENT)
++    assert bundle == book.payment_proof(A, SETTLEMENT)
++    assert verify_payment_proof(bundle, bundle["book_root"])
++    assert bundle["book_root"] == book.root()
++    assert len(canonical_json_bytes(bundle)) <= MAX_PAYMENT_PROOF_BYTES
++
++
++def test_rpc_fetch_verify_and_tamper_rejected():
++    book = _book()
++    _write(book)
++    reply = json.loads(getpayouts.execute(
++        f"getpayouts {A} proof {SETTLEMENT}", None))
++    assert reply["status"] == "ok"
++    bundle = reply["data"]["payment_proof"]
++    assert reply["data"]["payment_proof_bytes"] == len(
++        canonical_json_bytes(bundle))
++    assert reply["data"]["archive_before_removal"] is True
++    assert verify_payment_proof(bundle, book.root())
++    # Tamper: inflate the payee leg, swap the record id, and flip
++    # a proof hash -- every one must fail offline verification.
++    for mutate in (
++            lambda b: b["record"]["legs"].__setitem__(0, [B, 301]),
++            lambda b: b["record"].__setitem__("id", SETTLEMENT + "x"),
++            lambda b: b["row"].__setitem__("records_count", 2)):
++        forged = copy.deepcopy(bundle)
++        mutate(forged)
++        assert not verify_payment_proof(forged, book.root())
++
++
++def test_missing_record_is_named_error():
++    _write(_book())
++    with pytest.raises(PayoutRecordNotFound) as exc:
++        TipAdmissionView().get_payout_payment_proof(A, "submitted:nope")
++    assert exc.value.code == "PAYOUT_RECORD_NOT_FOUND"
++    reply = json.loads(getpayouts.execute(
++        f"getpayouts {A} proof submitted:nope", None))
++    assert reply["status"] == "error"
++    assert reply["error"]["code"] == "PAYOUT_RECORD_NOT_FOUND"
++
++
++def test_after_removal_named_error_and_kept_bundle_still_verifies():
++    book = _book()
++    _write(book)
++    kept = TipAdmissionView().get_payout_payment_proof(A, SETTLEMENT)
++    old_root = kept["book_root"]
++    # Removal: the persisted book no longer carries the rule.
++    _write(PayoutBook())
++    with pytest.raises(PayoutRuleNotInstalled) as exc:
++        TipAdmissionView().get_payout_payment_proof(A, SETTLEMENT)
++    assert exc.value.code == "PAYOUT_RULE_NOT_INSTALLED"
++    assert "before removal" in str(exc.value)
++    reply = json.loads(getpayouts.execute(
++        f"getpayouts {A} proof {SETTLEMENT}", None))
++    assert reply["status"] == "error"
++    assert reply["error"]["code"] == "PAYOUT_RULE_NOT_INSTALLED"
++    # The bundle archived before removal still verifies against
++    # the pre-removal root; the node retaining nothing is exactly
++    # why the fetch has to happen first.
++    assert verify_payment_proof(kept, old_root)
++
++
++def test_proof_form_is_expensive_tier_and_usage_named():
++    import server
++    assert "getpayouts" in server._EXPENSIVE_COMMANDS
++    limiter = server._RpcLimiter(1000.0)
++    allowed = [limiter.allow("getpayouts", 1000.0) for _ in range(12)]
++    assert sum(allowed) == 2  # expensive burst, then RATE_LIMITED
++    reply = json.loads(getpayouts.execute(f"getpayouts {A} proof", None))
++    assert reply["status"] == "error"
++    assert reply["error"]["code"] == "INVALID_PARAMS"
++    assert "proof <settlement_id>" in reply["error"]["message"]

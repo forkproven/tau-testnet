@@ -1,0 +1,22 @@
+{
+  "after_remove_code": "PAYOUT_RULE_NOT_INSTALLED",
+  "after_remove_message": "no payout rule installed for the owner; removed or replaced rules are not retained, so the archive bundle must be fetched before removal",
+  "bound_bytes": 8192,
+  "bundle_bytes_typical": 1770,
+  "bundle_bytes_worst_shape": 5368,
+  "expensive_burst_allowed_of_12": 2,
+  "facade_equals_book_bundle": true,
+  "getpayouts_expensive": true,
+  "kept_bundle_verifies_after_remove": true,
+  "missing_record_code": "PAYOUT_RECORD_NOT_FOUND",
+  "oversize_code": "PAYOUT_PROOF_TOO_LARGE",
+  "rpc_equals_facade_bundle": true,
+  "rpc_reported_bytes": 1770,
+  "stored_root_mismatch_code": "PAYOUT_PROOF_UNAVAILABLE",
+  "tamper_leg_rejected": true,
+  "verify_offline": true,
+  "worst_hashes": 21,
+  "worst_verifies": true,
+  "worst_within_bound": true
+}
+ALL CHECKS PASSED
