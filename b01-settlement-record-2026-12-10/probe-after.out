@@ -1,0 +1,317 @@
+{
+ "tree": "tree",
+ "has_records": true,
+ "has_payments_to": true,
+ "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+ "after_clock": {
+  "bob": 500,
+  "alice": 9500,
+  "settlements": [
+   "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0"
+  ],
+  "root_changed": true
+ },
+ "after_arrival": {
+  "credit_accepted": true,
+  "bob": 1000,
+  "alice": 10000,
+  "settlements": [
+   "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0",
+   "arrival:credit-1"
+  ],
+  "root_changed": true
+ },
+ "after_submitted": {
+  "accepted": true,
+  "receipt": {
+   "logs": [
+    "Payout executed: submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1"
+   ],
+   "reason": null
+  },
+  "bob": 1300,
+  "carol": 200,
+  "alice": 9500,
+  "settlements": [
+   "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0",
+   "arrival:credit-1",
+   "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1"
+  ],
+  "root_changed": true
+ },
+ "records": [
+  {
+   "id": "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0",
+   "block": 21,
+   "legs": [
+    [
+     "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+     500
+    ]
+   ],
+   "verdict": "paid"
+  },
+  {
+   "id": "arrival:credit-1",
+   "block": 22,
+   "legs": [
+    [
+     "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+     500
+    ]
+   ],
+   "verdict": "paid"
+  },
+  {
+   "id": "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1",
+   "block": 23,
+   "legs": [
+    [
+     "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+     300
+    ],
+    [
+     "87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a",
+     200
+    ]
+   ],
+   "verdict": "paid"
+  }
+ ],
+ "payments_to_bob": [
+  {
+   "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+   "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+   "settlement_id": "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0",
+   "block": 21,
+   "amount": 500,
+   "legs": [
+    [
+     "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+     500
+    ]
+   ],
+   "verdict": "paid"
+  },
+  {
+   "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+   "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+   "settlement_id": "arrival:credit-1",
+   "block": 22,
+   "amount": 500,
+   "legs": [
+    [
+     "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+     500
+    ]
+   ],
+   "verdict": "paid"
+  },
+  {
+   "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+   "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+   "settlement_id": "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1",
+   "block": 23,
+   "amount": 300,
+   "legs": [
+    [
+     "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+     300
+    ],
+    [
+     "87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a",
+     200
+    ]
+   ],
+   "verdict": "paid"
+  }
+ ],
+ "payments_to_carol": [
+  {
+   "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+   "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+   "settlement_id": "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1",
+   "block": 23,
+   "amount": 200,
+   "legs": [
+    [
+     "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+     300
+    ],
+    [
+     "87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a",
+     200
+    ]
+   ],
+   "verdict": "paid"
+  }
+ ],
+ "payments_to_mallory": [],
+ "record_bytes_each": [
+  223,
+  167,
+  372
+ ],
+ "restart": {
+  "root_equal": true,
+  "bob_read_equal": true,
+  "records_equal": true
+ },
+ "db_round_trip": {
+  "root_equal": true,
+  "facade_bob": [
+   {
+    "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+    "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+    "settlement_id": "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0",
+    "block": 21,
+    "amount": 500,
+    "legs": [
+     [
+      "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+      500
+     ]
+    ],
+    "verdict": "paid"
+   },
+   {
+    "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+    "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+    "settlement_id": "arrival:credit-1",
+    "block": 22,
+    "amount": 500,
+    "legs": [
+     [
+      "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+      500
+     ]
+    ],
+    "verdict": "paid"
+   },
+   {
+    "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+    "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+    "settlement_id": "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1",
+    "block": 23,
+    "amount": 300,
+    "legs": [
+     [
+      "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+      300
+     ],
+     [
+      "87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a",
+      200
+     ]
+    ],
+    "verdict": "paid"
+   }
+  ],
+  "facade_matches_book": true,
+  "command_payments_received": [
+   {
+    "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+    "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+    "settlement_id": "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0",
+    "block": 21,
+    "amount": 500,
+    "legs": [
+     [
+      "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+      500
+     ]
+    ],
+    "verdict": "paid"
+   },
+   {
+    "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+    "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+    "settlement_id": "arrival:credit-1",
+    "block": 22,
+    "amount": 500,
+    "legs": [
+     [
+      "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+      500
+     ]
+    ],
+    "verdict": "paid"
+   },
+   {
+    "payer": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+    "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+    "settlement_id": "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1",
+    "block": 23,
+    "amount": 300,
+    "legs": [
+     [
+      "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+      300
+     ],
+     [
+      "87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a",
+      200
+     ]
+    ],
+    "verdict": "paid"
+   }
+  ],
+  "command_semantics": {
+   "supported": true,
+   "legs": "rule_outputs_recipient_index_and_amount",
+   "caps": "per_execution_and_per_period_both_bind",
+   "settlement": "settlement_id_settles_at_most_once",
+   "payment_record": "structured_record_root_covered_per_settlement",
+   "payee_read": "payments_received_by_address_names_payer",
+   "record_cap": "512_records_per_rule_fail_closed_never_pruned",
+   "fee": "executor_pays_the_standard_fee",
+   "max_recipients": 8,
+   "max_legs": 4
+  }
+ },
+ "skip_refund_records": [
+  {
+   "id": "clock:r:0",
+   "block": 21,
+   "legs": [],
+   "verdict": "skip"
+  },
+  {
+   "id": "clock:r:1",
+   "block": 22,
+   "legs": [
+    [
+     "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac",
+     300
+    ]
+   ],
+   "verdict": "refund"
+  }
+ ],
+ "record_cap": {
+  "records": 512,
+  "settlements_kept": 512,
+  "row_bytes_at_cap": 196011,
+  "check_513": "refused: settlement record cap reached for this rule (512); records are never pruned, so new settlements are refused",
+  "settle_513": "refused: settlement record cap reached for this rule (512); records are never pruned, so new settlements are refused",
+  "replay_first": "refused: settlement id already settled",
+  "records_after_refusals": 512,
+  "bob_payments_read": 512
+ },
+ "scale_full_book": {
+  "rules": 4096,
+  "snapshot_bytes": 3801111,
+  "restore_s_median": 0.0628,
+  "root_cached_s_median": 0.0,
+  "restore_plus_cold_root_s_median": 0.164,
+  "payee_scan_s_median": 0.0459,
+  "payee_entries": 4096,
+  "due_scan_s_median": 0.0507,
+  "due_after_settle": 0,
+  "loadavg": [
+   2.26,
+   2.36,
+   2.54
+  ]
+ }
+}

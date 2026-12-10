@@ -1,0 +1,526 @@
+diff -ruN '--exclude=__pycache__' tree-pristine/commands/getpayouts.py tree/commands/getpayouts.py
+--- tree-pristine/commands/getpayouts.py	2026-12-10 12:30:47.449886276 +0000
++++ tree/commands/getpayouts.py	2026-12-10 13:38:25.624881438 +0000
+@@ -1,11 +1,14 @@
+ """The payout rule installed by an address (Bounty 01, issue #63).
+ 
+ Reports the rule's declared caps and recipient set, its current
+-period spend and settled settlement ids, and the semantics a wallet
+-needs to predict an execution: legs are chosen by the owner's rule
+-by index into the declared set, both caps bind, a settlement id
+-settles at most once. Read from the persisted tip tables, like
+-getroutes.
++period spend and settled settlement ids, the payments this address
++has received as a payee (each settlement's structured record --
++payer, rule, settlement id, block, amount -- read by the payee's
++own address from root-covered book state), and the semantics a
++wallet needs to predict an execution: legs are chosen by the
++owner's rule by index into the declared set, both caps bind, a
++settlement id settles at most once. Read from the persisted tip
++tables, like getroutes.
+ """
+ import api_response
+ 
+@@ -16,6 +19,9 @@
+     "legs": "rule_outputs_recipient_index_and_amount",
+     "caps": "per_execution_and_per_period_both_bind",
+     "settlement": "settlement_id_settles_at_most_once",
++    "payment_record": "structured_record_root_covered_per_settlement",
++    "payee_read": "payments_received_by_address_names_payer",
++    "record_cap": "512_records_per_rule_fail_closed_never_pruned",
+     "fee": "executor_pays_the_standard_fee",
+     "max_recipients": 8,
+     "max_legs": 4,
+@@ -34,7 +40,9 @@
+ 
+     view = TipAdmissionView()
+     row = view.get_payout_rule(address)
+-    data = {"payout_rule": None, "semantics": SEMANTICS}
++    data = {"payout_rule": None,
++            "payments_received": view.get_payout_payments(address),
++            "semantics": SEMANTICS}
+     if row is not None:
+         data["payout_rule"] = {
+             "rule_id": row["rule_id"],
+@@ -47,6 +55,7 @@
+             "period_index": row["period_index"],
+             "spent_in_period": row["spent_in_period"],
+             "settled_count": len(row["settlements"]),
++            "records_count": len(row.get("records") or []),
+             "due": row["due"],
+             "on_arrival": row["on_arrival"],
+             "locked": row["locked"],
+diff -ruN '--exclude=__pycache__' tree-pristine/consensus/engine.py tree/consensus/engine.py
+--- tree-pristine/consensus/engine.py	2026-12-10 12:54:07.213701254 +0000
++++ tree/consensus/engine.py	2026-12-10 13:38:12.551461867 +0000
+@@ -3283,6 +3283,7 @@
+                             pending_payout_settle = (
+                                 owner, settlement_id, total,
+                                 int(block_timestamp or 0), held_delta,
++                                list(legs),
+                             )
+                             tx_receipt["logs"].append(
+                                 "Payout executed: " + settlement_id
+@@ -4110,9 +4111,13 @@
+                     tx_receipt["payout_event"] = (
+                         pending_payout_remove_owner, "removed")
+                 elif pending_payout_settle is not None:
+-                    s_owner, s_id, s_total, s_ts, s_held = pending_payout_settle
++                    (s_owner, s_id, s_total, s_ts, s_held,
++                     s_legs) = pending_payout_settle
+                     _lifecycle_for_write().payout_rules.settle(
+-                        s_owner, s_id, s_total, ts=s_ts, held_delta=s_held)
++                        s_owner, s_id, s_total, ts=s_ts, held_delta=s_held,
++                        block=(int(block_height)
++                               if isinstance(block_height, int) else None),
++                        legs=s_legs)
+                     tx_receipt["payout_event"] = (s_id, "executed")
+                 if arrival_credits:
+                     # Arrival trigger (receive routes, #35): a credit
+@@ -4152,7 +4157,11 @@
+                         _lifecycle_for_write().payout_rules.settle(
+                             a_owner, a_sid, a_total,
+                             ts=int(block_timestamp or 0),
+-                            held_delta=held_amount(a_legs))
++                            held_delta=held_amount(a_legs),
++                            block=(int(block_height)
++                                   if isinstance(block_height, int)
++                                   else None),
++                            legs=a_legs)
+                         tx_receipt["payout_event"] = (a_sid, "executed")
+                         tx_receipt["logs"].append(
+                             "Payout arrival settled: " + a_sid)
+@@ -4330,9 +4339,18 @@
+                     if not c_legs:
+                         # Fire verdict 0: the clause skipped this
+                         # period. Consume the due point so it does
+-                        # not refire on the next block.
+-                        _clock_book.settle_clock_skip(
+-                            c_owner, c_sid, ts=_clock_ts)
++                        # not refire on the next block. At the
++                        # settlement-record cap the skip cannot be
++                        # recorded, so the due point stays open and
++                        # is retried -- fail-closed, never silent.
++                        try:
++                            _clock_book.settle_clock_skip(
++                                c_owner, c_sid, ts=_clock_ts,
++                                block=(int(block_height)
++                                       if isinstance(block_height, int)
++                                       else None))
++                        except PayoutShapeError:
++                            pass
+                         continue
+                     if (c_state.terms.max_total is not None
+                             and c_state.total_spent + c_total
+@@ -4358,7 +4376,11 @@
+                             )
+                         _clock_book.settle_clock(
+                             c_owner, c_sid, c_total, ts=_clock_ts,
+-                            held_delta=-c_total)
++                            held_delta=-c_total,
++                            block=(int(block_height)
++                                   if isinstance(block_height, int)
++                                   else None),
++                            legs=c_legs, verdict="refund")
+                         continue
+                     target_balances[c_owner] = _balance_of(c_owner) - c_total
+                     for c_recipient, c_amount in c_legs:
+@@ -4369,7 +4391,11 @@
+                         )
+                     _clock_book.settle_clock(
+                         c_owner, c_sid, c_total, ts=_clock_ts,
+-                        held_delta=held_amount(c_legs))
++                        held_delta=held_amount(c_legs),
++                        block=(int(block_height)
++                               if isinstance(block_height, int)
++                               else None),
++                        legs=c_legs)
+                 if _sweep_complete:
+                     if _clock_book.sweep_cursor is not None:
+                         _clock_book.set_sweep_cursor(None)
+diff -ruN '--exclude=__pycache__' tree-pristine/consensus/facade.py tree/consensus/facade.py
+--- tree-pristine/consensus/facade.py	2026-12-10 12:30:47.451126688 +0000
++++ tree/consensus/facade.py	2026-12-10 13:38:22.156111902 +0000
+@@ -477,9 +477,9 @@
+                     "SELECT rule_id, max_per_execution, max_per_period, "
+                     "recipients_json, period_kind, anchor_ts, "
+                     "sequence_number, period_index, spent_in_period, "
+-                    "settlements_json, due, on_arrival, locked, "
+-                    "end_period_index, max_fires, max_total, held, "
+-                    "held_drawn_total, fires, total_spent "
++                    "settlements_json, records_json, due, on_arrival, "
++                    "locked, end_period_index, max_fires, max_total, "
++                    "held, held_drawn_total, fires, total_spent "
+                     "FROM payout_rules_v1 "
+                     "WHERE owner_pubkey = ?",
+                     (owner_pubkey,),
+@@ -501,19 +501,56 @@
+             "period_index": int(row[7]),
+             "spent_in_period": int(row[8]),
+             "settlements": _json.loads(row[9]),
+-            "due": bool(row[10]),
+-            "on_arrival": bool(row[11]),
+-            "locked": bool(row[12]),
+-            "end_period_index": (None if row[13] is None
+-                                 else int(row[13])),
+-            "max_fires": (None if row[14] is None else int(row[14])),
+-            "max_total": (None if row[15] is None else int(row[15])),
+-            "held": int(row[16]),
+-            "held_drawn_total": int(row[17]),
+-            "fires": int(row[18]),
+-            "total_spent": int(row[19]),
++            "records": _json.loads(row[10] or "[]"),
++            "due": bool(row[11]),
++            "on_arrival": bool(row[12]),
++            "locked": bool(row[13]),
++            "end_period_index": (None if row[14] is None
++                                 else int(row[14])),
++            "max_fires": (None if row[15] is None else int(row[15])),
++            "max_total": (None if row[16] is None else int(row[16])),
++            "held": int(row[17]),
++            "held_drawn_total": int(row[18]),
++            "fires": int(row[19]),
++            "total_spent": int(row[20]),
+         }
+ 
++    def get_payout_payments(self, payee_pubkey: str) -> list:
++        """Recorded payment legs paying this address, by address.
++
++        The payee read: every installed rule's settlement records
++        (root-covered book state, persisted in the canonical rows)
++        scanned for legs naming the payee; each entry names the
++        payer owner, the rule, the settlement id, the block, and
++        the amount received. Same scan shape as
++        PayoutBook.payments_to over the persisted rows.
++        """
++        try:
++            with db._db_lock:
++                rows = db._db_conn.execute(
++                    "SELECT rule_id, owner_pubkey, records_json "
++                    "FROM payout_rules_v1 ORDER BY owner_pubkey"
++                ).fetchall()
++        except Exception:
++            return []
++        import json as _json
++        out = []
++        for rule_id, owner, records_json in rows:
++            for record in _json.loads(records_json or "[]"):
++                amount = sum(int(a) for recipient, a in record["legs"]
++                             if recipient == payee_pubkey)
++                if amount:
++                    out.append({
++                        "payer": owner,
++                        "rule_id": rule_id,
++                        "settlement_id": record["id"],
++                        "block": record["block"],
++                        "amount": amount,
++                        "legs": [list(leg) for leg in record["legs"]],
++                        "verdict": record["verdict"],
++                    })
++        return out
++
+     def payout_rule_count(self) -> int:
+         return self._retractable_scalar("SELECT COUNT(*) FROM payout_rules_v1")
+ 
+diff -ruN '--exclude=__pycache__' tree-pristine/consensus/payouts.py tree/consensus/payouts.py
+--- tree-pristine/consensus/payouts.py	2026-12-10 12:33:07.958399542 +0000
++++ tree/consensus/payouts.py	2026-12-10 13:38:08.442621635 +0000
+@@ -127,6 +127,22 @@
+ # its length is capped at parse time; otherwise one execution
+ # could bloat consensus state with an arbitrarily long key.
+ MAX_SETTLEMENT_ID_LEN = 128
++# Structured payment records (maintainer criterion, 10 Dec 2026):
++# every settlement also writes a record {id, block, legs, verdict}
++# into the rule's book state, root-covered with the settlements
++# list, so what a step paid -- which recipient, how much, in which
++# block -- is under the block's state hash and readable by the
++# payee by its own address, not only reconstructible by replay.
++# Records are never pruned; the bound is fail-closed like the
++# submitted cap: at most this many records per rule installation,
++# after which a new settlement is refused with the cap named
++# instead of an old payment record being forgotten. The cap is
++# additional to the pays-once key retention above (submitted and
++# clock-family keys never pruned, arrival keys pruned to
++# MAX_SETTLEMENTS_KEPT): a refused settlement pays nothing and
++# records nothing, so pays-once is never reopened by the record
++# bound. Reinstall resets records with the rest of the row.
++MAX_SETTLEMENT_RECORDS = 512
+ MAX_PAYOUT_RULES = 4096
+ 
+ #: Executor identity for node-initiated settlements (clock and
+@@ -285,6 +301,11 @@
+     period_index: int = -1
+     spent_in_period: int = 0
+     settlements: List[str] = field(default_factory=list)
++    # Structured payment records, one per settlement, in settle
++    # order: {"id", "block", "legs": [[recipient, amount], ...],
++    # "verdict"}. Root-covered and serialized with the book (see
++    # MAX_SETTLEMENT_RECORDS); the payee read scans these.
++    records: List[dict] = field(default_factory=list)
+     # Clock-trigger accounting, across all periods: how much the
+     # clock has paid in total and how many times it has fired. The
+     # rule's end conditions read these, never the period counters.
+@@ -315,7 +336,27 @@
+     def already_settled(self, settlement_id: str) -> bool:
+         return settlement_id in self.settlements
+ 
+-    def record_settlement(self, settlement_id: str, total: int) -> None:
++    def record_capacity_error(self) -> Optional[str]:
++        """Why a new settlement record cannot be written, or None.
++
++        Fail-closed (see MAX_SETTLEMENT_RECORDS): a full record
++        list refuses the settlement, named, rather than forgetting
++        an old payment record.
++        """
++        if len(self.records) >= MAX_SETTLEMENT_RECORDS:
++            return (
++                "settlement record cap reached for this rule "
++                f"({MAX_SETTLEMENT_RECORDS}); records are never "
++                "pruned, so new settlements are refused")
++        return None
++
++    def record_settlement(self, settlement_id: str, total: int, *,
++                          block: Optional[int] = None,
++                          legs: Sequence[Tuple[str, int]] = (),
++                          verdict: str = "paid") -> None:
++        error = self.record_capacity_error()
++        if error is not None:
++            raise PayoutShapeError(error)
+         self.settlements.append(settlement_id)
+         # Prune arrival keys only, oldest first (see
+         # MAX_SUBMITTED_SETTLEMENTS): submitted and clock-family
+@@ -327,6 +368,13 @@
+             drop = set(arrival[:excess])
+             self.settlements = [s for i, s in enumerate(self.settlements)
+                                 if i not in drop]
++        self.records.append({
++            "id": settlement_id,
++            "block": block,
++            "legs": [[recipient, int(amount)]
++                     for recipient, amount in legs],
++            "verdict": verdict,
++        })
+         self.spent_in_period += total
+ 
+ 
+@@ -515,6 +563,9 @@
+             raise PayoutShapeError("a settlement id is required")
+         if state.already_settled(settlement_id):
+             raise PayoutShapeError("settlement id already settled")
++        record_error = state.record_capacity_error()
++        if record_error is not None:
++            raise PayoutShapeError(record_error)
+         if settlement_id.startswith("submitted:"):
+             kept = sum(1 for s in state.settlements
+                        if s.startswith("submitted:"))
+@@ -534,8 +585,14 @@
+         return total
+ 
+     def settle(self, owner: str, settlement_id: str, total: int, *, ts: int,
+-               held_delta: int = 0) -> None:
++               held_delta: int = 0, block: Optional[int] = None,
++               legs: Sequence[Tuple[str, int]] = (),
++               verdict: str = "paid") -> None:
+         state = self._rules[owner]
++        # Capacity first: a refused record must not move held.
++        error = state.record_capacity_error()
++        if error is not None:
++            raise PayoutShapeError(error)
+         state.roll_period(ts)
+         if state.held + held_delta < 0:
+             raise PayoutShapeError("held balance cannot go negative")
+@@ -544,30 +601,67 @@
+             # Money left the held balance: the clause's end
+             # condition reads this counter (i32).
+             state.held_drawn_total += -held_delta
+-        state.record_settlement(settlement_id, total)
++        state.record_settlement(settlement_id, total, block=block,
++                                legs=legs, verdict=verdict)
+         self._root_cache = None
+ 
+     def settle_clock(self, owner: str, settlement_id: str, total: int,
+-                     *, ts: int, held_delta: int = 0) -> None:
++                     *, ts: int, held_delta: int = 0,
++                     block: Optional[int] = None,
++                     legs: Sequence[Tuple[str, int]] = (),
++                     verdict: str = "paid") -> None:
+         """Settle a clock firing: `settle` plus the firing counters
+         the end conditions read."""
+         self.settle(owner, settlement_id, total, ts=ts,
+-                    held_delta=held_delta)
++                    held_delta=held_delta, block=block, legs=legs,
++                    verdict=verdict)
+         state = self._rules[owner]
+         state.fires += 1
+         state.total_spent += total
+         self._root_cache = None
+ 
+     def settle_clock_skip(self, owner: str, settlement_id: str,
+-                          *, ts: int) -> None:
++                          *, ts: int,
++                          block: Optional[int] = None) -> None:
+         """Record an explicit skip (fire verdict 0): the due point
+         is consumed -- the settlement id is on the books -- but no
+-        firing is counted and nothing is spent."""
++        firing is counted and nothing is spent. The skip writes a
++        record like any settlement; at the record cap it raises
++        and the due point stays unconsumed."""
+         state = self._rules[owner]
+         state.roll_period(ts)
+-        state.record_settlement(settlement_id, 0)
++        state.record_settlement(settlement_id, 0, block=block,
++                                legs=(), verdict="skip")
+         self._root_cache = None
+ 
++    def payments_to(self, payee: str) -> List[dict]:
++        """Every recorded payment leg paying `payee`, by address.
++
++        Scans the installed rules' records in owner order, settle
++        order within a rule. Each entry names the payer (the rule
++        owner), the rule, the settlement id, the block, and the
++        amount this payee received in that settlement, with the
++        settlement's full legs. Held legs name the rule's held
++        balance, not an address, so they never match a payee.
++        """
++        out = []
++        for owner in sorted(self._rules):
++            state = self._rules[owner]
++            for record in state.records:
++                amount = sum(int(a) for recipient, a in record["legs"]
++                             if recipient == payee)
++                if amount:
++                    out.append({
++                        "payer": owner,
++                        "rule_id": state.terms.rule_id,
++                        "settlement_id": record["id"],
++                        "block": record["block"],
++                        "amount": amount,
++                        "legs": [list(leg) for leg in record["legs"]],
++                        "verdict": record["verdict"],
++                    })
++        return out
++
+     def root(self) -> str:
+         if self._root_cache is None:
+             rows = []
+@@ -578,6 +672,7 @@
+                     "period_index": st.period_index,
+                     "spent_in_period": st.spent_in_period,
+                     "settlements": list(st.settlements),
++                    "records": _records_payload(st.records),
+                     "total_spent": st.total_spent,
+                     "fires": st.fires,
+                     "held": st.held,
+@@ -605,6 +700,7 @@
+                 "period_index": st.period_index,
+                 "spent_in_period": st.spent_in_period,
+                 "settlements": list(st.settlements),
++                "records": _records_payload(st.records),
+                 "total_spent": st.total_spent,
+                 "fires": st.fires,
+                 "held": st.held,
+@@ -652,6 +748,7 @@
+             state.period_index = int(row["period_index"])
+             state.spent_in_period = int(row["spent_in_period"])
+             state.settlements = [str(s) for s in row["settlements"]]
++            state.records = _records_payload(row.get("records") or [])
+             state.total_spent = int(row.get("total_spent", 0))
+             state.fires = int(row.get("fires", 0))
+             state.held = int(row.get("held", 0))
+@@ -660,6 +757,20 @@
+         return book
+ 
+ 
++def _records_payload(records: Sequence[dict]) -> List[dict]:
++    """Records in canonical form, for the root, the snapshot rows,
++    and restore -- one shape everywhere, so a restored book roots
++    byte-identically to the book that was snapshotted."""
++    return [{
++        "id": str(record["id"]),
++        "block": (None if record.get("block") is None
++                  else int(record["block"])),
++        "legs": [[str(recipient), int(amount)]
++                 for recipient, amount in record.get("legs") or []],
++        "verdict": str(record.get("verdict") or "paid"),
++    } for record in records]
++
++
+ def _terms_payload(terms: PayoutTerms) -> dict:
+     return {
+         "rule_id": terms.rule_id,
+diff -ruN '--exclude=__pycache__' tree-pristine/db.py tree/db.py
+--- tree-pristine/db.py	2026-12-10 12:30:47.605255550 +0000
++++ tree/db.py	2026-12-10 13:38:18.544214107 +0000
+@@ -493,6 +493,7 @@
+                     period_index      INTEGER NOT NULL,
+                     spent_in_period   INTEGER NOT NULL,
+                     settlements_json  TEXT NOT NULL,
++                    records_json      TEXT NOT NULL DEFAULT '[]',
+                     due               INTEGER NOT NULL DEFAULT 0,
+                     on_arrival        INTEGER NOT NULL DEFAULT 0,
+                     locked            INTEGER NOT NULL DEFAULT 0,
+@@ -524,6 +525,7 @@
+                 ("end_period_index", "INTEGER"),
+                 ("max_fires", "INTEGER"),
+                 ("max_total", "INTEGER"),
++                ("records_json", "TEXT NOT NULL DEFAULT '[]'"),
+                 ("held", "INTEGER NOT NULL DEFAULT 0"),
+                 ("held_drawn_total", "INTEGER NOT NULL DEFAULT 0"),
+                 ("fires", "INTEGER NOT NULL DEFAULT 0"),
+@@ -2764,10 +2766,11 @@
+             '(rule_id, owner_pubkey, max_per_execution, max_per_period, '
+             'recipients_json, period_kind, anchor_ts, sequence_number, '
+             'period_index, spent_in_period, settlements_json, '
+-            'due, on_arrival, locked, end_period_index, max_fires, '
+-            'max_total, held, held_drawn_total, fires, total_spent) '
++            'records_json, due, on_arrival, locked, end_period_index, '
++            'max_fires, max_total, held, held_drawn_total, fires, '
++            'total_spent) '
+             'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '
+-            '?, ?, ?, ?, ?)',
++            '?, ?, ?, ?, ?, ?)',
+             (
+                 row['rule_id'],
+                 row['owner'],
+@@ -2780,6 +2783,7 @@
+                 int(row['period_index']),
+                 int(row['spent_in_period']),
+                 json.dumps(list(row['settlements'])),
++                json.dumps(list(row.get('records') or [])),
+                 1 if row.get('due') else 0,
+                 1 if row.get('on_arrival') else 0,
+                 1 if row.get('locked') else 0,
+@@ -2806,8 +2810,9 @@
+             'SELECT rule_id, owner_pubkey, max_per_execution, max_per_period, '
+             'recipients_json, period_kind, anchor_ts, sequence_number, '
+             'period_index, spent_in_period, settlements_json, '
+-            'due, on_arrival, locked, end_period_index, max_fires, '
+-            'max_total, held, held_drawn_total, fires, total_spent '
++            'records_json, due, on_arrival, locked, end_period_index, '
++            'max_fires, max_total, held, held_drawn_total, fires, '
++            'total_spent '
+             'FROM payout_rules_v1 ORDER BY owner_pubkey'
+         ).fetchall()
+     out = []
+@@ -2819,13 +2824,14 @@
+             'period_kind': int(r[5]), 'anchor_ts': int(r[6]),
+             'sequence_number': int(r[7]), 'period_index': int(r[8]),
+             'spent_in_period': int(r[9]), 'settlements': json.loads(r[10]),
+-            'due': bool(r[11]), 'on_arrival': bool(r[12]),
+-            'locked': bool(r[13]),
+-            'end_period_index': (None if r[14] is None else int(r[14])),
+-            'max_fires': (None if r[15] is None else int(r[15])),
+-            'max_total': (None if r[16] is None else int(r[16])),
+-            'held': int(r[17]), 'held_drawn_total': int(r[18]),
+-            'fires': int(r[19]), 'total_spent': int(r[20]),
++            'records': json.loads(r[11] or '[]'),
++            'due': bool(r[12]), 'on_arrival': bool(r[13]),
++            'locked': bool(r[14]),
++            'end_period_index': (None if r[15] is None else int(r[15])),
++            'max_fires': (None if r[16] is None else int(r[16])),
++            'max_total': (None if r[17] is None else int(r[17])),
++            'held': int(r[18]), 'held_drawn_total': int(r[19]),
++            'fires': int(r[20]), 'total_spent': int(r[21]),
+         })
+     # K-05: re-attach the sweep cursor sentinel, when one was stored,
+     # so PayoutBook.restore rebuilds the book with its cursor intact.

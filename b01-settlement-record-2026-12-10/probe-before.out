@@ -1,0 +1,42 @@
+{
+ "tree": "tree-pristine",
+ "has_records": false,
+ "has_payments_to": false,
+ "rule_id": "9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4",
+ "after_clock": {
+  "bob": 500,
+  "alice": 9500,
+  "settlements": [
+   "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0"
+  ],
+  "root_changed": true
+ },
+ "after_arrival": {
+  "credit_accepted": true,
+  "bob": 1000,
+  "alice": 10000,
+  "settlements": [
+   "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0",
+   "arrival:credit-1"
+  ],
+  "root_changed": true
+ },
+ "after_submitted": {
+  "accepted": true,
+  "receipt": {
+   "logs": [
+    "Payout executed: submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1"
+   ],
+   "reason": null
+  },
+  "bob": 1300,
+  "carol": 200,
+  "alice": 9500,
+  "settlements": [
+   "clock:9548cf678fec4e7c4ae30ba7afb8dd2524c8dfb2de8b8033fa58646473fd44e4:0",
+   "arrival:credit-1",
+   "submitted:87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a:invoice-1"
+  ],
+  "root_changed": true
+ }
+}
