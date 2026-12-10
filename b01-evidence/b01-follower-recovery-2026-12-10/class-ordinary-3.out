@@ -1,0 +1,5 @@
+[ordinary-3 genesis] setup 
+[ordinary-3 advance] proposer_advanced 
+[ordinary-3 adoption] follower_sync 
+[ordinary-3 parity] db_parity 
+[ordinary-3 end] done 

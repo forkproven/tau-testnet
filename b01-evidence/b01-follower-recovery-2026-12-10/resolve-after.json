@@ -1,0 +1,129 @@
+{
+ "db": "resolve-tree/data/node.db",
+ "canonical_head_hash": "825a74f115cd6491a9180504a4a5ad4d3af8d3dd206a07f89b140ba89e309024",
+ "canonical_head_number": "9",
+ "blocks": [
+  {
+   "number": 0,
+   "hash": "6ba12d0a3d7820eacace80f3374b31dbcc026e6416ae18b867cd83239de1eadc",
+   "timestamp": 0,
+   "state_hash": "ab9bd4131fee6948b9f934e1e225cd8364dd99d4e06b48ccbc10f0ce340462c8"
+  },
+  {
+   "number": 1,
+   "hash": "bf85c993186b21f8136d690f26c4c4a1e4481f4f3bdb404ea6772f3d7ca03153",
+   "timestamp": 1795176000,
+   "state_hash": "bc94ef75fb85ce9eda131200b10b7ee655b60c7259aa575c69f523c0e9f92ad9"
+  },
+  {
+   "number": 2,
+   "hash": "3b1cd80028a6849657bcbfabfd5985376bbcd659916989db90cedaf7ebf92fe1",
+   "timestamp": 1795176000,
+   "state_hash": "a43d8b01b85b34b9c8e7751c33f116077ee3135734fff0c12945e59a3aac7c4e"
+  },
+  {
+   "number": 3,
+   "hash": "4c56bf8dcea1ff6f37a983a639e6c3e584f9ae307460bcd8b36bfbd7cc82a059",
+   "timestamp": 1795176000,
+   "state_hash": "c34f511b654846edd1c4c34f7edcd263e8f1d42a5930402023d352c71fe898c1"
+  },
+  {
+   "number": 4,
+   "hash": "3f7dd35a949daae5e18595f928ec082bd289b7d01f51c09a74fa3e756eb962f8",
+   "timestamp": 1797422400,
+   "state_hash": "b85d2879039fa581f4b26f63d3f052332fb1ae8ba736a93ab8e8e6ea4dc6cb87"
+  },
+  {
+   "number": 5,
+   "hash": "ef1706c4fcd6603ec7eeee8179c924c206334fae99c6fd8ad0b6f208cd651de0",
+   "timestamp": 1798027200,
+   "state_hash": "e180e523e833ca8280a24f77fb480b60e8d4c4fa7902ec23208dd5cc618c0739"
+  },
+  {
+   "number": 6,
+   "hash": "3ac8f6588a97484b24d65ca039053813366c3f678b84a6eca9f830a98d696113",
+   "timestamp": 1798027200,
+   "state_hash": "4658c29e8ff47ecf8f4b979d01bfea4232472556fc1bef6680b89b592fb45b74"
+  },
+  {
+   "number": 7,
+   "hash": "55e258739b3a2c802046d9136e974576f0e8e755f68052087b85ca6a213f4caa",
+   "timestamp": 1798030800,
+   "state_hash": "92643e0b6a2a5574beec8e808958a7f5c308339f9a4300975c15517c8bfd7a0d"
+  },
+  {
+   "number": 8,
+   "hash": "7d21df36c0ec52b113c62a57df84e992d2dfafe748e8c0d92521f9521d6d8c2b",
+   "timestamp": 1798113600,
+   "state_hash": "bef42a479d3f565b5055528244c86ab1d2db3e132279fc7d118beb0a7ae04b26"
+  },
+  {
+   "number": 9,
+   "hash": "825a74f115cd6491a9180504a4a5ad4d3af8d3dd206a07f89b140ba89e309024",
+   "timestamp": 1798117200,
+   "state_hash": "605f790d91c5b071a2472822a2f0afc9202d6eb30394478959e8a85f69366e43"
+  }
+ ],
+ "stored_tip": {
+  "number": 9,
+  "hash": "825a74f115cd6491a9180504a4a5ad4d3af8d3dd206a07f89b140ba89e309024",
+  "timestamp": 1798117200,
+  "state_hash": "605f790d91c5b071a2472822a2f0afc9202d6eb30394478959e8a85f69366e43"
+ },
+ "accounts": {
+  "87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a": [
+   2450,
+   0
+  ],
+  "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657": [
+   9980,
+   2
+  ],
+  "9210ccbe817572487f47b25f312674bfa982b1b55dca8b0f6fc710a84682c2269624ab3b450dd487850627e719020308": [
+   111,
+   0
+  ],
+  "a77febc9bf5dd851414c5771b9cd5f02f5775bf22fb822407be48f5fcea9c2d68b1efb6ba2b19fff7f6c69bc95338879": [
+   50,
+   0
+  ],
+  "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac": [
+   995940,
+   6
+  ],
+  "b3b51f5a226a938d99ff8b65f67e825c3ac6e16e0ea3bdbbfa4a03111d9d7759b8897ba50a0984ab49817a603ebd542e": [
+   10769,
+   3
+  ],
+  "f427fbf4cb8cc5ebcfc50add98ba574b94c03b1e32626e2e50cf60ba5e0a6d0c42d3ed702c2e0eeef7fae29bc4f3d2f9": [
+   1000000,
+   0
+  ]
+ },
+ "tau_journal_v1_count": 25,
+ "block_commits_v1_count": 10,
+ "payout_events_count": 5,
+ "payout_events_max_block": 8,
+ "payout_rules": [
+  {
+   "rule_id": "45f08c3ba7aa4e9d78302d3225395ee41b175789611e2497674fb9ea738cbd49",
+   "owner_pubkey": "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657",
+   "period_index": 4,
+   "spent_in_period": 1000,
+   "held": 600,
+   "held_drawn_total": 0,
+   "fires": 0,
+   "total_spent": 0
+  },
+  {
+   "rule_id": "700dc6e442426488663dabae5f03543210c5979be80af74a8834e74df9489715",
+   "owner_pubkey": "b3b51f5a226a938d99ff8b65f67e825c3ac6e16e0ea3bdbbfa4a03111d9d7759b8897ba50a0984ab49817a603ebd542e",
+   "period_index": 4,
+   "spent_in_period": 500,
+   "held": 100,
+   "held_drawn_total": 0,
+   "fires": 0,
+   "total_spent": 0
+  }
+ ]
+}

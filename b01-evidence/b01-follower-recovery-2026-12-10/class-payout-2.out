@@ -1,0 +1,5 @@
+[payout-2 genesis] setup 
+[payout-2 advance] proposer_advanced 
+[payout-2 adoption] follower_sync 
+[payout-2 parity] db_parity 
+[payout-2 end] done 

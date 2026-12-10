@@ -1,0 +1,29 @@
+INFO db Database initialized at data/node.db
+INFO db Database initialized at data/node.db
+DEBUG tau_native Appending missing '.' to spec for native interpreter compatibility.
+INFO tau_shrink tau_shrink: shrunk 0 literals, streams=[3, 4], width=bv[8]
+INFO tau_native Found native tau module in PYTHONPATH
+INFO tau_authority authoritative evaluator reconstructed from 19 committed journal entries
+DEBUG chain_state compute_accounts_hash: 7b5c2f31fa2ac2f2426199312b8022a672c48e107d2ce62622a0f16681e436ff len=1464 content={"balances":{"87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525...
+DEBUG tau_native Appending missing '.' to spec for native interpreter compatibility.
+INFO tau_authority proposal block-7 runs on the authoritative worker (lent)
+DEBUG chain_state compute_accounts_hash: 2be52f2bd446a045fb53998573ae076dd57f6dc4f50668a659d5f0f654558ac0 len=1464 content={"balances":{"87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525...
+WARNING tau_authority authoritative evaluator unavailable: superseded by committed block 55e258739b3a
+DEBUG chain_state compute_accounts_hash: 2be52f2bd446a045fb53998573ae076dd57f6dc4f50668a659d5f0f654558ac0 len=1464 content={"balances":{"87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525...
+DEBUG tau_native Appending missing '.' to spec for native interpreter compatibility.
+INFO tau_authority proposal block-8 runs on the authoritative worker (lent)
+DEBUG chain_state compute_accounts_hash: fd07fc23f8cad24012fc1a1199b1b84037587cce0717b477e2ba42175fe6fd92 len=1466 content={"balances":{"87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525...
+WARNING tau_authority authoritative evaluator unavailable: superseded by committed block 7d21df36c0ec
+DEBUG chain_state compute_accounts_hash: fd07fc23f8cad24012fc1a1199b1b84037587cce0717b477e2ba42175fe6fd92 len=1466 content={"balances":{"87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525...
+DEBUG tau_native Appending missing '.' to spec for native interpreter compatibility.
+INFO tau_authority proposal block-9 runs on the authoritative worker (lent)
+DEBUG chain_state compute_accounts_hash: cd4dc38989541b5d62f412ca4cec2d605c4c292061a0995c157d92c07a9ae6ff len=1466 content={"balances":{"87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525...
+WARNING tau_authority authoritative evaluator unavailable: superseded by committed block 825a74f115cd
+DEBUG db Removed 2 transactions from mempool by hash
+DEBUG chain_state compute_accounts_hash: cd4dc38989541b5d62f412ca4cec2d605c4c292061a0995c157d92c07a9ae6ff len=1466 content={"balances":{"87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525...
+[DEBUG][chain_state] > initialize_persistent_state started
+[INFO][chain_state] State loaded successfully. Last known block hash: '3ac8f6588a97484b...'
+[DEBUG][chain_state] Verifying consistency between loaded state and blockchain head...
+[INFO][chain_state] Persistent state is consistent and up-to-date with the blockchain.
+[DEBUG][chain_state] > initialize_persistent_state finished
+RESULT_JSON {"experiment": "resolving-maybe_update_canonical_head", "init_s": 0.0, "head_after_init": {"number": 6, "hash": "3ac8f6588a97484b24d65ca039053813366c3f678b84a6eca9f830a98d696113", "state_hash": "4658c29e8ff47ecf8f4b979d01bfea4232472556fc1bef6680b89b592fb45b74"}, "authority_state": "ACTIVE", "authority_init_s": 0.0, "maybe_update_return": "True", "maybe_update_s": 0.0, "head_after_call": {"number": 9, "hash": "825a74f115cd6491a9180504a4a5ad4d3af8d3dd206a07f89b140ba89e309024", "state_hash": "605f790d91c5b071a2472822a2f0afc9202d6eb30394478959e8a85f69366e43"}, "recomputed_state_hash": "605f790d91c5b071a2472822a2f0afc9202d6eb30394478959e8a85f69366e43", "recomputed_matches_head_header": true, "engine_state_hash": "605f790d91c5b071a2472822a2f0afc9202d6eb30394478959e8a85f69366e43", "balances": {"87c1eb5b0ed80bb4c511bdbbacab86c6c30e4efb96ce6356f87e5af95db834950f58236fb4bd1e213e8525ea3b62673a": "2450", "8e7bb4c3e306117b06a19e209adb62b24b17cdc278e184fed10dc475552758b5fbc96bdddce5b27a83d5eb2dc4bbe657": "9980", "9210ccbe817572487f47b25f312674bfa982b1b55dca8b0f6fc710a84682c2269624ab3b450dd487850627e719020308": "111", "a77febc9bf5dd851414c5771b9cd5f02f5775bf22fb822407be48f5fcea9c2d68b1efb6ba2b19fff7f6c69bc95338879": "50", "ab86d2f93abed25a5d676dbc6f0196d4bea1b377254bd63350f97b254b3b0b6aca36e407d50ad2d26abd6ec625e14cac": "995940", "b3b51f5a226a938d99ff8b65f67e825c3ac6e16e0ea3bdbbfa4a03111d9d7759b8897ba50a0984ab49817a603ebd542e": "10769", "f427fbf4cb8cc5ebcfc50add98ba574b94c03b1e32626e2e50cf60ba5e0a6d0c42d3ed702c2e0eeef7fae29bc4f3d2f9": "1000000"}, "total_s": 0.0}

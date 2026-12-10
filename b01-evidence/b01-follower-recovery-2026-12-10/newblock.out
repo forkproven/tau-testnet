@@ -1,0 +1,6 @@
+[newblock restore-stuck] setup
+[newblock reconnect-confirm-stuck] recovery
+[newblock seal-block7] action
+[newblock adopt-after-new-block] recovery
+[newblock parity] db_parity
+[newblock end] done
