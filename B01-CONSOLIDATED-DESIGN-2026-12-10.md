@@ -1,0 +1,818 @@
+# Bounty 01 programmable payments — consolidated design (forkproven)
+
+One text. This file states the final state of the design as of
+2026-12-10, consolidating the revision response (comment 7582763120)
+and supplements 1–8 (7584079382, 7584736271, 7586042306, 7586419742,
+7586879153, 7587982383, 7588271548, 7588591307) on issue #34, plus
+six statements closed by a further internal audit recorded here for
+the first time (section 12). Where this file and an earlier comment
+conflict, this file wins. Every claim below points at the comment
+and the measured record behind it (section 14). Numbers are exact
+from those records; proposals are labelled proposals, and nothing
+unmeasured is claimed as measured. No approval is claimed; no
+implementation pull request is opened before a design decision.
+
+Base: main `569b09de`. Evidence branch `b01-evidence-2026-12-09`;
+rebased tree branch `b01-implementation-569` (base `569b09de`, head
+`4cf1d00f`). Regression over the seven payout/B01 test files:
+43 passed, 3 skipped, identical from supplement 4 through 8.
+
+## 1. Model: policy in the rule, machinery in the node
+
+Changeable by re-offer/re-install without changing the node: caps,
+time-lock threshold, end condition (final period, max fires, or max
+total), period anchor and kind, settlement-window bounds, and
+recipients (re-pointing needs the destination's signature, proven on
+the node). Not changeable by a rule: the 31st-to-last-day calendar
+clamp, the refund sweep as a mechanism (the clause only decides the
+verdict), the sweep, the meter, the cursor, book-fact feeding, and
+the fee model. Stated plainly: this design has node-side machinery —
+book, sweep, calendar; every policy value lives in the rule. A strict
+"no node code beyond the engine" reading is not met if that is what
+is required. (Revision §1; 7582763120.)
+
+Clause outputs become transfers only through the payout staging
+branch. Legs settle in the block-end sweep of the same block apply,
+debited to the rule owner from the owner's own settlement, bounded by
+install-term caps and the 128-step meter. Clock steps are fee-free
+and debit no account; signed interactions (install, remove,
+submitted execution) pay main's fee — o9 = 10 per evaluation step,
+capped by the signed `fee_limit`, to the block proposer.
+
+Book facts fed by the node, overwriting any custom input:
+`i26` amount settled in the current period (bv[24]), `i30` trigger
+kind (1 arrival, 2 submitted, 3 clock; bv[16]), `i31` held balance
+remaining (bv[24]), `i32` total drawn from held, all periods
+(bv[64]). Custom input is never an input to payout evaluation and
+cannot touch `i26`–`i32`; another sender can only trigger arrival
+evaluation by sending a credit, choosing its own credit amount, not
+the split, caps, or recipients. (Revision §2.)
+
+Clause screen: a body writing only `o20`–`o37` with `o20` present is
+one logical clause filed under `o24` (o20 count, o21–o36 pairs, o37
+verdict, o29 grants); any other body must write exactly one output
+stream, not forbidden, in the allowed-target set (`{5}` on main;
+extension to `{5, 24, 29}` with a payout-family rule is a requested
+interface decision). Three screens bound cost together: 8,192 bytes
+(admission bound; 8,042 admitted and seeded, 8,268 refused at
+offer), 32 comparisons, depth 32. Our clause measures 1,809 bytes,
+31 comparisons, depth 9. The screen does not check output width, but
+a width conflict is refused at offer; the boundary is disjoint bands
+or unified widths. (Revision §2.)
+
+Fee-query map for signed payout interactions (code-read): one
+fee-query step with i1 = 0, i2 = sender parent balance, i3 = i4 = 0,
+i16 only while the cooldown stream is active, i5 = timestamp,
+i12 = sender; custom sender input merges last and can move only the
+presenter's own fee, debited from the presenter under `fee_limit`.
+Payout evaluation feeds {i1, i2, i3, i5, i12, i26–i32}, never i16 or
+i18–i25, in either activation state, so a clause reading them reads
+an unfed stream deterministically on every node. (Supplement 5 §3.)
+
+## 2. One rule, one held balance, no cancel
+
+One rule holds one held balance with one end condition. The book
+records per rule: period index, spent in the current period,
+settlement ids, total spent, fires, held, total drawn from held. A
+second feed in the same period is refused its legs once the period
+cap is spent (measured: second credit +101, recipient +0). Held
+shares from different arrivals are not tagged with separate
+deadlines; one end condition governs the whole held balance. A
+per-arrival deadline inside one rule would be a held sub-ledger; it
+does not exist in this design. There is no cancel transaction;
+removal is the only end path, refused while `held > 0`.
+
+Held starts at 0, is funded only by a settlement leg naming index
+255, from the owner's own settlement, under the same caps as other
+legs. It ends only by verdict-2 automatic refund (measured 300/300,
+full held refunded, fee-free), owner-signed draw-down, or the rule's
+single mandatory end condition. A rule without a clock need not have
+an end condition, and a clause that never draws locks held for the
+rule's life. Proposed default, not implemented: bounded holding with
+a hard consensus deadline of 52 weekly periods from first funding,
+then refund to origin by the same fee-free sweep. (Revision §3;
+supplements 1 and 5.)
+
+Replacement over held, closed and measured: before the fix,
+replace-install over held = 300 raised `BlockchainBug: Supply not
+conserved` block-wide and the 300 vanished. Now the install branch,
+before the lock-consent check, refuses replacement while held > 0 —
+"the installed rule holds a balance; replacement is refused while
+it holds funds" — receipt `payout_not_installed`, block applies,
+held intact. Unconditional; admission unchanged, mirroring removal.
+Trade-off: an owner with held > 0 cannot change terms until held is
+drawn or refunded to zero. (Supplement 5 §1–2; 7586879153.)
+
+Arrival legs do not chain: a leg paid to an account with a clause is
+not an arrival there. Ordinary credits enter `arrival_credits`;
+payout legs never do. Proven on the node for the route case and for
+clock-only and submitted-execution recipients. (Revision §5.)
+
+Order inside a block: the transaction loop, where arrival and
+submitted settle; then the rule-change release sweep, at most 8;
+then the block-end clock sweep, at most 128. A rule installed in
+this block's loop can step in the same block's sweep if due. It is
+not "no step in the install block". (Supplement 7 §5.)
+
+## 3. Clock, refusal, insufficient balance
+
+Install caps the end horizon at 208 weekly periods (about 4 years,
+counted in the rule's period index from its install period); 209 is
+refused at install, 208 accepted. Rule-condition refusal consumes
+the period's due point, with bounded declared retries only
+(`clock_retries`, default 0, max 3); a missed period is recorded
+(`missed:<rule>:<period>`) and never caught up. What a payee holds
+after a missed period: the held balance, the next period's payment,
+and the end-condition refund. A refused settlement leaves the
+arrival credit whole with the owner. (Revision §4.)
+
+Insufficient balance is a distinct verdict, integrated in the same
+tree the later supplements cite. The step returns distinctly from
+rule-condition refusal, the occurrence marker is preserved, no due
+point is consumed, no `missed:` record is written, the period stays
+due, and funding later in the period fires it late in the funding
+block. Re-stepping while unfunded counts against the 128-per-block
+meter. The arrival path writes no signal. Record form, decided:
+signal only, no structured verdict record — the id
+`insufficient:<rule>:<period>` sits in the settlements list, written
+once per period, root-covered through the row leaf's settlements
+root, never pruned. No money moved, so there is no payment to
+record; a verdict record would eat one of the 512 record slots, and
+at 511 records the funded firing the signal announces would then be
+refused at the cap. The attempted amount is not recorded and the
+payee read shows nothing for a signal. Measured on the integrated
+tree: signal once, records/fires/spent 0, period still due, root
+changed, snapshot/restore root equal; funded firing settles late,
+record paid 5,000 in block 23; at 511 records the signal takes no
+slot and the firing settles as the 512th record. (Supplements 1
+and 8; 7584079382, 7588591307.)
+
+Bound: one native evaluation per block per unfunded due rule until
+funded or period roll, inside the meter, cursor deferring above
+128, rule life capped by the 208 horizon. A period never funded in
+is lost by period roll, with the `insufficient:` signal as its
+record.
+
+## 4. Admission and the resident-clause cap (proposal)
+
+A built clause lives only in live worker memory; persistence is text
+only, and every fresh worker rebuilds. Replay of 16 resident clauses
+took 812.8 s, cumulative build 947.9 s, cumulative build of 128
+distinct clauses did not finish (9 of 128). Per-step cost rises with
+resident distinct count: 0.021 s at 1 clause, median 0.884 s replay /
+1.332 s build at 16. Admission replays the full session; replay cost
+rose with accepted-clause population (406 entries / 17.2 s, 686 /
+26.0–56.0 s, 706 / 25.2–63.8 s) until the 60 s admission budget
+(`ADMISSION_TIMEOUT`) ran out around 200 accepted clauses: 300
+offers confirmed twice, accepts aborted at 200/300 under heavy
+shared-cell contention (load about 9 on 1.5 CPUs). Idle-machine
+replay time is not measured and not claimed. Pending offers are
+capped at 16 per offerer on main. (Revision §5, §7.)
+
+Population/build-cost curve, 35 trials, one clause shape (1,809
+bytes, 31 comparisons, depth 9), cold construction median/p90:
+N=1 1.31/3.10 s, 2 3.59/13.09, 4 14.89/30.30, 8 74.23/160.29,
+12 296.22/390.65, 16 597.85 (n=1), 24 timeout at 480 s with 13 of 24
+seeds landed. Warm is not usefully cheaper than cold. Peak RSS
+median 218 MB at N=2; plateau about 1.13 GB at N≥8. (Supplement 2;
+7584736271.)
+
+Proposed v1 cap: **2 distinct resident clause texts, aggregate** —
+the largest population whose cold-build wall p90 is at most 30 s
+(half the admission budget) with peak RSS under 70% of the memory
+budget, by a rule declared before the curve ran. N=4 fails that rule
+by 0.30 s (p90 30.30 s, no margin); under a median or CPU-time rule
+the boundary case supports 4, stated openly for the maintainer to
+choose. N=8 fails every trial by more than 5x. The cap is aggregate
+over distinct texts whatever the owner; identical texts are cheap
+and not priced by this curve. Lifecycle, proposed: a text occupies
+its slot while at least one installed rule uses it, from install,
+not first step; replace/remove of the last rule using it frees the
+slot; identical texts share one slot and are not rebuilt; a third
+distinct text is refused at install, fail-closed and named, until a
+slot frees; no expiry, so the first two texts can hold slots
+indefinitely. A failed install consumes no slot, but its build was
+already paid by the presenter under `fee_limit`; node-side cost per
+attempt is one screen, about 0.08 ms measured, plus one build,
+bounded per block by the loop rows — a build flood is priced per
+attempt, capped per block, and cannot consume slots. The cap remains
+a proposal for the maintainer to accept or reject, in every
+supplement since. (Supplements 2, 5, 7, 8.)
+
+Three bounds, three axes, not one cap: resident population cap,
+admission-work bound, per-clause shape screens (8,192 bytes, 32
+comparisons, depth 32).
+
+Bounded live drain, measured: 64 due rules, three independent runs,
+offers/accepts/installs 64/64/64, settlement 64/64 in the first drain
+block, 0 new in the second, 0 duplicates or unresolved,
+proposer/follower parity exact, settled state hash identical across
+runs. Settle block 4.60–7.33 s; worst single admission send 26.29 s
+inside the 60 s budget, about 2.3x margin at population 64 under
+recorded contention. The clause was identical (distinct texts = 1),
+so this prices the admission-replay axis only. No 300 claim; the
+binding population between 64 and 200 is unmeasured. One harness
+self-offer incident is preserved in the records. (Supplement 3;
+7586042306.)
+
+## 5. Book, meter, scale, delay
+
+Book cap 4,096 rules, one rule per owner. Admission refuses a new
+owner at a full book; non-due rules have no mandatory end condition,
+expiry, rent, or eviction, so 4,096 inert rules lock out new
+registration until owners remove. That lockout is stated, not
+hidden. (Supplements 5, 6.)
+
+The clock sweep steps at most 128 due rules per block, resumed by a
+persisted cursor, deferral never skipping. The meter is a separate
+block-end budget the transaction loop cannot consume, so an arrival,
+submitted, or release flood cannot lower the clock floor below 128
+attempts per block. A refused, insufficient, or malformed due rule
+consumes one attempt and the cursor advances past it: rotation, not
+head-blocking (simulated: 256 due, first 128 refusing every block —
+block 1 attempts 128 serves 0, block 2 serves the other 128).
+Resume is lexicographic — first owner after the cursor key, present
+or not — closing a head bias when the cursor owner was removed.
+Order is owner order, not due-time order, a stated choice bounded by
+ceil(N/128) blocks. (Supplements 6, 8.)
+
+Intended scale, stated: at most 4,096 accounts with a clock rule
+sharing at most 2 distinct resident clause texts as proposed. A
+small bounded scale chosen as the bound, not a claim of 100,000
+accounts. Delay: N simultaneously due are served in ceil(N/128)
+blocks — 64 in 1 block (drain-measured), 512 in 4 blocks, about
+2 minutes, full book 4,096 in 32 blocks, about 16 minutes at
+30 s/block. Per-block cost at the cap is measured: slowest step
+median 0.0579 s, worst metered block 7.41 s; evaluation 0.09 s/step
+at 2 resident texts, so a full sweep is about 11.5 s of evaluation.
+Boot and read at a full book: snapshot rows 3,801,111 canonical
+bytes before the `held_delta` field (3,911,703 with it, section 12),
+restore median 0.063 s, restore plus cold root 0.164 s, payee scan
+0.046 s, due-scan 0.051 s. Sustained clock floor 128 attempts/block
+x 2,880 blocks/day = 368,640 attempts/day theoretical, bounded in
+practice by the book, each rule's horizon, and the 512-record
+lifetime cap: the sustained settlement rate is cap-bound, not
+meter-bound. (Supplements 6, 8.)
+
+## 6. Submitted pays-once
+
+The node derives the book key `submitted:<executor>:<raw id>`,
+executor the signing sender; a presenter-chosen id alone is never a
+key and cannot collide with the clock or arrival namespaces.
+Submitted keys are never pruned; bound fail-closed at 512 submitted
+settlements per rule installation, the 513th refused with the cap
+named. Pruning removes arrival keys only, oldest first, keeping 512.
+Clock-family keys (`clock:`, `missed:`, `insufficient:`) are bounded
+by the rule horizon and never pruned. Raw settlement id capped at
+128 characters at parse time (128 accepted, 129 refused). Measured
+before: cross-presenter squat burned a legitimate id, prune replay
+settled again after 600 settlements (spent 601 to 603), namespace
+squat burned `clock:<rule>:0`, an arrival flood pruned the clock
+key. After: squat fails, replay refused, clock key intact after
+flood, snapshot root identical. Trade-off: pays-once is per
+(executor, id) — a clause admitting two executors pays twice inside
+caps and declared recipients; an owner wanting one named presenter
+checks the executor input (i3) in the clause. Reinstall resets the
+key set, after held reaches zero. (Supplement 4; 7586419742.)
+
+## 7. Payment record, proof, payee read
+
+Every settlement writes a structured record into the rule's book
+state, beside the settlements list, root-covered and serialized
+with the book:
+
+```
+{"id": <settlement id>, "block": <block height>,
+ "legs": [[recipient, amount], ...],
+ "verdict": "paid"|"skip"|"refund", "held_delta": <signed>}
+```
+
+Written at the one book site for clock (paid, skip, refund),
+arrival, and submitted. Held legs name `held:<rule_id>`; draws out
+of held carry signed `held_delta`, negative out, measured -300.
+Bound fail-closed: at most 512 records per rule installation, never
+pruned; at the cap a new settlement is refused with the cap named
+instead of an old record being forgotten. That caps total
+settlements of any kind at 512 per installation — a weekly clock
+rule reaches it in about 9.8 years, a busy arrival route much
+sooner — until reinstall. Pays-once is separate and unchanged; a
+settlement refused at the record cap pays and records nothing, so
+the bound never reopens a payment. Measured: clock 500 block 21,
+arrival 500 block 22, submitted 300+200 block 23, root changed at
+each settlement, record sizes 223/167/372 canonical bytes, restart
+and database round-trip root/record/read identical, skip and refund
+verdicts recorded, 512 settle and the 513th refused by name.
+Movement coverage: legs to declared recipients recorded as paid, no
+redirection exists; remainder none exists; fee to
+beneficiary/proposer is not in the record (the presenting or
+crediting transaction's standard fee; clock firings fee-free),
+stated; arrival gross is not in the record, legs only; skip consumes
+one of the 512. Dust: leg amounts positive by construction, at most
+4 legs, one record per settlement, a 1-unit record measures 177
+canonical bytes, no per-record fee. (Supplements 6, 8.)
+
+Root shape, final: a two-level Merkle root. Each record leaf commits
+owner, rule id, index, and the canonical record; each rule's records
+root and settlements root are committed in its row leaf with the row
+fields; the book root is the Merkle root of row leaves bound with
+the sweep cursor, domain-separated throughout (SHA-256, odd leaf
+promoted, fixed empty root). No header-format change, no new root
+field. Hash mapping: records to per-rule records root to row leaf to
+book root (`payout_rules_root`, omitted from mechanism metadata
+while the book is empty, so a chain that never installs a rule
+hashes byte-identically to before; no activation height) to
+`consensus_meta_hash` to header `state_hash` to block hash. Every
+recompute site funnels through the single `consensus_meta_hash()`.
+Root recompute after one settlement at a full book: median 0.188 s,
+cache invalidated per settlement, a named row in the block budget.
+Remainders, not built: the DHT tau-state snapshot carries only rules
+text and hashes, so a syncing node cannot reconstruct the book from
+it alone and must replay or restore database rows;
+`compute_checkpoint_hash` does not include the book, a
+test/checkpoint path, named as an exclusion. (Supplement 8.)
+
+Inclusion proof: `payment_proof(owner, settlement_id)` returns the
+bundle, `verify_payment_proof(bundle, book_root)` verifies offline.
+Measured: proof verifies, a one-unit amount tamper is rejected, full
+book proof 12 hashes / 2,549 canonical bytes, one rule at the
+512-record cap 9 hashes / 2,289 bytes, bound at most 21 hashes.
+After removal the payee read returns nothing, but a bundle kept from
+before removal still verifies against the pre-removal root:
+archival is the payee's bundle plus the header `state_hash` and the
+meta-hash preimage components, not node retention. Honest
+remainder: the proof chains to `payout_rules_root`, not to the
+header alone; verifying to the block hash additionally needs the
+meta-hash preimage and the rules/accounts hashes from a node. A
+dedicated header field would remove that at header-format and
+activation cost; not built, stated as the trade-off.
+
+Retention, both sides: never-prune with the fail-closed cap stops a
+busy rule's payments; prune-by-age would keep paying and forget old
+records, softened but not removed by bundle proofs. We keep the
+fail-closed side and state the alternative for the maintainer to
+pick. Records die with the row on removal/replacement. The block
+field is the apply height; paths applying without a height record
+`null`.
+
+Payee read, final shape: `getpayouts <pubkey> [limit] [cursor]`
+returns one page plus `payments_next_cursor` and
+`payments_coverage`. Limit outside 1..100 is an explicit error,
+never a silent cap. The cursor is bound to the payee and the book
+state it was issued under; foreign, malformed, or stale (any
+settlement, install, removal, or reorg between pages) is an explicit
+named error, never a shifted page. The coverage label states
+installed-rules-only, rules and records scanned, removed or
+replaced rules not retained, and exactly what empty does not
+distinguish. Measured: 250 entries page 100/100/50 with a null final
+cursor; limit 101 and 0, foreign, malformed, and stale cursors all
+refused by name. Pagination bounds the answer, not the scan; no
+recipient index is built, stated. (Supplement 8.)
+
+## 8. Per-owner isolation (A5) and follower recovery
+
+Resident composition originally shared the leg streams; the last
+seeded clause's values governed every owner's evaluation (a 20%
+route paid at another owner's 30%; a skip clause seeded last
+suppressed both routes to 0). Closure: the node composes each clause
+under an owner guard on i12, the policy-owner stream the node itself
+feeds — rule owner in payout evaluations, grant sender in grant
+evaluations. Offered clauses may not reference i12 (the screen
+refuses it), so the guard is the only mention and cannot be spoofed
+or widened. Applied at both seed sites; the registry stores the
+clause as offered, only the composed unit carries the guard, so
+restart/replay rebuilds the same guarded unit, byte-identical on
+every node. One file, 65 lines. Proven: in-process probe pays each
+owner its own rate; two-node adversarial, four fresh chains, full
+database parity each step, each step rebooting both nodes from
+persisted state — seed order both ways, arrival order both ways,
+same-block arrivals, skip seeded last, all pay the owner's own rate.
+Limits: grant two-sender isolation not run; clock/submitted
+isolation rests on the same i12 feed (code-read) plus the arrival
+proof; clauses seeded before the amendment are not migrated; both
+nodes on one host. (Supplement 1 §1.)
+
+Follower adoption fault, classified: a base-node liveness defect,
+not a payout-design defect. It reproduces on unchanged main with
+ordinary transactions only; boot never re-drives adoption from
+stored blocks and reconnect alone is not a re-drive. State
+correctness was never violated. Measured recovery: restart without
+peer stays stuck; restart with the proposer present stays stuck
+240 s; next-block announce re-drives adoption of the whole stored
+backlog within 6.0 s with exact parity; wipe-to-genesis resync
+converges exact (canonical 6 in 6.0 s payout, 3.1 s ordinary).
+Adoption of a 6-block backlog completed 3/3 in both arms, 21.0–24.4 s
+ordinary, 27.7/21.1/27.2 s payout. No general recovery guarantee is
+claimed; the fix belongs in the node adoption/boot path.
+(Supplement 1 §3.)
+
+Reorg: the winning branch settles exactly once, the losing branch's
+settlement disappears, no payment twice; replay recompute matches
+the header hash. Records are book state written in the same
+canonical-state transaction as balances and the tip, so a crash
+leaves the whole block or none of it; simulated records never reach
+the read; re-apply is idempotent at two levels (commit record,
+settlement id); reorg replay full-replaces payout rows and a
+pre-reorg cursor fails stale. Stated from code read plus existing
+machinery, not a new crash-injection run. (Revision §6;
+supplement 8 §5.)
+
+## 9. Kinds, comparison count, block budget
+
+Payout install and remove are kinds 12 and 13 on the rebased base,
+above `RULE_CHANGE_KIND_MAX = 11`, handled before the 1..11 range
+check, no authority kind aliased. `kind_target(12) = (0, "install")`,
+`kind_target(13) = (0, "remove")` — target 0, judged at level 0 like
+a policy change, not null, because guard evaluation needs a level.
+`escape_eligible` is explicit true by the same target-0 rule; they
+are never parked requests, so no escape delay applies. The release
+write path refuses kinds 12/13 at entry — "kind 12 is not a parked
+rule-change request" — closing a latent defect where the table said
+"accept", indistinguishable from kind 3. On the full
+sixth-supplement tree the same named constants are 7 and 8 with no
+`kind_target` table; the guard there is the same entry refusal
+against the named constants, probed directly. Behaviour identical;
+only numbering and the table rename differ. Both patches are in the
+records. (Supplements 5, 7.)
+
+The clause limit of 32 is `MAX_CLAUSE_COMPARISONS` over main's own
+`clause_comparison_count`: the regex `!=|<=|>=|(?<![-<])>|<(?!-)|=`
+over the body with `#`-comment lines stripped. Every operator
+counts, including output assignment; `==` and `<<` count twice.
+Probed: `o5 = 1.` counts 1, `o5 = i1 > 0.` counts 2,
+`o5 = i1 == i2.` and `o5 = i1 << 2.` count 3; a body with 31
+conditions counts 32 and passes exactly at the limit. No separate
+condition-only bound is claimed; depth is `clause_paren_depth` at
+most 32. Screen cost measured: 1,000 worst-case screens take
+0.079–0.087 s, about 0.08 ms each. (Supplement 7 §2.)
+
+Additive worst-case budget of one block at defaults; the rows add,
+and the 7.41 s figure is the sweep row alone:
+
+| Component | Bound | Posted measure |
+|---|---|---|
+| Clock sweep steps | 128/block | worst metered block 7.41 s; evaluation 0.09 s/step at 2 resident texts |
+| Book-root recompute | per settlement | median 0.188 s at a full book |
+| Rule-change releases | at most 8/block, each may screen and build | build cost per clause, section 4 |
+| Rule transactions in the loop | `max_rule_txs_per_block`, default 8, governance-raisable to 1,024 | per-transaction guard and fee-query step |
+| Payout transactions in the loop | block transaction capacity, one fee-query step plus guard each | fee capped by signed `fee_limit`, presenter-paid |
+| Arrival/submitted steps | in the loop, per transaction | drain settle block 4.60–7.33 s at 64 |
+
+Outside the sum, stated: governance raising `max_rule_txs_per_block`
+above 8 scales the loop rows; ordinary transfer and policy work is
+main's, unchanged; resident rebuild after restart (812.8 s replay of
+16 clauses) is a restart cost, not per-block, and is the reason for
+the proposed 2-text cap; admission replay under its 60 s budget is
+mempool-side. The rows reuse posted measures; no new live block run
+stands behind the sum.
+
+Exhaustion, separated: clock meter 128 full and release cap 8 full
+defer (cursor persists, ceil(N/128) blocks, never skipped; ready
+requests wait, lowest id first); resident cap, book cap, submitted
+cap 512, and parked payout kind are terminal fail-closed refusals,
+named; admission 60 s timeout is terminal per attempt, manual
+retry. (Supplement 7 §5.)
+
+## 10. Bounds in one table
+
+| Bound | Value |
+|---|---|
+| Admission text screen | 8,192 bytes; 32 comparisons; depth 32 |
+| Our clause | 1,809 bytes, 31 comparisons, depth 9 |
+| Slowest admissible conjunction found | 7,833 bytes, depth 32, step median 0.0579 s, worst metered block 7.41 s (p95 basis 13.44 s) |
+| Book | 4,096 rules, one per owner |
+| Clock meter | 128 steps/block |
+| Horizon | 208 weekly periods from install period |
+| `clock_retries` | default 0, max 3 |
+| Refused-arrival deadline | 52 weekly periods from first funding — proposal, not implemented |
+| Resident cap | 2 distinct texts aggregate — proposal |
+| Admission | 60 s budget; 16 pending offers per offerer |
+| Submitted | 512 per installation fail-closed; raw id at most 128 characters; key at most about 235 characters |
+| Arrival keys kept | 512, oldest pruned first |
+| Records | 512 per installation, never pruned; at most 4 legs, positive amounts |
+| Held leg index | 255 |
+| Fee | o9 = 10 per evaluation step under signed `fee_limit`; clock fee-free |
+| Kinds | install 12 / remove 13 rebased (7 / 8 full tree) |
+| Releases | at most 8/block |
+| Rule transactions | default 8/block, governance to 1,024 |
+| Payee read | limit 1..100, explicit error outside |
+| Proof | at most 21 hashes |
+| Delay | ceil(N/128) blocks; full book 32 blocks, about 16 minutes at 30 s/block |
+| Sustained floor | 368,640 attempts/day theoretical, cap-bound in practice |
+
+The worst metered block is the worst found in the run set including
+the conjunction variant, not proof that no admissible text steps
+slower. Wide arithmetic `bv[384]` seeds and evaluates when typed
+consistently; retyping a shared input stream fails at seed. Shipped
+route template plus fixed grant clause co-reside; a hand-composed
+composition clause does not co-reside with the grant clause in
+either seed order. All wall times are shared contended machine;
+both nodes on one host in every two-node run; cross-host unmeasured.
+
+## 11. Decisions requested from the maintainer
+
+Seven, with the defaults we will implement unless overridden
+(supplement 1 §4, standing in every supplement since):
+
+1. Composition: stock templates only in v1; arbitrary hand-composed
+   clauses as a later extension, because the width boundary is
+   proven only for shipped shapes.
+2. Resident-clause cap: the measured cap from the curve — 2 distinct
+   texts aggregate, boundary case 4 stated in section 4.
+3. Horizon: 208 weekly periods, counted in the rule's period index
+   from its install period.
+4. Refusal vs insufficient: refusal consumes the due point with a
+   missed record and bounded declared retries; insufficient
+   preserves the marker, settles exactly 0, one signal per period,
+   fires late on funding within the period.
+5. Refused arrivals: bounded holding, hard consensus deadline 52
+   weekly periods from first funding, then refund to origin by the
+   same fee-free sweep; immediate rejection remains the maintainer's
+   override. Not yet implemented.
+6. Follower recovery: deterministic replay and state convergence as
+   required properties, measured exact; automatic in-protocol
+   recovery from every follower fault not promised. Operator paths
+   measured in section 8.
+7. Bounds: three separate bounds — resident population cap,
+   admission-work bound, per-clause shape screens — not one cap.
+
+Additional confirm-or-reject points stated since: submitted
+pays-once per (executor, id) with its 512 cap; replacement refused
+while held > 0; the payment record and its 512-per-installation
+cap; retention never-prune versus prune-by-age; the resident cap
+number and lifecycle; a dedicated header field for proofs, not
+built; owner order rather than due-time order in the sweep. The
+statements in section 12 join this list.
+
+## 12. Six statements closed by the consolidation audit
+
+A further internal audit of our own design found six statements the
+nine comments had not made in full. Records:
+`b01-consolidation-audit-2026-12-10/` on the evidence branch
+(REPORT.md, probe.py, probe.out, idle-wake.patch). One is a
+functional gap with a small proposed closure; the rest are
+statements, one with a growth term stated honestly.
+
+### 12.1 Idle chain: block production must wake for a due clock rule
+
+Measured and code-read: on main, the 30 s block interval applies
+only with a non-empty mempool. With an empty mempool the sole wake
+path is a due retractable (2 s scan throttle, SQL `LIMIT 1`); the
+builder re-decides under the chain lock and refuses an empty block
+otherwise. No clock/payout predicate exists anywhere in the miner,
+and the miner and builder in our tree are identical to main. Our
+sweep runs at block apply, and a period with no block in it is
+skipped, never caught up. Consequence, stated plainly: on a quiet
+chain with an empty mempool and a due clock rule, no block is
+produced and the sweep never runs — not merely delayed; the period
+is lost, and a rule can pass its end period without ever firing.
+The delay table in section 5 and the sustained floor assume a
+30 s/block cadence that an idle chain does not have. Probe of the
+real miner gate with an empty mempool, interval long past, and no
+retractable due: `_should_mine = False`.
+
+Proposed closure, smallest, following the retractable pattern
+exactly; patch in the records, apply-check and compile verified,
+not yet run live or through the full regression, and not claimed
+beyond that: `PayoutBook.has_due_clock(ts)` — the sweep's own
+due predicate, early exit on the first due rule — as a miner hint
+plus a builder re-check under the lock at the candidate header
+timestamp, with two throttles the retractable path does not need.
+Scan throttle 2 s: the due-scan visits all owners, measured median
+0.040 s at a full book with one key per rule and 0.084 s at the
+512-key cap, consistent with the posted due-scan 0.051 s; unthrottled
+it would cost about 4–9% of one CPU forever on an idle node.
+Wake-block throttle 30 s, load-bearing: an insufficient or refusing
+rule stays due for its whole period, so an unthrottled wake would
+seal an empty block about every 2 s — 43,200 blocks/day for one
+unfunded daily rule. With the throttle: at most 2,880 wake
+blocks/day, the ordinary cadence, and the full-book cohort still
+drains in 32 blocks, about 16 minutes, on a quiet chain, giving the
+delay table its idle wall-clock reading. Funding a rule late needs
+no wake: the funding transaction fills the mempool and its block's
+sweep fires. Idle behaviour after the closure: an empty block only
+when a rule is due at the candidate timestamp, at most one per
+30 s; no routine empty blocks. Delay is blocks times cadence;
+record retention is settlement-count based, not wall-clock; the
+horizon is calendar-period based, and the wake guarantees at least
+one block per period while an eligible miner is live, the shortest
+period (daily) being far longer than 30 s. Consensus is unchanged —
+an empty block is always valid and the sweep is deterministic from
+the header; only when the proposer chooses to seal changes.
+Proposer eligibility can still withhold a wake; that is main's
+authority model, unchanged.
+
+### 12.2 Total validator storage and memory, one number each
+
+Canonical snapshot rows at the stated scale (4,096 rules, 2 resident
+texts as proposed, 512 records per rule fail-closed):
+
+| Component | Typical (1 record/rule) | Worst (512 records/rule) |
+|---|---:|---:|
+| Book snapshot rows (terms, counters, settlement keys, records, cursor) | 3,911,703 B | 802,861,056 B |
+| Resident clause texts (2 x 1,809 B) | 3,618 B | 3,618 B (screen max 2 x 8,192 = 16,384 B) |
+| **Total canonical** | **3,915,321 B, about 3.9 MB** | **802,864,674 B, about 0.80 GB** |
+
+The typical figure is the posted 3,801,111 B plus the `held_delta`
+field at 27 B x 4,096, reproduced exactly by probe. The worst row is
+the posted 196,011 B at the record cap times 4,096; inside it,
+records are about 507 MB and settlement keys about 253 MB — two
+copies of the same ids, pays-once key and structured record, already
+counted once. On disk, the SQLite JSON payload at the cap measures
+0.787 GB across the book, plus page/index overhead that is not
+measured and not guessed. Full row replacement each block makes
+write amplification proportional to book size per block; that is an
+IO cost, not storage, unmeasured at the cap.
+
+One component is not time-bounded, found by this audit: the
+insufficient signal key (80 characters, never pruned, no record
+slot, by design in section 3) grows one per period forever for an
+unfunded rule whose end condition is max-fires or max-total — a
+daily rule about 30 KB/year canonical, a full book of unfunded daily
+rules about 122.6 MB/year of settlement-key growth, outside the
+0.80 GB bound. Smallest closure if a hard bound is wanted, not
+built: prune past-period signals (only the current period's signal
+holds the marker; a past period is already skipped), or count
+signals against a settlement cap. A design decision, stated.
+
+Memory: peak RSS median 218 MB at the proposed 2-text cap, including
+baseline seeds and process. The about 1.13 GB plateau is the
+population ≥8 regime the cap forbids; no build-cache eviction bound
+is enforced in the code read, so the plateau is an observation, not
+an enforced bound. In-memory book size at the record cap is larger
+than its 0.80 GB canonical form and is not measured; the two figures
+are not summed as if one measurement. Startup: restore 0.063 s,
+restore plus cold root 0.164 s total, root recompute 0.188 s, all
+sub-second and linear in the 4,096 cap; the dominant startup cost is
+resident rebuild, cold construction at population 2 median 3.59 s,
+p90 13.09 s. There is no separate record index to verify at startup;
+the payee scan over a full book measured 0.046 s. Restore plus root
+at the 512-record cap is not measured and not extrapolated as a
+claim.
+
+### 12.3 Cursor binding
+
+The pagination cursor binds exactly `{payee, book root, offset}`,
+verified by decoding it; it does not bind a tip hash, block hash, or
+height explicitly, carries no range, and is not signed — a client
+can alter its own offset, which only shifts its own page under the
+same root. Limit outside 1..100 is an explicit error, verified for
+0, -1, and 101. This is functionally equivalent to a tip binding for
+page correctness: a page is a pure function of book contents, so the
+same root gives the same page at any tip; a reorg that changes the
+book changes the root and the cursor fails stale; a reorg landing on
+the same root yields the identical page, so there is no shifted page
+to prevent. What is not given is proof that a page came from a named
+tip; per-record proof already exists through section 7. Adding a
+tip field is one field with no consensus change, but it would stale
+the cursor on every new block even when the book is unchanged —
+more fragile for clients, not more correct. Stated as a choice.
+
+### 12.4 Sweep selection determinism
+
+Selection — which rules step, in which order — is a pure function of
+(parent book state, block header timestamp). Owner order is
+lexicographic, rotated from the persisted cursor, which is consensus
+state bound in the root, so the same parent state gives the same
+rotation on every node, across restart and replay; resume is
+lexicographic past the cursor key whether that owner still exists.
+Due-ness per owner is a pure function of terms, counters, settlement
+keys, and the timestamp; period arithmetic is integer and proleptic
+UTC calendar, no wall clock, timezone, or float. Balance, clause
+contents, and step outcomes do not enter selection; refusing,
+insufficient, and malformed rules consume an attempt and the cursor
+advances. The one non-state input is the timestamp: the proposer
+chooses it within consensus clock tolerance, and that choice decides
+which period is due at a boundary. Once the header is fixed, every
+validator derives the identical selection. That timestamp freedom is
+main's existing property, not one this design adds. Limit: code read
+plus the simulated rotation; no live two-node sweep-parity run is
+claimed.
+
+### 12.5 Screening before the step
+
+There is no fee-query on the clock path at all: clock firings are
+fee-free and no executor signs a fee. Fee-query steps live in the
+transaction loop and are presenter-paid under `fee_limit`. The real
+layers are three. (1) The due-scan before stepping visits all owners
+every block and is not counted against the 128 meter; its bound is
+the book cap, 4,096 owners, measured 0.051 s posted, 0.047 s typical
+and 0.091 s at the 512-key cap by probe; per owner the settled check
+is a linear scan of its settlement list, worst 4,096 x 512 =
+2,097,152 string comparisons per block before the meter starts. That
+is bounded while settlement lists are bounded — except for the
+insufficient signal growth in section 12.2, which makes this scan
+grow linearly in time for an unfunded rule; the same past-period
+prune closes both. (2) A due rule with no clause consumes one meter
+attempt and the cursor advances; there is no free screening to flood
+and no starvation. Malformed and refused are the same. (3)
+Insufficient has no balance screening before the step: the clause
+evaluates in full and only then does `balance < total` separate the
+verdict, because the total is the clause's output. A re-step of an
+unfunded rule pays the full step cost inside the meter, so the flood
+bound is the meter itself: at most 128 clock evaluations per block
+whatever their composition, outside the transaction loop. Caps in
+one line: due-scan at most 4,096 owner visits per block unmetered,
+0.05–0.09 s measured; steps including dormant and insufficient at
+most 128 per block metered; clock fee-query zero.
+
+### 12.6 Evidence texts, identified by hash
+
+Main evidence clause (`new_decomposed_clause`, the population and
+drain clause): 1,809 bytes, 31 comparisons, depth 9, sha256
+`85ad0d5a4a92eeeaead341cc764237b7e6b4b4f38efa4f4f7d81da594fcbbd0c`.
+Population variant clause_k(1): 1,809 bytes, sha256
+`7863e520fc8a04266510e0df7cb4b0233106ba9c1d0a6014430b46a4d861d003`.
+Earlier comparison clause: 1,419 bytes, sha256
+`6454a35ea89dca5f4e55439953ee40c1e6d81c5c292385e590499a447ddacce6`.
+All population variants are 1,809 bytes by fixed-width substitution.
+
+The nine posted texts, local files as posted (byte equality with the
+GitHub comments was not re-verified in this audit), total 104,434
+bytes, 2,176 lines:
+
+| Comment | Bytes | sha256 |
+|---|---:|---|
+| 7582763120 revision | 19,451 | `5e8054f024a22c742e36cf421e07285d14958969f797c0b7cec404160875acdc` |
+| 7584079382 supplement 1 | 21,485 | `13e01e0ff1f9fd9138b7b6b14b6a54f7b27f54cc55ed3e5937a7a59aad7bfecc` |
+| 7584736271 supplement 2 | 9,459 | `57ee3e0b64f002578c321b1ee87f8734b52bd328a8e9efe18345882cfab939e1` |
+| 7586042306 supplement 3 | 5,964 | `7fb76097189b5e126cbea4122729225883e74f24140d0f392f5acf43c2f34f5b` |
+| 7586419742 supplement 4 | 7,205 | `3b92c96094c8f4d9d749bc219ff6515cbc4294990bc8de6145f0599e6a90adad` |
+| 7586879153 supplement 5 | 7,320 | `0e718d4b902bc112c869d4a77c186758ab8addd2d660bc0a191355c33d1aea62` |
+| 7587982383 supplement 6 | 8,898 | `550b3aab609bb5faec9b13370faa140c2353ba8c72b3bb90040095cd846d7cce` |
+| 7588271548 supplement 7 | 9,748 | `b3e5dfca914a434dac0575c125d489f4686e7e814a45052ef317ea2b190413db` |
+| 7588591307 supplement 8 | 14,904 | `f9a526b72421e91b5294bd9bc60b4f3d9d2fa281380b4639fad6bd339601824d` |
+
+## 13. What superseded what
+
+So the chain need not be reconstructed: the flat canonical-rows book
+hash (supplement 6) was replaced by the two-level Merkle root
+(supplement 8); the unbounded payee-read list (supplement 6) by the
+paginated, cursor-bound, coverage-labelled answer (supplement 8);
+the insufficient signal lived on a parallel tree in supplement 1 and
+was absent from the tree supplements 6–7 cite, then integrated with
+its form decided (supplement 8); refusal consuming the due point
+applies to rule-condition refusal only, never to insufficient
+balance (supplement 1 correcting the amendment); A5 isolation went
+from stated-not-implemented (revision) to implemented and proven
+(supplement 1); the follower fault from unresolved (revision) to
+classified base-node liveness with measured recovery (supplement 1);
+submitted pays-once from a shared pruned list to executor-scoped
+never-pruned keys (supplement 4); replacement over held from
+unguarded to refused (supplement 5); the kind table from "accept" to
+named install/remove with an entry refusal (supplement 7), numbering
+12/13 on the rebased base and 7/8 on the full tree, behaviour
+identical; cursor resume from head-restart to lexicographic
+(supplement 8); the resident cap from pending-curve to the proposed
+2 with lifecycle and slot accounting (supplements 2, 5, 7), still a
+proposal. Where any earlier text differs from this file, this file
+is the statement to hold us to.
+
+## 14. Claim to evidence map
+
+Evidence branch `b01-evidence-2026-12-09` throughout; rebased tree
+`b01-implementation-569` (base `569b09de`, head `4cf1d00f`) unless a
+row says otherwise. Head is the evidence-branch head that comment
+cited.
+
+| Claim | Comment | Evidence path | Head |
+|---|---|---|---|
+| Revision, 7 clusters, 7 decisions | 7582763120 | branch README; `B01-REORG.md`, `B01-REORG-LIVEPAY.md` | `d97b85ac` |
+| A5 isolation, insufficient, follower, 7 defaults | 7584079382 | `b01-a5-isolation-2026-12-10/`, `b01-insufficient-balance-2026-12-10/`, `b01-insufficient-balance-fix-2026-12-10/`, `b01-follower-recovery-2026-12-10/` (REPORT, patch, probes, facts) | `61449329` |
+| Population curve, cap 2 | 7584736271 | `b01-evidence/b01-population-curve-2026-12-10/` (REPORT, facts, 35 trials, rig) | `e868d43d` |
+| Bounded live drain 64, 3/3 | 7586042306 | `b01-drain-2026-12-10/` (REPORT, facts, run1–3, rig, logs) | `2cf15957` |
+| Submitted pays-once closure | 7586419742 | `b01-submitted-paysonce-2026-12-10/` (REPORT, fix.patch, probes) | `11cb2cda` |
+| Replace-held closure, 6 statements | 7586879153 | `b01-replace-held-2026-12-10/` (REPORT, fix.patch, probes) | `1c94113e` |
+| Payment record, payee read, scale/delay | 7587982383 | `b01-settlement-record-2026-12-10/` (REPORT, fix.patch, probes) | `0c3bca57` |
+| Kind guard, comparison, block budget, slot, defer/terminal | 7588271548 | `b01-kind-budget-2026-12-10/` (REPORT, fix.patch, fix-full-tree.patch, probes, regression) | `139e11a5` |
+| Insufficient integration, Merkle proof, movement coverage, bounded read, retention, reorg, hash map, fairness, sustained rate | 7588591307 | `b01-supplement8-2026-12-10/` (REPORT, fix.patch, probes, regression) | `931b4e6d` |
+| Idle-chain wake, storage total, cursor binding, determinism, screening, evidence hashes; this consolidated text | this index comment | `b01-consolidation-audit-2026-12-10/` (REPORT, probe, idle-wake.patch), `B01-CONSOLIDATED-DESIGN-2026-12-10.md` | cited in the index comment |
+
+Patch chain, stated: supplement 4 applies cleanly to the supplement
+1 insufficient tree; supplement 5 to the rebased tree; supplement 6
+on supplement 5's tree (dry run against the older rebased snapshot
+fails 3 of 11 `payouts.py` hunks, that snapshot predating supplements
+4–5); supplement 7 regression on the full sixth-supplement tree;
+supplement 8 combined patch against supplement 7's tree. The
+idle-wake patch of section 12.1 applies cleanly to the supplement 8
+tree and compiles; it has not been run live or through the full
+regression, and is proposed, not claimed.
+
+## 15. Limits, in one place
+
+Shared contended machine for every wall time; one host for every
+two-node run; cross-host unmeasured. The resident cap and the
+52-period refused-arrival deadline are proposals, not in force. The
+idle-chain wake is a proposed patch, gate-probed only. The
+insufficient signal key grows without a time bound until a prune or
+cap decision is taken. SQLite page/index overhead, in-memory book
+size at the record cap, restore at the record cap, and per-block
+write amplification at the cap are unmeasured. Fairness rotation,
+cursor resume, and sweep determinism are simulated and code-read,
+not live flood or two-node parity runs. Reorg, crash, and
+idempotency are code-read plus existing machinery, not crash
+injection. Proofs chain to `payout_rules_root`; the meta-hash
+preimage and DHT-snapshot remainders stand. Grant two-sender
+isolation, dedicated clock/submitted isolation, idle-machine
+admission timing, and the binding admission population between 64
+and 200 are unmeasured. The seven decisions and the additional
+confirm-or-reject points in section 11 stand as proposed.

@@ -1,0 +1,31 @@
+loadavg [2.88, 2.83, 2.46]
+miner empty-mempool, interval past, no retractable due -> _should_mine = False  wake_for_due = False
+miner empty-mempool, retractable due -> _should_mine = False  wake_for_due = True
+due-scan typical 1 key/rule: due=4096 full median 0.0466s | has_due(first due) True 0.000094s | has_due(none due) False 0.0404s
+due-scan cap 512 submitted keys/rule: due=4096 full median 0.0908s | has_due(first due) True 0.000373s | has_due(none due) False 0.0839s
+typical snapshot rows canonical: 3911703 bytes (posted supp6: 3,801,111) rows=4097 cursor_row={'sweep_cursor': None}
+one rule 512 submitted records row canonical: 186275 bytes (posted supp6: 196,011); x4096 = 762982400 = 0.7630 GB
+  component settlements: 61843 bytes/rule, x4096 = 253.3 MB
+  component records: 123795 bytes/rule, x4096 = 507.1 MB
+  component recipients: 100 bytes/rule, x4096 = 0.4 MB
+  component terms+counters: 611 bytes/rule
+  DB JSON-column payload/rule at cap: 192040 bytes; x4096 = 0.7866 GB (excl. SQLite page/index overhead)
+  insufficient signal key: 80 chars, never pruned, no record slot; one per period per unfunded due rule
+cursor decoded: {'offset': 1, 'payee': '000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002329', 'root': '5490e278212062a481f962d779c79e1a08c8d9785e9576b8f9eb02abe1637638'}
+limit 0 -> limit must be an integer in 1..100
+limit -1 -> limit must be an integer in 1..100
+limit 101 -> limit must be an integer in 1..100
+item1b-texts keys: ['new_decomposed_clause', 'old_canonical_clause']
+clause old_canonical_clause: 1419 bytes sha256=6454a35ea89dca5f4e55439953ee40c1e6d81c5c292385e590499a447ddacce6
+clause new_decomposed_clause: 1809 bytes sha256=85ad0d5a4a92eeeaead341cc764237b7e6b4b4f38efa4f4f7d81da594fcbbd0c
+clause_k(0): 1809 bytes sha256=85ad0d5a4a92eeeaead341cc764237b7e6b4b4f38efa4f4f7d81da594fcbbd0c
+clause_k(1): 1809 bytes sha256=7863e520fc8a04266510e0df7cb4b0233106ba9c1d0a6014430b46a4d861d003
+B01-REVISION-POST-2026-12-10.md: 19451 bytes 415 lines sha256=5e8054f024a22c742e36cf421e07285d14958969f797c0b7cec404160875acdc
+B01-SUPPLEMENT-POST-2026-12-10.md: 21485 bytes 394 lines sha256=13e01e0ff1f9fd9138b7b6b14b6a54f7b27f54cc55ed3e5937a7a59aad7bfecc
+B01-SUPPLEMENT2-POST-2026-12-10.md: 9459 bytes 181 lines sha256=57ee3e0b64f002578c321b1ee87f8734b52bd328a8e9efe18345882cfab939e1
+B01-SUPPLEMENT3-POST-2026-12-10.md: 5964 bytes 130 lines sha256=7fb76097189b5e126cbea4122729225883e74f24140d0f392f5acf43c2f34f5b
+B01-SUPPLEMENT4-POST-2026-12-10.md: 7205 bytes 165 lines sha256=3b92c96094c8f4d9d749bc219ff6515cbc4294990bc8de6145f0599e6a90adad
+B01-SUPPLEMENT5-POST-2026-12-10.md: 7320 bytes 160 lines sha256=0e718d4b902bc112c869d4a77c186758ab8addd2d660bc0a191355c33d1aea62
+B01-SUPPLEMENT6-POST-2026-12-10.md: 8898 bytes 202 lines sha256=550b3aab609bb5faec9b13370faa140c2353ba8c72b3bb90040095cd846d7cce
+B01-SUPPLEMENT7-POST-2026-12-10.md: 9748 bytes 205 lines sha256=b3e5dfca914a434dac0575c125d489f4686e7e814a45052ef317ea2b190413db
+B01-SUPPLEMENT8-POST-2026-12-10.md: 14904 bytes 324 lines sha256=f9a526b72421e91b5294bd9bc60b4f3d9d2fa281380b4639fad6bd339601824d
