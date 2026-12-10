@@ -7,7 +7,7 @@ states what changed.
 File: https://github.com/forkproven/tau-testnet/blob/b01-evidence-2026-12-09/B01-CONSOLIDATED-DESIGN-2026-12-10.md
 Evidence branch head: `6b5fe1735cae4d6f0c051fa990f1abf9ce42e2bd`
 File blob: `2186f185c161343bc9c8f105a78180176c8943ff`
-`2,374` lines, `134,946` bytes,
+2,374 lines, 134,946 bytes,
 sha256 `fa0827ffcbdd4375aa7d768d9bbb2a7d9334b47a6cb6f6e7ebb5db9cda33e175`.
 Where section 17 conflicts with earlier sections, section 17 wins.
 
