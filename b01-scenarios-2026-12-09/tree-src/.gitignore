@@ -1,0 +1,124 @@
+/py_ecc/
+/data*
+/tmp/
+/venv/
+/_old.git/
+/build/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+dev-debug.log
+
+# Dependency directories
+node_modules/
+
+# Environment variables
+.env
+
+# Editor directories and files
+.idea
+.vscode
+.claude
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Temprorary files
+docs/*.md
+*.txt
+*.md
+*.key
+.env*
+MagicMock
+!README.md
+!NOTICE.txt
+!LICENSE.md
+!WALLET_USAGE.md
+!docs/CONSENSUS_ARCHITECTURE.md
+!docs/developer_cli.md
+!docs/approvals.md
+!docs/retractable.md
+!docs/packaging.md
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.pytest_cache/
+*.egg-info/
+/dist/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+# SQLite WAL/SHM sidecars (journal_mode=WAL)
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# Android
+/android/app/build/
+/android/build/
+/android/.gradle/
+/android/local.properties
+/android/.idea/
+/android/*.iml
+/android/captures/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+.taskmaster
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk

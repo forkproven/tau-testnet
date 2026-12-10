@@ -1,0 +1,5 @@
+{
+  "tests/test_payouts_grants_native.py::test_five_percent_royalty_on_101_pays_five_once_native": true,
+  "tests/test_payouts_grants_native.py::test_grant_5000_returns_3800_after_1200_drawn_native": true,
+  "tests/test_payouts_grants_native.py::test_grant_shared_cap_binds_across_grants_native": true
+}

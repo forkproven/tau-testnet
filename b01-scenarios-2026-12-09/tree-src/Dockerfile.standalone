@@ -1,0 +1,118 @@
+# syntax=docker/dockerfile:1.7
+
+FROM python:3.14-trixie AS tau-builder
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG TAU_LANG_REPO=https://github.com/IDNI/tau-lang.git
+ARG TAU_LANG_REF=6ea436e8d3113a7d90635b9d06113e5bc506176c
+ARG TAU_BUILD_JOBS=4
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bash \
+    bison \
+    build-essential \
+    ca-certificates \
+    clang \
+    cmake \
+    git \
+    libboost-all-dev \
+    ninja-build \
+    pkg-config \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/tau-build-venv
+ENV PATH=/opt/tau-build-venv/bin:$PATH
+
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir nanobind auditwheel
+
+WORKDIR /app
+RUN set -eux; \
+    git clone --filter=blob:none "${TAU_LANG_REPO}" tau-lang; \
+    cd tau-lang; \
+    git checkout "${TAU_LANG_REF}" || { \
+      git fetch origin "${TAU_LANG_REF}"; \
+      git checkout --detach FETCH_HEAD; \
+    }
+
+WORKDIR /app/tau-lang
+RUN set -eux; \
+    TAU_JOBS="${TAU_BUILD_JOBS}"; \
+    if [ "${TAU_JOBS}" -le 0 ]; then TAU_JOBS=4; fi; \
+    TAU_PYTHON=/opt/tau-build-venv/bin/python ./dev build Release \
+      -DTAU_BUILD_JOBS="${TAU_JOBS}" \
+      -DTAU_BUILD_EXECUTABLE=ON \
+      -DTAU_BUILD_BINDING_PYTHON_NANOBIND=ON \
+      -DTAU_PYTHON_VERSION=3.14 \
+      -DPython_EXECUTABLE=/opt/tau-build-venv/bin/python \
+      -DTAU_BUILD_TESTS=OFF
+
+
+FROM python:3.14-slim-trixie AS runtime
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bash \
+    build-essential \
+    ca-certificates \
+    libcurl4t64 \
+    libffi-dev \
+    libboost-all-dev \
+    libgmp-dev \
+    libsodium-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH
+
+WORKDIR /app/tau-testnet
+COPY requirements.txt /app/tau-testnet/requirements.txt
+COPY scripts/install_coincurve.sh /tmp/install_coincurve.sh
+
+RUN --mount=type=cache,target=/root/.cache/coincurve-wheels \
+    pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    COINCURVE_WHEEL_DIR=/root/.cache/coincurve-wheels sh /tmp/install_coincurve.sh && rm /tmp/install_coincurve.sh && \
+    pip install --no-cache-dir -r requirements.txt && \
+    pip install --no-cache-dir nanobind
+
+COPY . /app/tau-testnet
+COPY docker/entrypoint.sh /usr/local/bin/tau-node-entrypoint
+
+COPY --from=tau-builder /app/tau-lang /app/tau-lang
+COPY --from=tau-builder /root/.tau /root/.tau
+
+RUN chmod +x /usr/local/bin/tau-node-entrypoint && \
+    mkdir -p /data
+
+ENV PYTHONUNBUFFERED=1 \
+    TAU_FORCE_TEST=0 \
+    TAU_ENV=development \
+    TAU_HOST=0.0.0.0 \
+    TAU_PORT=65432 \
+    TAU_NETWORK_LISTEN=/ip4/0.0.0.0/tcp/4001 \
+    TAU_BOOTSTRAP_PEERS=[] \
+    TAU_PROGRAM_FILE=/app/tau-testnet/genesis.tau \
+    TAU_DB_PATH=/data/node.db \
+    TAU_DATA_DIR=/data \
+    TAU_IDENTITY_KEY_PATH=/data/identity.key \
+    TAU_MINING_ENABLED=false \
+    TAU_MINER_PRIVKEY_PATH=/data/test_miner.key \
+    TAU_MINER_PUBKEY_PATH=/data/test_miner.pub \
+    LD_LIBRARY_PATH=/root/.tau/cvc5/dist/lib:/root/.tau/cvc5/dist/lib64:/root/.tau/boost/dist/lib:/root/.tau/boost/dist/lib64:/app/tau-lang/build-Release
+
+RUN python -c "import tau_native; tau_native.load_tau_module()"
+
+LABEL org.opencontainers.image.title="Tau Testnet" \
+      org.opencontainers.image.description="Standalone Tau Testnet node with bundled tau-lang native bindings" \
+      org.opencontainers.image.source="https://github.com/IDNI/tau-testnet" \
+      org.opencontainers.image.licenses="see LICENSE.md"
+
+EXPOSE 65432 65433 4001
+VOLUME ["/data"]
+
+WORKDIR /app/tau-testnet
+ENTRYPOINT ["/usr/local/bin/tau-node-entrypoint"]
+CMD ["python", "server.py"]
