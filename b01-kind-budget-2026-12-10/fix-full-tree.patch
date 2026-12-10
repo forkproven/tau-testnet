@@ -1,0 +1,16 @@
+--- a/consensus/engine.py
++++ b/consensus/engine.py
+@@ -507,6 +507,13 @@
+     approvals = lm.approval_requests
+     sender = entry.sender_pubkey
+     kind = entry.kind
++    if kind in (tau_defs.RULE_CHANGE_KIND_PAYOUT_INSTALL,
++                tau_defs.RULE_CHANGE_KIND_PAYOUT_REMOVE):
++        # Payout install/remove are their own transaction types, never
++        # parked rule-change requests. Refuse explicitly so a parked
++        # entry carrying these kinds can never be written as an
++        # offer-accept (or anything else) at release.
++        return f"kind {kind} is not a parked rule-change request"
+     policy_key = (sender, tau_defs.USER_POLICY_STREAM_INDEX)
+     guard_key = (sender, tau_defs.RULE_CHANGE_GUARD_INDEX)
+ 

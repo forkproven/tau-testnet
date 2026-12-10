@@ -1,0 +1,2 @@
+43 passed, 3 skipped in 42.39s (seven payout/B01 files, supplement-6 full tree + explicit parked-kind guard; venv314-twonode)
+parked kind probe full tree: 7 -> kind 7 is not a parked rule-change request; 8 -> kind 8 is not a parked rule-change request

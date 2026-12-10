@@ -1,0 +1,59 @@
+--- a/tau_defs.py	2026-12-09 16:52:09.337956468 +0000
++++ b/tau_defs.py	2026-12-10 13:49:03.569804410 +0000
+@@ -176,9 +176,19 @@
+ 
+ 
+ def kind_target(kind: int) -> tuple[int, str]:
+-    """(target level, op) of a change kind; op is "set", "revoke" or "accept"."""
+-    if kind in (RULE_CHANGE_KIND_PAYOUT_INSTALL, RULE_CHANGE_KIND_PAYOUT_REMOVE):
+-        return 0, "accept"
++    """(target level, op) of a change kind.
++
++    Op is "set", "revoke", "accept", "install" or "remove". The payout
++    kinds are judged at level 0 (target 0, like a policy change) but
++    they are not parked requests and not offer accepts: install and
++    remove are their own transaction types that only borrow the kind
++    number as the guard evaluation's i1. Their ops are named so no
++    consumer of this table can read them as an acceptance.
++    """
++    if kind == RULE_CHANGE_KIND_PAYOUT_INSTALL:
++        return 0, "install"
++    if kind == RULE_CHANGE_KIND_PAYOUT_REMOVE:
++        return 0, "remove"
+     if isinstance(kind, bool) or not isinstance(kind, int) \
+             or not RULE_CHANGE_KIND_SET_POLICY <= kind <= RULE_CHANGE_KIND_MAX:
+         raise ValueError(f"invalid rule-change kind: {kind!r}")
+@@ -203,7 +213,16 @@
+ 
+ 
+ def escape_eligible(kind: int) -> bool:
+-    """Escape follows the target level, never the judge."""
++    """Escape follows the target level, never the judge.
++
++    Explicit for the payout kinds: install/remove target level 0, so
++    they are escape-eligible by the same rule as a policy change.
++    They are never parked requests, so in practice no escape delay
++    applies to them; this states the table value, not a delay.
++    """
++    if kind in (RULE_CHANGE_KIND_PAYOUT_INSTALL,
++                RULE_CHANGE_KIND_PAYOUT_REMOVE):
++        return True
+     return kind_target(kind)[0] <= 1
+ 
+ 
+--- a/consensus/engine.py	2026-12-09 16:41:08.382659397 +0000
++++ b/consensus/engine.py	2026-12-10 13:49:05.029804456 +0000
+@@ -508,6 +508,13 @@
+     approvals = lm.approval_requests
+     sender = entry.sender_pubkey
+     kind = entry.kind
++    if kind in (tau_defs.RULE_CHANGE_KIND_PAYOUT_INSTALL,
++                tau_defs.RULE_CHANGE_KIND_PAYOUT_REMOVE):
++        # Payout install/remove are their own transaction types, never
++        # parked rule-change requests. Refuse explicitly so a parked
++        # entry carrying these kinds can never be written as an
++        # offer-accept (or anything else) at release.
++        return f"kind {kind} is not a parked rule-change request"
+     try:
+         target, op = tau_defs.kind_target(kind)
+     except ValueError:

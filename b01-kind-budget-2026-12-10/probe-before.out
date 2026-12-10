@@ -1,0 +1,16 @@
+kind_target(12) = (0, 'accept')
+kind_target(13) = (0, 'accept')
+kind_target(3)  = (0, 'accept') (real accept-offer)
+escape_eligible(12/13) = True True
+is_authority_kind(12/13) = False False
+comparisons 'o5 = 1.' = 1
+comparisons 'o5 = i1 > 0.' = 2
+comparisons 'o5 = i1 == i2.' = 3
+comparisons 'o5 = i1 << 2.' = 3
+comparisons 'o5 = i1 != i2 & i3 <= i4.' = 3
+comparisons '# o5 = i1 > 0.\no5 = 1.' = 1
+31-condition body comparisons = 32 screen = None
+screen worst-case x1000 = 0.079s
+parked kind 12: _write_rule_change -> 'the offer is no longer open'
+parked kind 13: _write_rule_change -> 'the offer is no longer open'
+parked kind 3: _write_rule_change -> 'the offer is no longer open'
