@@ -16,7 +16,7 @@ from .governance import (
     normalize_validator_set,
     is_tau_authoritative_eligibility_mode,
 )
-from . import faucet, fees
+from . import faucet, fees, periods
 from .lanes import user_tx_carries_rule
 from . import sender_policy
 from .fees import FeeRuleError
@@ -43,12 +43,54 @@ from .retractable import (
     parse_retract_transfer,
     parse_retractable_transfer,
 )
+from .payouts import (
+    PAYOUT_TX_TYPES,
+    PayoutShapeError,
+    PayoutTerms,
+    MAX_CLOCK_STEPS_PER_BLOCK,
+    TX_TYPE_PAYOUT_EXECUTE,
+    TX_TYPE_PAYOUT_INSTALL,
+    TX_TYPE_PAYOUT_REMOVE,
+    PAYOUT_STREAM_INDEX,
+    ZERO_PUBKEY,
+    arrival_settlement_id,
+    clock_due_period,
+    clock_settlement_id,
+    FIRE_VERDICT_STREAM,
+    fire_verdict,
+    held_amount,
+    is_held_recipient,
+    legs_from_outputs,
+    lock_in_force,
+    parse_destination_signature,
+    parse_payout_execute,
+    parse_payout_install,
+    parse_payout_remove,
+    parse_payout_source,
+    payout_values,
+    validate_payout_shape,
+)
+from .grants import (
+    GRANT_STREAM_INDEX,
+    GRANT_TX_TYPES,
+    TX_TYPE_GRANT_CREATE,
+    TX_TYPE_GRANT_DRAW,
+    GrantShapeError,
+    draw_approved,
+    grant_values,
+    parse_grant_create,
+    parse_grant_draw,
+    validate_grant_shape,
+)
 from .rule_offers import (
     RULE_OFFER_TX_TYPES,
     RuleOfferDecision,
     RuleOfferShapeError,
+    canonicalize_clause_v1,
     clause_body_v1,
     is_neutral_clause_body,
+    normalize_acceptor_pubkey,
+    normalize_offer_rule_text,
     TX_TYPE_RULE_OFFER,
     TX_TYPE_RULE_OFFER_ACCEPT,
     parse_rule_offer,
@@ -72,8 +114,10 @@ from .rule_offers import (
 # at inclusion.
 FEE_BEARING_TX_TYPES = frozenset(
     {"user_tx", TX_TYPE_APPROVAL_REQUEST, TX_TYPE_RETRACTABLE_TRANSFER,
-     TX_TYPE_RULE_CHANGE_REQUEST}
+     TX_TYPE_RULE_CHANGE_REQUEST, TX_TYPE_PAYOUT_INSTALL,
+     TX_TYPE_PAYOUT_EXECUTE}
     | set(RULE_OFFER_TX_TYPES)
+    | set(GRANT_TX_TYPES)
 )
 
 
@@ -90,11 +134,18 @@ _LIFECYCLE_TX_TYPES = frozenset(
     | set(RULE_OFFER_TX_TYPES)
     | set(APPROVAL_TX_TYPES)
     | set(RULE_CHANGE_TX_TYPES)
+    | set(PAYOUT_TX_TYPES)
+    | set(GRANT_TX_TYPES)
 )
 from consensus.tx_checks import apply_tx_error
 from consensus import bls
 from consensus.clause_registry import clause_corpus_label
-from consensus.tx_signing import verify_tx_signature
+from consensus.tx_signing import (
+    DESTINATION_CONSENT_REMOVE,
+    DESTINATION_CONSENT_REPLACE,
+    verify_destination_consent,
+    verify_tx_signature,
+)
 import tau_native
 import tau_advisory
 import tau_guard
@@ -271,6 +322,62 @@ def _release_due_retractables(lm, balances, sequences, height, timestamp) -> Lis
     return [entry.retractable_id.hex() for entry in released]
 
 
+def _payout_book(lm):
+    return getattr(lm, "payout_rules", None)
+
+
+def _grant_book(lm):
+    return getattr(lm, "grants", None)
+
+
+def _grant_escrow_total(lm) -> int:
+    """Coins held inside grant entries: part of the supply invariant."""
+    book = _grant_book(lm)
+    if book is None:
+        return 0
+    total = 0
+    for row in book.snapshot_rows():
+        state = book.get(row["grant_id"])
+        if state is not None:
+            total += state.remaining
+    return total
+
+
+def _payout_held_total(lm) -> int:
+    """Coins held inside payout rules' held balances (Stage A
+    part 3): part of the supply invariant, like the escrows."""
+    book = _payout_book(lm)
+    if book is None:
+        return 0
+    total = 0
+    for owner in book.owners():
+        state = book.get(owner)
+        if state is not None:
+            total += state.held
+    return total
+
+
+def _refund_due_grants(lm, balances, sequences, height, timestamp) -> List[str]:
+    """Sweep: return every expired grant's remainder to its sender.
+
+    Fee-free, like the retractable release above: a refund returns the
+    full remainder, never reduced by a fee nobody signed for.
+    """
+    book = _grant_book(lm)
+    if book is None:
+        return []
+    grant = faucet.amount(lm)
+    refunded = []
+    for grant_id, sender, amount in book.due_refunds(ts=int(timestamp)):
+        state = book.get(grant_id)
+        state.apply_refund()
+        balances[sender] = faucet.spendable(
+            balances, sequences, sender, grant
+        ) + amount
+        refunded.append(grant_id)
+    return refunded
+
+
 TEMPORAL_REFERENCE_REASON = "temporal_reference"
 RULE_FRAGMENT_REASON = "rule_fragment"
 RULE_CHANGE_NEEDS_APPROVAL_REASON = "rule_change_needs_approval"
@@ -299,7 +406,66 @@ def _clause_domain_rejection(body: str, *, guard: bool = False) -> Optional[Tupl
     return error, "rule_not_applied"
 
 
-def _release_rule_changes(lm, height, timestamp, timeout) -> List[Tuple[str, str]]:
+def _seed_payout_clause_unit(session, unit: str) -> Optional[str]:
+    """Compose an accepted payout clause's unit into the resident spec.
+
+    The block-end counterpart of the seeding step in apply(): a clause
+    registered through a released rule-change request must enter the
+    same spec the payout paths evaluate, or it is registered but never
+    steppable. Returns None on success, else why not -- the caller
+    records the failure on the request; the seed runs before the
+    registry write, so a failure leaves nothing behind.
+    """
+    sess = session
+    if sess is None:
+        sess = tau_session.InProcessSession(manager=tau_manager)
+    try:
+        if not sess.ready(timeout=5):
+            return "tau engine not ready to seed the payout clause"
+        output = sess.apply_rule(unit, target=0)
+    except Exception as exc:  # noqa: BLE001 -- reported on the request
+        return f"payout clause seed failed: {exc}"
+    receipt = sess.last_receipt()
+    if receipt is not None:
+        if not receipt.get("accepted", False):
+            return f"payout clause rejected by Tau: {receipt.get('outcome')}"
+    elif (isinstance(output, str) and "error" in output.lower()
+            and "x1001" not in output.lower()):
+        return f"payout clause rejected by Tau: {output}"
+    if not sess.is_speculative and not _application_rule_landed(unit):
+        return "payout clause seed did not land in the resident spec"
+    return None
+
+
+def _verdict_is_own(registry, owner, own_clause) -> bool:
+    """Whether an evaluated o37 verdict belongs to the owner's clause.
+
+    The resident spec emits a value for every stream any resident
+    unit mentions, so a verdict stream the owner's clause does not
+    write can still arrive in the outputs -- solver-chosen -- once
+    a co-resident foreign clause writes it. That value is not the
+    owner's verdict and must not be read as one (the section 1c
+    pollution channel). In every other case the evaluated verdict
+    is the owner's own: when the owner's clause writes o37, and
+    when no foreign registered clause writes it either (then no
+    foreign clause can have put the value in the outputs).
+    """
+    if FIRE_VERDICT_STREAM in clause_output_streams(own_clause or ""):
+        return True
+    try:
+        owner_key = normalize_acceptor_pubkey(owner)
+    except Exception:  # noqa: BLE001 -- an unnormalisable owner has
+        return True       # no foreign key to scope against
+    clauses = getattr(registry, "accepted_clauses", None) or {}
+    for (acceptor, stream), text in clauses.items():
+        if stream != PAYOUT_STREAM_INDEX or acceptor == owner_key:
+            continue
+        if FIRE_VERDICT_STREAM in clause_output_streams(text or ""):
+            return False
+    return True
+
+
+def _release_rule_changes(lm, height, timestamp, timeout, session=None) -> List[Tuple[str, str]]:
     """Write every READY rule-change request, lowest id first, up to the per-block cap.
 
     Runs after the transaction loop and before expiry, so a deferred request
@@ -319,7 +485,8 @@ def _release_rule_changes(lm, height, timestamp, timeout) -> List[Tuple[str, str
         if entry is None or entry.status != STATUS_OPEN:
             continue
         processed += 1
-        problem = _write_rule_change(lm, rid, entry, int(height), timeout)
+        problem = _write_rule_change(lm, rid, entry, int(height), timeout,
+                                     session=session)
         if problem:
             approvals.resolve_rule_change(
                 rid, STATUS_FAILED, f"could not be written at release: {problem}"
@@ -332,7 +499,7 @@ def _release_rule_changes(lm, height, timestamp, timeout) -> List[Tuple[str, str
     return events
 
 
-def _write_rule_change(lm, rid, entry, height, timeout) -> Optional[str]:
+def _write_rule_change(lm, rid, entry, height, timeout, session=None) -> Optional[str]:
     """Apply one request to the block's lifecycle. None on success, else why not.
 
     Every check runs before the first write, so a failure leaves nothing behind.
@@ -359,6 +526,7 @@ def _write_rule_change(lm, rid, entry, height, timeout) -> Optional[str]:
         return None if builds else f"does not build: {build_error}"
 
     decision = None
+    accept_target = None
     problem = sender_policy.rule_change_state_error(offers.clause_for, sender, kind)
     if problem is None and op == "set":
         problem = _screen_and_build(entry.body, guard=target > 0)
@@ -383,6 +551,11 @@ def _write_rule_change(lm, rid, entry, height, timeout) -> Optional[str]:
                     problem = _screen_and_build(clause_body_v1(text))
                 except RuleOfferShapeError as exc:
                     problem = str(exc)
+            if problem is None:
+                try:
+                    _accept_body, accept_target = normalize_offer_rule_text(text)
+                except RuleOfferShapeError as exc:
+                    problem = str(exc)
     if problem:
         return problem
 
@@ -391,6 +564,14 @@ def _write_rule_change(lm, rid, entry, height, timeout) -> Optional[str]:
     elif op == "revoke":
         offers.accepted_clauses.pop(key, None)
     else:
+        if (kind == tau_defs.RULE_CHANGE_KIND_ACCEPT_OFFER
+                and accept_target == PAYOUT_STREAM_INDEX):
+            # Spec composition (Bounty 01): seed before the registry
+            # write, so a seed failure leaves nothing behind.
+            seed_problem = _seed_payout_clause_unit(
+                session, canonicalize_clause_v1(text))
+            if seed_problem:
+                return seed_problem
         try:
             offers.submit_decision(decision)
         except RuleOfferShapeError as exc:
@@ -888,6 +1069,8 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
             # mutates it directly because it is block-level, not per-transaction.
             proposal.lifecycle = lm
         parent_total += _escrow_total(lm)
+        parent_total += _grant_escrow_total(lm)
+        parent_total += _payout_held_total(lm)
 
         # 2. Pure Transaction Simulation (Internal Layer)
         # We pass target_balances and target_sequences to self.apply which mutates them internally.
@@ -923,19 +1106,24 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
         released_retractables = _release_due_retractables(
             lm, t_bals, t_seqs, block.header.block_number, block.header.timestamp
         )
+        refunded_grants = _refund_due_grants(
+            lm, t_bals, t_seqs, block.header.block_number, block.header.timestamp
+        )
         _release_rule_changes(
             lm, block.header.block_number, block.header.timestamp,
             getattr(
                 session if session is not None else getattr(proposal, "session", None),
                 "request_budget", None,
             ),
+            session=(session if session is not None
+                     else getattr(proposal, "session", None)),
         )
 
         minted = faucet.granted(
             metadata.get('balances'), metadata.get('sequence_numbers'),
             t_bals, t_seqs, faucet.amount(lm),
         )
-        post_total = sum(int(v) for v in t_bals.values()) + _escrow_total(lm)
+        post_total = sum(int(v) for v in t_bals.values()) + _escrow_total(lm) + _grant_escrow_total(lm) + _payout_held_total(lm)
         if post_total != parent_total + minted:
             raise BlockchainBug(
                 f"Supply not conserved applying block #{block.header.block_number}: "
@@ -982,6 +1170,22 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
             if event and id(tx) in accepted_obj:
                 retractable_events.append(event)
         retractable_events.extend((rid, "released") for rid in released_retractables)
+
+        payout_events = []
+        for i, tx in enumerate(block.transactions):
+            event = (exec_result.receipts.get(tx_receipt_key(tx, i)) or {}).get(
+                "payout_event"
+            )
+            if event and id(tx) in accepted_obj:
+                payout_events.append(event)
+        grant_events = []
+        for i, tx in enumerate(block.transactions):
+            event = (exec_result.receipts.get(tx_receipt_key(tx, i)) or {}).get(
+                "grant_event"
+            )
+            if event and id(tx) in accepted_obj:
+                grant_events.append(event)
+        grant_events.extend((gid, "refunded") for gid in refunded_grants)
 
         # 3. Post-State Materialization Layer
         
@@ -1140,6 +1344,8 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
                 "consensus_rules_state": next_cons_rules,
                 "active_consensus_id": next_active_consensus_id,
                 "retractable_events": retractable_events,
+                "payout_events": payout_events,
+                "grant_events": grant_events,
             }
         )
         
@@ -1152,7 +1358,10 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
             governance_changes={
                 "activated_updates": [u.update_id_hex for u in newly_active],
                 "released_retractables": released_retractables,
+                "refunded_grants": refunded_grants,
                 "retractable_events": retractable_events,
+                "payout_events": payout_events,
+                "grant_events": grant_events,
             },
             mempool_hints={"safe_to_drop": accepted_ids + skipped_ids}
         )
@@ -1561,6 +1770,107 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
                 )
             return lifecycle_mgr
 
+        def _step_triggered_payout(book, offers, owner, settlement_id, gross,
+                                   *, ts, balance):
+            """Step a triggered rule's clause and check its legs.
+
+            Shared by the clock and arrival triggers (Bounty 01 stage 1
+            in rules form): the same evaluation and the same book
+            checks as a submitted payout execution, with the node
+            itself (the zero pubkey) as executor and the period-paid
+            feed on i26. Returns (legs, total, verdict), or None when
+            the trigger settles nothing -- no rule, no clause, a
+            malformed or refused execution, or a balance that cannot
+            cover the legs. A trigger never fails the block or the
+            crediting transaction: it settles what it can, or nothing.
+
+            Verdict 2 (fire from held) is a clock-only firing: at an
+            arrival trigger it settles nothing, because an arrival
+            pays out of the crediting gross, never out of held.
+            """
+            if book is None:
+                return None
+            state = book.get(owner)
+            if state is None:
+                return None
+            if not isinstance(state.terms, PayoutTerms):
+                # Terms this build does not recognise (a book double
+                # in tests carries mocks here): a trigger settles
+                # nothing rather than failing the block.
+                return None
+            if offers is None or offers.clause_for(
+                    owner, PAYOUT_STREAM_INDEX) is None:
+                return None
+            # The period-paid feed, read without rolling the state:
+            # the current period's spend, or 0 in a period the book
+            # has not rolled into yet (check_execution rolls it).
+            idx_now = periods.period_index_at(
+                state.terms.anchor_ts, state.terms.period_kind, ts)
+            spent_feed = (
+                state.spent_in_period if state.period_index == idx_now else 0)
+            values = payout_values(
+                {2: str(balance), 5: str(ts)},
+                state.terms,
+                executor=ZERO_PUBKEY,
+                gross=gross,
+                trigger_kind=(
+                    3 if settlement_id.startswith("clock:") else 1),
+                period_index=idx_now,
+                settled_in_period=spent_feed,
+                firings=state.fires,
+                total_paid=state.total_spent,
+                held_balance=state.held,
+                held_drawn_total=state.held_drawn_total,
+            )
+            with tau_manager.tau_comm_lock:
+                outputs = _session.evaluate(
+                    values, multi=True,
+                    apply_rules_update=False,
+                )
+            try:
+                # The verdict stream belongs to the owner's own clause.
+                # The resident spec emits a value for every stream any
+                # resident unit mentions, so once a co-resident clause
+                # writes o37, an owner whose clause does not would
+                # otherwise read that foreign verdict (measured on the
+                # pinned engine: the unconstrained stream arrives as
+                # 0 -- an explicit skip -- and the owner's settlement
+                # is silently consumed). The verdict is therefore
+                # scoped out only when a foreign clause actually
+                # writes o37 and the owner's does not
+                # (_verdict_is_own); in every other case the evaluated
+                # verdict is the owner's own and is honoured.
+                _own_clause = offers.clause_for(owner, PAYOUT_STREAM_INDEX) or ""
+                verdict = (
+                    fire_verdict(outputs)
+                    if _verdict_is_own(offers, owner, _own_clause)
+                    else None
+                )
+                if verdict == 0:
+                    # Explicit skip: the clause declines this firing.
+                    # The caller consumes the due point with a zero
+                    # settlement; an arrival simply settles nothing.
+                    return [], 0, 0
+                if (verdict == 2
+                        and not settlement_id.startswith("clock:")):
+                    # A held refund belongs to the clock, never to
+                    # an arrival: the arrival pays out of its credit.
+                    return None
+                legs = legs_from_outputs(outputs, state.terms)
+                total = book.check_execution(
+                    owner, settlement_id, legs, ts=ts)
+            except PayoutShapeError:
+                return None
+            if verdict == 2:
+                # The refund firing settles out of the held balance,
+                # not the owner's free balance: the held balance is
+                # the only cover the node checks.
+                if total > state.held:
+                    return None
+            elif balance < total:
+                return None
+            return legs, total, verdict
+
         for i, tx in enumerate(transactions):
             # One branch per transaction. Its journal child, allocator child and
             # state delta resolve together; a rejection that already stepped the
@@ -1694,6 +2004,21 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
             parked_rule_change_id: Optional[bytes] = None
             pending_retractable_park = None
             pending_retract_id: Optional[bytes] = None
+            pending_payout_install = None
+            pending_payout_remove_owner = None
+            pending_payout_settle = None
+            # Ordinary (non-payout-class) credits staged by this tx,
+            # per recipient: the arrival trigger's input. Payout legs,
+            # grant draws and fee credits never land here -- they are
+            # staged by their own branches -- so a routed share can
+            # never trigger another route.
+            arrival_credits: Dict[str, int] = {}
+            pending_grant_create = None
+            pending_grant_draw = None
+            # Canonical unit of a payout clause this transaction's offer
+            # accept registered; composed into the resident spec in the
+            # common section below (spec composition, Bounty 01).
+            pending_clause_seed = None
 
             def _read_bal(addr: str) -> int:
                 """Balance as seen through this tx's staged writes."""
@@ -2269,6 +2594,19 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
                                     f"Offer accepted, o{target_stream} clause registered: "
                                     + decision.offer_id_hex
                                 )
+                                if target_stream == PAYOUT_STREAM_INDEX:
+                                    # Spec composition (Bounty 01): the
+                                    # registry entry alone does not make
+                                    # the clause steppable -- payout
+                                    # evaluation steps the resident spec,
+                                    # which never contained the clause.
+                                    # The canonical unit is composed into
+                                    # it in the common section below, under
+                                    # the same staging as an application
+                                    # rule submitted by transaction.
+                                    pending_clause_seed = canonicalize_clause_v1(
+                                        decision.rule_text
+                                    )
 
             elif tx_type in RULE_CHANGE_TX_TYPES:
                 # Failures are SOFT no-ops with a receipt log, like approval
@@ -2654,6 +2992,359 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
                                 "Retractable transfer retracted: " + request.retractable_id.hex()
                             )
 
+            elif tx_type in PAYOUT_TX_TYPES or tx_type in GRANT_TX_TYPES:
+                # Programmable payments (Bounty 01, issue #63): payout
+                # rules and conditional grants. Root fields only, like
+                # the retractable branch: anything nested is unsigned.
+                if accepted_in_block and not hard_reject:
+                    if tx_type == TX_TYPE_PAYOUT_INSTALL:
+                        try:
+                            terms = parse_payout_install(tx)
+                            validate_payout_shape(terms, now_ts=int(block_timestamp or 0))
+                            reason = None
+                        except (PayoutShapeError, ValueError, TypeError) as exc:
+                            terms = None
+                            reason = f"invalid payout rule ({exc})"
+                        if terms is None or reason:
+                            tx_receipt["logs"].append(f"Payout install ignored: {reason}")
+                            tx_receipt["reason"] = "payout_not_installed"
+                            accepted_in_block = False
+                        else:
+                            # Amendment section 6A (#35): while the
+                            # installed rule's lock binds, the owner
+                            # alone cannot replace it -- the install
+                            # is admitted only with the destination's
+                            # consent naming this replacement's id.
+                            existing = _payout_book(lifecycle_mgr).get(terms.owner)
+                            lock_reason = None
+                            if existing is not None and lock_in_force(
+                                    existing.terms,
+                                    ts=int(block_timestamp or 0),
+                                    fires=existing.fires,
+                                    total_spent=existing.total_spent):
+                                consent_ok, _consent_why = verify_destination_consent(
+                                    destination_pubkey=existing.terms.recipients[0],
+                                    owner=terms.owner,
+                                    rule_id=existing.terms.rule_id,
+                                    action=DESTINATION_CONSENT_REPLACE,
+                                    new_rule_id=terms.rule_id,
+                                    signature=parse_destination_signature(tx),
+                                )
+                                if not consent_ok:
+                                    lock_reason = (
+                                        "the installed rule is locked; "
+                                        "changing it needs the "
+                                        "destination's signature")
+                            if lock_reason:
+                                tx_receipt["logs"].append(
+                                    f"Payout install ignored: {lock_reason}")
+                                tx_receipt["reason"] = "payout_not_installed"
+                                accepted_in_block = False
+                            else:
+                                guard_blocked, guard_detail = sender_policy.rule_change_blocked(
+                                    lifecycle_mgr.rule_offers.clause_for,
+                                    terms.owner,
+                                    tau_defs.RULE_CHANGE_KIND_PAYOUT_INSTALL,
+                                    int(block_timestamp or 0),
+                                    pool="apply",
+                                    timeout=getattr(_session, "request_budget", None),
+                                )
+                                if guard_blocked:
+                                    tx_receipt["logs"].append(
+                                        f"Payout install ignored (rule-change guard blocks: {guard_detail})"
+                                    )
+                                    tx_receipt["reason"] = RULE_CHANGE_NEEDS_APPROVAL_REASON
+                                    accepted_in_block = False
+                                else:
+                                    pending_payout_install = terms
+                                    tx_receipt["logs"].append(
+                                        "Payout rule installed: " + terms.rule_id
+                                    )
+                    elif tx_type == TX_TYPE_PAYOUT_REMOVE:
+                        try:
+                            owner, rule_id = parse_payout_remove(tx)
+                            reason = None
+                        except (PayoutShapeError, ValueError, TypeError) as exc:
+                            owner, rule_id = "", ""
+                            reason = f"invalid payout removal ({exc})"
+                        state = _payout_book(lifecycle_mgr).get(owner) if owner else None
+                        if reason:
+                            pass
+                        elif state is None:
+                            reason = "no payout rule installed for the sender"
+                        elif not isinstance(sender, str) or sender != owner:
+                            reason = "sender is not the rule owner"
+                        elif state.terms.rule_id != rule_id:
+                            reason = "rule id does not match the installed rule"
+                        elif state.held > 0:
+                            # Deleting the book row would drop the
+                            # held total out of the supply sum and
+                            # fail the block (measured in the F4
+                            # run); the refusal is the remove's own,
+                            # as an execution's refusal already is.
+                            reason = ("the rule holds a balance; removal "
+                                      "is refused while it holds funds")
+                        elif lock_in_force(
+                                state.terms,
+                                ts=int(block_timestamp or 0),
+                                fires=state.fires,
+                                total_spent=state.total_spent):
+                            # Amendment section 6A (#35): while the
+                            # lock binds, removal is admitted only
+                            # with the destination's signature.
+                            consent_ok, _consent_why = verify_destination_consent(
+                                destination_pubkey=state.terms.recipients[0],
+                                owner=owner,
+                                rule_id=rule_id,
+                                action=DESTINATION_CONSENT_REMOVE,
+                                signature=parse_destination_signature(tx),
+                            )
+                            if not consent_ok:
+                                reason = ("the rule is locked; removal "
+                                          "needs the destination's "
+                                          "signature")
+                        if reason:
+                            tx_receipt["logs"].append(f"Payout removal ignored: {reason}")
+                            tx_receipt["reason"] = "payout_not_removed"
+                            accepted_in_block = False
+                        else:
+                            guard_blocked, guard_detail = sender_policy.rule_change_blocked(
+                                lifecycle_mgr.rule_offers.clause_for,
+                                owner,
+                                tau_defs.RULE_CHANGE_KIND_PAYOUT_REMOVE,
+                                int(block_timestamp or 0),
+                                pool="apply",
+                                timeout=getattr(_session, "request_budget", None),
+                            )
+                            if guard_blocked:
+                                tx_receipt["logs"].append(
+                                    f"Payout removal ignored (rule-change guard blocks: {guard_detail})"
+                                )
+                                tx_receipt["reason"] = RULE_CHANGE_NEEDS_APPROVAL_REASON
+                                accepted_in_block = False
+                            else:
+                                pending_payout_remove_owner = owner
+                                tx_receipt["logs"].append("Payout rule removed: " + rule_id)
+                    elif tx_type == TX_TYPE_PAYOUT_EXECUTE:
+                        try:
+                            owner, settlement_id, gross = parse_payout_execute(tx)
+                            source = parse_payout_source(tx)
+                            reason = None
+                        except (PayoutShapeError, ValueError, TypeError) as exc:
+                            owner, settlement_id, gross = "", "", 0
+                            source = "free"
+                            reason = f"invalid payout execution ({exc})"
+                        book = _payout_book(lifecycle_mgr)
+                        state = book.get(owner) if owner else None
+                        legs = []
+                        total = 0
+                        if reason:
+                            pass
+                        elif state is None:
+                            reason = "no payout rule installed for the owner"
+                        elif target_balances is None:
+                            reason = "no balance overlay to execute from"
+                        elif lifecycle_mgr.rule_offers.clause_for(
+                                owner, PAYOUT_STREAM_INDEX) is None:
+                            reason = "the owner has published no payout clause"
+                        else:
+                            ts_exec = int(block_timestamp or 0)
+                            idx_now = periods.period_index_at(
+                                state.terms.anchor_ts,
+                                state.terms.period_kind, ts_exec)
+                            spent_feed = (
+                                state.spent_in_period
+                                if state.period_index == idx_now else 0)
+                            values = payout_values(
+                                {2: str(_read_bal(owner)),
+                                 5: str(ts_exec)},
+                                state.terms,
+                                executor=sender if isinstance(sender, str) else "",
+                                gross=gross,
+                                trigger_kind=2,
+                                period_index=idx_now,
+                                settled_in_period=spent_feed,
+                                firings=state.fires,
+                                total_paid=state.total_spent,
+                                held_balance=state.held,
+                                held_drawn_total=state.held_drawn_total,
+                            )
+                            with tau_manager.tau_comm_lock:
+                                outputs = _session.evaluate(
+                                    values, multi=True,
+                                    apply_rules_update=False,
+                                )
+                            try:
+                                # Verdict scoping, as in the trigger
+                                # stepper: the evaluated o37 is the
+                                # owner's own unless a foreign clause
+                                # writes o37 and the owner's does not --
+                                # that value is solver-chosen pollution
+                                # and would read as a skip here too
+                                # (_verdict_is_own).
+                                _exec_clause = (
+                                    lifecycle_mgr.rule_offers.clause_for(
+                                        owner, PAYOUT_STREAM_INDEX) or "")
+                                _exec_verdict = (
+                                    fire_verdict(outputs)
+                                    if _verdict_is_own(
+                                        lifecycle_mgr.rule_offers, owner,
+                                        _exec_clause)
+                                    else None
+                                )
+                                if _exec_verdict == 0:
+                                    raise PayoutShapeError(
+                                        "the clause returned a skip verdict")
+                                if _exec_verdict == 2:
+                                    raise PayoutShapeError(
+                                        "the clause returned a held-refund "
+                                        "verdict; a submitted execution "
+                                        "settles from held only through its "
+                                        "declared source, and the refund "
+                                        "firing belongs to the clock")
+                                legs = legs_from_outputs(outputs, state.terms)
+                                total = book.check_execution(
+                                    owner, settlement_id, legs,
+                                    ts=int(block_timestamp or 0),
+                                )
+                            except PayoutShapeError as exc:
+                                reason = f"execution refused ({exc})"
+                            else:
+                                held_in = held_amount(legs)
+                                if source == "held":
+                                    if held_in:
+                                        reason = "a held-source execution cannot pay into the held balance"
+                                    elif total > state.held:
+                                        reason = "the rule's held balance cannot cover the legs"
+                                elif _read_bal(owner) < total:
+                                    reason = "owner balance cannot cover the legs"
+                        if reason:
+                            tx_receipt["logs"].append(f"Payout execution ignored: {reason}")
+                            tx_receipt["reason"] = "payout_not_executed"
+                            accepted_in_block = False
+                        else:
+                            if source == "held":
+                                held_delta = -total
+                            else:
+                                held_delta = held_in
+                                staged_writes[owner] = _read_bal(owner) - total
+                            for leg_recipient, leg_amount in legs:
+                                if is_held_recipient(leg_recipient):
+                                    continue
+                                staged_writes[leg_recipient] = (
+                                    _read_bal(leg_recipient) + leg_amount
+                                )
+                            pending_payout_settle = (
+                                owner, settlement_id, total,
+                                int(block_timestamp or 0), held_delta,
+                            )
+                            tx_receipt["logs"].append(
+                                "Payout executed: " + settlement_id
+                            )
+                    elif tx_type == TX_TYPE_GRANT_CREATE:
+                        try:
+                            gterms = parse_grant_create(tx)
+                            validate_grant_shape(gterms)
+                            reason = None
+                        except (GrantShapeError, ValueError, TypeError) as exc:
+                            gterms = None
+                            reason = f"invalid grant ({exc})"
+                        if gterms is None or reason:
+                            tx_receipt["logs"].append(f"Grant creation ignored: {reason}")
+                            tx_receipt["reason"] = "grant_not_created"
+                            accepted_in_block = False
+                        elif not isinstance(sender, str) or sender != gterms.sender:
+                            tx_receipt["logs"].append(
+                                "Grant creation ignored: sender is not the signer")
+                            tx_receipt["reason"] = "grant_not_created"
+                            accepted_in_block = False
+                        elif target_balances is None:
+                            tx_receipt["logs"].append(
+                                "Grant creation ignored: no balance overlay")
+                            tx_receipt["reason"] = "grant_not_created"
+                            accepted_in_block = False
+                        elif _read_bal(sender) < gterms.total:
+                            tx_receipt["logs"].append(
+                                "Grant creation ignored: sender balance cannot fund the grant")
+                            tx_receipt["reason"] = "grant_not_created"
+                            accepted_in_block = False
+                        elif (gterms.cap_group
+                                and _grant_book(lifecycle_mgr) is not None
+                                and _grant_book(lifecycle_mgr).group_conflict(
+                                    gterms) is not None):
+                            tx_receipt["logs"].append(
+                                "Grant creation ignored: the grant conflicts "
+                                "with its cap group's declared terms")
+                            tx_receipt["reason"] = "grant_not_created"
+                            accepted_in_block = False
+                        else:
+                            staged_writes[sender] = _read_bal(sender) - gterms.total
+                            pending_grant_create = gterms
+                            tx_receipt["logs"].append(
+                                "Grant created: " + gterms.grant_id
+                            )
+                    else:  # grant_draw
+                        try:
+                            grant_id, amount = parse_grant_draw(tx)
+                            reason = None
+                        except (GrantShapeError, ValueError, TypeError) as exc:
+                            grant_id, amount = "", 0
+                            reason = f"invalid grant draw ({exc})"
+                        gbook = _grant_book(lifecycle_mgr)
+                        gstate = gbook.get(grant_id) if grant_id else None
+                        if reason:
+                            pass
+                        elif gstate is None:
+                            reason = "unknown grant"
+                        elif not isinstance(sender, str) or sender != gstate.terms.recipient:
+                            reason = "only the grant recipient may draw"
+                        elif target_balances is None:
+                            reason = "no balance overlay to draw into"
+                        elif lifecycle_mgr.rule_offers.clause_for(
+                                gstate.terms.sender, GRANT_STREAM_INDEX) is None:
+                            reason = "the sender has published no grant clause"
+                        else:
+                            # The sender's clause decides whether this
+                            # draw may happen, stepped with the draw's
+                            # facts on the payout evaluation path; the
+                            # book's own check then re-runs as the
+                            # guardrail, so a clause can narrow the
+                            # grant's conditions but never widen them.
+                            ts_now = int(block_timestamp or 0)
+                            remaining, drawn, group_drawn = gbook.draw_facts(
+                                grant_id, ts=ts_now)
+                            values = grant_values(
+                                {2: str(_read_bal(sender)), 5: str(ts_now)},
+                                gstate.terms,
+                                drawer=sender,
+                                requested=amount,
+                                remaining=remaining,
+                                drawn_in_period=drawn,
+                                group_drawn_in_period=group_drawn,
+                            )
+                            with tau_manager.tau_comm_lock:
+                                outputs = _session.evaluate(
+                                    values, multi=True,
+                                    apply_rules_update=False,
+                                )
+                            if not draw_approved(outputs):
+                                reason = "the grant clause refused the draw"
+                            else:
+                                try:
+                                    gbook.check_draw(
+                                        grant_id, amount, ts=ts_now)
+                                except GrantShapeError as exc:
+                                    reason = f"draw refused ({exc})"
+                        if reason:
+                            tx_receipt["logs"].append(f"Grant draw ignored: {reason}")
+                            tx_receipt["reason"] = "grant_not_drawn"
+                            accepted_in_block = False
+                        else:
+                            staged_writes[sender] = _read_bal(sender) + amount
+                            pending_grant_draw = (
+                                grant_id, amount, int(block_timestamp or 0))
+                            tx_receipt["logs"].append("Grant drawn: " + grant_id)
+
             elif tx_type == 'consensus_rule_vote':
                 vote = parse_consensus_rule_vote(tx)
                 if vote and sender:
@@ -2740,6 +3431,161 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
                 if _stops_apply(e, "rules read before the transaction", tx_id):
                     raise
                 _rule_prior_rules_state = None
+
+            # --- Spec composition (Bounty 01, prototype) ---
+            # A payout clause this transaction's offer accept registered
+            # is composed into the resident spec NOW, through the same
+            # session step and the same canonical staging the application
+            # -rule path uses below. Until this step existed, registration
+            # wrote only the clause registry: the spec the trigger
+            # stepper and the submitted-execution path evaluate never
+            # contained the clause, so no live payout evaluation could
+            # settle (measured: the persisted spec held 4 units, none of
+            # them a clause). The seed sits after the W7 capture above,
+            # so a transaction rejected downstream rolls the canonical
+            # delta back with its balance writes, exactly like a rule
+            # submitted by transaction; the registry write is staged by
+            # the same per-transaction lifecycle discipline.
+            if (pending_clause_seed is not None
+                    and execution_success and accepted_in_block
+                    and not hard_reject):
+                try:
+                    if not _session.ready(timeout=5):
+                        logger.error(
+                            "Tau process not ready for payout clause seed")
+                        execution_success = False
+                        tx_receipt["logs"].append(
+                            "Tau not ready (payout clause seed)")
+                        if not replay_mode:
+                            accepted_in_block = False
+                            hard_reject = True
+                            tx_receipt["reason"] = "rule_not_applied"
+                    else:
+                        _seed_output = _session.apply_rule(
+                            pending_clause_seed, target=0)
+                        tx_receipt["logs"].append(
+                            f"Tau(clause-seed) o0: {_seed_output}")
+                        _seed_receipt = _session.last_receipt()
+                        if _seed_receipt is not None:
+                            _seed_failed = not _seed_receipt.get(
+                                "accepted", False)
+                            tx_receipt["logs"].append(
+                                "Tau(clause-seed) outcome: "
+                                f"{_seed_receipt.get('outcome')}")
+                        else:
+                            _seed_failed = (
+                                isinstance(_seed_output, str)
+                                and "error" in _seed_output.lower()
+                                and "x1001" not in _seed_output.lower()
+                            )
+                        if _seed_failed:
+                            logger.warning(
+                                "Tau rejected payout clause seed: %s",
+                                _seed_output)
+                            execution_success = False
+                            tx_receipt["logs"].append(
+                                "Error: Tau rejected payout clause seed: "
+                                f"{_seed_output}")
+                            if not replay_mode:
+                                accepted_in_block = False
+                                hard_reject = True
+                                tx_receipt["reason"] = "rule_rejected"
+                        elif _session.is_speculative:
+                            # As the rule path: the receipt is the
+                            # evidence of engine acceptance; the canonical
+                            # delta is staged and merged only if the
+                            # transaction survives every later stage.
+                            _seed_staged = _rules_state()
+                            _seed_unit = (
+                                chain_state._preprocess_tau_spec_text(
+                                    pending_clause_seed)
+                                or pending_clause_seed).strip()
+                            _seed_units = [
+                                u for u in _seed_staged.split("\n")
+                                if u.strip()
+                            ]
+                            if _seed_unit not in _seed_units:
+                                _seed_units.append(_seed_unit)
+                            _set_rules_state("\n".join(_seed_units))
+                            current_tau_bytes = "\n".join(
+                                _seed_units).encode("utf-8")
+                            _rule_touched_canonical = True
+                            tx_receipt["logs"].append(
+                                "Payout clause composed into spec (staged)")
+                        elif not _application_rule_landed(pending_clause_seed):
+                            # Live in-process apply: the rules handler
+                            # persists the unit (chain_state
+                            # .save_effective_tau_spec), so the persisted
+                            # accumulation -- and with it every restart's
+                            # restore plan -- carries the clause. Replay
+                            # restores application-rules state from the
+                            # snapshot instead, as the rule path notes.
+                            if not replay_mode:
+                                accepted_in_block = False
+                                hard_reject = True
+                                execution_success = False
+                                tx_receipt["reason"] = "rule_not_applied"
+                                tx_receipt["logs"].append(
+                                    "Error: payout clause seed did not "
+                                    "persist to application-rules state")
+                            else:
+                                tx_receipt["logs"].append(
+                                    "Payout clause composed into spec")
+                        else:
+                            _seed_rules_text = None
+                            try:
+                                _seed_val = _rules_state()
+                                if isinstance(_seed_val, str):
+                                    _seed_rules_text = _seed_val
+                            except Exception:
+                                pass
+                            if _seed_rules_text is not None:
+                                current_tau_bytes = _seed_rules_text.encode(
+                                    "utf-8")
+                            else:
+                                current_tau_bytes += pending_clause_seed.encode(
+                                    "utf-8")
+                            _rule_touched_canonical = True
+                            tx_receipt["logs"].append(
+                                "Payout clause composed into spec")
+                except tau_shrink.ShrinkTypeConflict as e:
+                    logger.error(
+                        "Cannot represent payout clause in this process: %s", e)
+                    execution_success = False
+                    tx_receipt["logs"].append(
+                        f"Error: runtime type conflict (clause seed): {e}")
+                    if not replay_mode:
+                        accepted_in_block = False
+                        hard_reject = True
+                        tx_receipt["reason"] = "rule_type_conflict"
+                except TauSpecRejected as e:
+                    logger.warning(
+                        "Tau rejected the payout clause seed: %s", e)
+                    execution_success = False
+                    tx_receipt["logs"].append(
+                        f"Error: payout clause rejected by Tau: {e}")
+                    accepted_in_block = False
+                    hard_reject = True
+                    tx_receipt["reason"] = "rule_rejected"
+                except TauSpecIntegrationError as e:
+                    logger.error(
+                        "Node-generated runtime text for the payout clause "
+                        "was refused by Tau (integration failure): %s", e)
+                    execution_success = False
+                    tx_receipt["logs"].append(
+                        f"Error: clause seed preparation failure: {e}")
+                    if not replay_mode:
+                        accepted_in_block = False
+                        hard_reject = True
+                        tx_receipt["reason"] = "rule_not_applied"
+                except Exception as e:
+                    logger.error("Error seeding payout clause: %s", e)
+                    execution_success = False
+                    tx_receipt["logs"].append(f"Error: {e}")
+                    if not replay_mode or isinstance(e, TauSpecRejected):
+                        accepted_in_block = False
+                        hard_reject = True
+                        tx_receipt["reason"] = "rule_not_applied"
 
             if reserved_error:
                 logger.error("Transaction invalid: %s", reserved_error)
@@ -2948,6 +3794,13 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
                                 slot_values=_approval_slot_values(),
                             ):
                                 break
+                            try:
+                                arrival_credits[to_addr] = (
+                                    arrival_credits.get(to_addr, 0)
+                                    + int(amount_val)
+                                )
+                            except (TypeError, ValueError):
+                                pass
                     elif isinstance(transfers_op_data, list):
                         for transfer in transfers_op_data:
                             if isinstance(transfer, (list, tuple)) and len(transfer) == 3:
@@ -3176,6 +4029,72 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
                     tx_receipt["retractable_event"] = (pending_retract_id.hex(), "retracted")
                     book.retract(pending_retract_id)
 
+            if accepted_in_block and not hard_reject:
+                if pending_payout_install is not None:
+                    _lifecycle_for_write().payout_rules.install(pending_payout_install)
+                    tx_receipt["payout_event"] = (
+                        pending_payout_install.rule_id, "installed")
+                elif pending_payout_remove_owner is not None:
+                    _lifecycle_for_write().payout_rules.remove(pending_payout_remove_owner)
+                    tx_receipt["payout_event"] = (
+                        pending_payout_remove_owner, "removed")
+                elif pending_payout_settle is not None:
+                    s_owner, s_id, s_total, s_ts, s_held = pending_payout_settle
+                    _lifecycle_for_write().payout_rules.settle(
+                        s_owner, s_id, s_total, ts=s_ts, held_delta=s_held)
+                    tx_receipt["payout_event"] = (s_id, "executed")
+                if arrival_credits:
+                    # Arrival trigger (receive routes, #35): a credit
+                    # to an on_arrival rule's owner steps the owner's
+                    # clause with the gross credit and settles in this
+                    # same apply, under a settlement id derived from
+                    # the crediting transaction -- so the same credit
+                    # can never settle twice. The legs are staged like
+                    # any payout execution's, so a rejected crediting
+                    # tx takes its route settlement with it.
+                    for a_owner in sorted(arrival_credits):
+                        a_book = _payout_book(lifecycle_mgr)
+                        a_state = a_book.get(a_owner) if a_book else None
+                        if a_state is None or not a_state.terms.on_arrival:
+                            continue
+                        a_sid = arrival_settlement_id(tx_id)
+                        stepped = _step_triggered_payout(
+                            a_book, lifecycle_mgr.rule_offers,
+                            a_owner, a_sid, arrival_credits[a_owner],
+                            ts=int(block_timestamp or 0),
+                            balance=_read_bal(a_owner),
+                        )
+                        if stepped is None:
+                            continue
+                        a_legs, a_total, _a_verdict = stepped
+                        if not a_legs:
+                            # Fire verdict 0: the route declines this
+                            # credit; nothing settles or is recorded.
+                            continue
+                        staged_writes[a_owner] = _read_bal(a_owner) - a_total
+                        for a_recipient, a_amount in a_legs:
+                            if is_held_recipient(a_recipient):
+                                continue
+                            staged_writes[a_recipient] = (
+                                _read_bal(a_recipient) + a_amount
+                            )
+                        _lifecycle_for_write().payout_rules.settle(
+                            a_owner, a_sid, a_total,
+                            ts=int(block_timestamp or 0),
+                            held_delta=held_amount(a_legs))
+                        tx_receipt["payout_event"] = (a_sid, "executed")
+                        tx_receipt["logs"].append(
+                            "Payout arrival settled: " + a_sid)
+                if pending_grant_create is not None:
+                    _lifecycle_for_write().grants.create(pending_grant_create)
+                    tx_receipt["grant_event"] = (
+                        pending_grant_create.grant_id, "created")
+                elif pending_grant_draw is not None:
+                    d_id, d_amount, d_ts = pending_grant_draw
+                    _lifecycle_for_write().grants.apply_draw(
+                        d_id, d_amount, ts=d_ts)
+                    tx_receipt["grant_event"] = (d_id, "drawn")
+
             # Commit staged balance writes only for txs that stay accepted.
             #
             # Gated on `staged_writes` rather than on `charge_fee`: a released
@@ -3279,6 +4198,108 @@ class TauConsensusEngine(TauEngine, ConsensusEngine):
                 receipts[tx_id] = rejected_receipt
                 logger.error("TX REJECTED during apply: %s", tx_receipt["logs"])
         _OPEN_TX.set(None)
+
+        # --- Block-end clock settlements (Bounty 01 stage 1, rules form) ---
+        # A standing payment is a payout rule whose terms carry the
+        # clock trigger: at the end of the block the node steps each
+        # due rule's clause itself (gross 0, the zero pubkey as
+        # executor) and settles through the same book path as a
+        # submitted execution, under a settlement id derived from the
+        # rule and the period. Fee-free, like the codebase's other
+        # sweep movements -- no executor signed for a fee. A rule
+        # whose legs fail any check settles nothing; the period is
+        # skipped, never retried or caught up.
+        if target_balances is not None:
+            _clock_book = _payout_book(_block_lifecycle)
+            if _clock_book is not None:
+                _clock_ts = int(block_timestamp or 0)
+                # K-05: bounded sweep. The pass visits owners in
+                # order, resuming just after the persisted cursor;
+                # at most MAX_CLOCK_STEPS_PER_BLOCK due rules are
+                # stepped. If the budget runs out with due rules
+                # still unstepped, the cursor records the last owner
+                # stepped and the rest stay due for later blocks --
+                # deferred, never skipped. A pass that visits every
+                # owner clears the cursor.
+                _sweep_owners = _clock_book.owners()
+                _cursor = _clock_book.sweep_cursor
+                if _cursor is not None and _cursor in _sweep_owners:
+                    _cut = _sweep_owners.index(_cursor)
+                    _sweep_owners = (
+                        _sweep_owners[_cut + 1:]
+                        + _sweep_owners[:_cut + 1])
+                _steps = 0
+                _last_stepped = None
+                _sweep_complete = True
+                for c_owner in _sweep_owners:
+                    c_state = _clock_book.get(c_owner)
+                    c_period = clock_due_period(c_state, _clock_ts)
+                    if c_period is None:
+                        continue
+                    if _steps >= MAX_CLOCK_STEPS_PER_BLOCK:
+                        _sweep_complete = False
+                        break
+                    _steps += 1
+                    _last_stepped = c_owner
+                    c_sid = clock_settlement_id(
+                        c_state.terms.rule_id, c_period)
+                    stepped = _step_triggered_payout(
+                        _clock_book,
+                        getattr(_block_lifecycle, "rule_offers", None),
+                        c_owner, c_sid, 0,
+                        ts=_clock_ts, balance=_balance_of(c_owner),
+                    )
+                    if stepped is None:
+                        continue
+                    c_legs, c_total, c_verdict = stepped
+                    if not c_legs:
+                        # Fire verdict 0: the clause skipped this
+                        # period. Consume the due point so it does
+                        # not refire on the next block.
+                        _clock_book.settle_clock_skip(
+                            c_owner, c_sid, ts=_clock_ts)
+                        continue
+                    if (c_state.terms.max_total is not None
+                            and c_state.total_spent + c_total
+                            > c_state.terms.max_total):
+                        # The firing would overrun the authorization's
+                        # total: it does not fire at all.
+                        continue
+                    if c_verdict == 2:
+                        # The refund firing: the clause closed the
+                        # rule and named the remainder leg. It settles
+                        # out of the held balance -- the owner's free
+                        # balance is never debited for it -- and the
+                        # refund recipient is a declared recipient,
+                        # checked like any leg. A refund leg paying
+                        # back into held is malformed: skip it.
+                        if held_amount(c_legs):
+                            continue
+                        if c_total > c_state.held:
+                            continue
+                        for c_recipient, c_amount in c_legs:
+                            target_balances[c_recipient] = (
+                                _balance_of(c_recipient) + c_amount
+                            )
+                        _clock_book.settle_clock(
+                            c_owner, c_sid, c_total, ts=_clock_ts,
+                            held_delta=-c_total)
+                        continue
+                    target_balances[c_owner] = _balance_of(c_owner) - c_total
+                    for c_recipient, c_amount in c_legs:
+                        if is_held_recipient(c_recipient):
+                            continue
+                        target_balances[c_recipient] = (
+                            _balance_of(c_recipient) + c_amount
+                        )
+                    _clock_book.settle_clock(
+                        c_owner, c_sid, c_total, ts=_clock_ts,
+                        held_delta=held_amount(c_legs))
+                if _sweep_complete:
+                    if _clock_book.sweep_cursor is not None:
+                        _clock_book.set_sweep_cursor(None)
+                elif _last_stepped is not None:
+                    _clock_book.set_sweep_cursor(_last_stepped)
 
         # Create new snapshot
         new_snapshot = TauStateSnapshot(

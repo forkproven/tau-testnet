@@ -129,6 +129,13 @@ RULE_CHANGE_KIND_REVOKE_POLICY = 2
 RULE_CHANGE_KIND_ACCEPT_OFFER = 3
 RULE_CHANGE_KIND_SET_GUARD = 4
 RULE_CHANGE_KIND_REVOKE_GUARD = 5
+# Installing or removing a payout rule decides whose hands
+# a registered clause's legs land in, so both travel the guard too:
+# they are judged at level 0, like a policy change. On this base the
+# numbers 7 and 8 are already taken by the authority chain (revoke
+# R2 and set R3), so the payout kinds sit above RULE_CHANGE_KIND_MAX.
+RULE_CHANGE_KIND_PAYOUT_INSTALL = 12
+RULE_CHANGE_KIND_PAYOUT_REMOVE = 13
 
 # Authority chain: R(L) judges changes to R(L-1). R0 is the o5 policy, R1 the
 # guard above; deeper levels sit at consecutive indices below the guard index.
@@ -170,6 +177,8 @@ def is_authority_set_kind(kind: int) -> bool:
 
 def kind_target(kind: int) -> tuple[int, str]:
     """(target level, op) of a change kind; op is "set", "revoke" or "accept"."""
+    if kind in (RULE_CHANGE_KIND_PAYOUT_INSTALL, RULE_CHANGE_KIND_PAYOUT_REMOVE):
+        return 0, "accept"
     if isinstance(kind, bool) or not isinstance(kind, int) \
             or not RULE_CHANGE_KIND_SET_POLICY <= kind <= RULE_CHANGE_KIND_MAX:
         raise ValueError(f"invalid rule-change kind: {kind!r}")

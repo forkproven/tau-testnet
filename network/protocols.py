@@ -63,6 +63,11 @@ TAU_MEMPOOL_SNAPSHOT_MAX_APPROVAL_TXS = 32
 TAU_MAX_RETRACTABLE_TRANSFER_BYTES = 4096
 TAU_MAX_RETRACT_TRANSFER_BYTES = 4096
 TAU_MEMPOOL_SNAPSHOT_MAX_RETRACTABLE_TXS = 32
+# A payout install carries a clause text under the clause screens (8 KiB)
+# plus its legs; an execute, a remove and the grant types carry legs,
+# pubkeys, an amount and a signature.
+TAU_MAX_PAYOUT_TX_BYTES = 16384
+TAU_MAX_GRANT_TX_BYTES = 4096
 
 # Gossip drops a payload over the cap of its type. Mempool admission refuses
 # it too, except a user_tx: admission does not check its size.
@@ -79,4 +84,9 @@ TAU_MAX_TX_BYTES_BY_TYPE = {
     "rule_change_cancel": TAU_MAX_RULE_CHANGE_CANCEL_BYTES,
     "retractable_transfer": TAU_MAX_RETRACTABLE_TRANSFER_BYTES,
     "retract_transfer": TAU_MAX_RETRACT_TRANSFER_BYTES,
+    "payout_rule_install": TAU_MAX_PAYOUT_TX_BYTES,
+    "payout_execute": TAU_MAX_PAYOUT_TX_BYTES,
+    "payout_rule_remove": TAU_MAX_PAYOUT_TX_BYTES,
+    "grant_create": TAU_MAX_GRANT_TX_BYTES,
+    "grant_draw": TAU_MAX_GRANT_TX_BYTES,
 }
