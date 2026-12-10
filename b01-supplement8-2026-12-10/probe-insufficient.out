@@ -1,0 +1,40 @@
+{
+ "due_before": 0,
+ "signal_first": true,
+ "signal_second_same_period": false,
+ "settlements": [
+  "insufficient:bb1be9d27451e46c59bf84f20285f273540be71acc3e9ee723b386cb8b61b66a:0"
+ ],
+ "records_after_signal": 0,
+ "fires": 0,
+ "total_spent": 0,
+ "due_after_signal": 0,
+ "root_changed_by_signal": true,
+ "payee_read_after_signal": [],
+ "restore_root_equal": true,
+ "restore_signal_present": true,
+ "restore_due": 0,
+ "due_after_funded_fire": null,
+ "records_after_fire": [
+  [
+   "clock:bb1be9d27451e46c59bf84f20285f273540be71acc3e9ee723b386cb8b61b66a:0",
+   "paid"
+  ]
+ ],
+ "payee_read_after_fire": [
+  [
+   5000,
+   23,
+   "paid"
+  ]
+ ],
+ "cap_records_before": 511,
+ "cap_signal": true,
+ "cap_records_after_signal": 511,
+ "cap_records_after_funded_fire": 512,
+ "loadavg": [
+  2.13134765625,
+  2.30908203125,
+  2.53271484375
+ ]
+}

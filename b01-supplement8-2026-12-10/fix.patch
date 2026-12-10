@@ -1,0 +1,596 @@
+diff -ru -x __pycache__ -x '*.pyc' b01-kind-budget-2026-12-10/tree-full/commands/getpayouts.py b01-supplement8-2026-12-10/tree/commands/getpayouts.py
+--- b01-kind-budget-2026-12-10/tree-full/commands/getpayouts.py	2026-12-10 13:38:25.624881438 +0000
++++ b01-supplement8-2026-12-10/tree/commands/getpayouts.py	2026-12-10 13:58:12.924736640 +0000
+@@ -22,6 +22,9 @@
+     "payment_record": "structured_record_root_covered_per_settlement",
+     "payee_read": "payments_received_by_address_names_payer",
+     "record_cap": "512_records_per_rule_fail_closed_never_pruned",
++    "payee_read_page": "limit_1_to_100_cursor_bound_to_book_state",
++    "coverage": "installed_rules_only_removed_rules_not_retained",
++    "payment_proof": "merkle_inclusion_under_book_root_in_state_hash",
+     "fee": "executor_pays_the_standard_fee",
+     "max_recipients": 8,
+     "max_legs": 4,
+@@ -30,9 +33,10 @@
+ 
+ def execute(raw_command: str, container):
+     parts = raw_command.split()
+-    if len(parts) != 2:
++    if len(parts) not in (2, 3, 4):
+         return api_response.error_response(
+-            _CMD, f"Usage: {_CMD} <pubkey>", "INVALID_PARAMS"
++            _CMD, f"Usage: {_CMD} <pubkey> [limit] [cursor]",
++            "INVALID_PARAMS"
+         )
+     address = parts[1].strip().lower()
+ 
+@@ -40,8 +44,17 @@
+ 
+     view = TipAdmissionView()
+     row = view.get_payout_rule(address)
++    try:
++        page = view.get_payout_payments_page(
++            address,
++            limit=int(parts[2]) if len(parts) >= 3 else 100,
++            cursor=parts[3] if len(parts) >= 4 else None)
++    except (ValueError, TypeError) as exc:
++        return api_response.error_response(_CMD, str(exc), "INVALID_PARAMS")
+     data = {"payout_rule": None,
+-            "payments_received": view.get_payout_payments(address),
++            "payments_received": page["entries"],
++            "payments_next_cursor": page["next_cursor"],
++            "payments_coverage": page["coverage"],
+             "semantics": SEMANTICS}
+     if row is not None:
+         data["payout_rule"] = {
+diff -ru -x __pycache__ -x '*.pyc' b01-kind-budget-2026-12-10/tree-full/consensus/engine.py b01-supplement8-2026-12-10/tree/consensus/engine.py
+--- b01-kind-budget-2026-12-10/tree-full/consensus/engine.py	2026-12-10 13:50:32.702807199 +0000
++++ b01-supplement8-2026-12-10/tree/consensus/engine.py	2026-12-10 14:01:57.788519723 +0000
+@@ -1791,9 +1791,15 @@
+             checks as a submitted payout execution, with the node
+             itself (the zero pubkey) as executor and the period-paid
+             feed on i26. Returns (legs, total, verdict), or None when
+-            the trigger settles nothing -- no rule, no clause, a
+-            malformed or refused execution, or a balance that cannot
+-            cover the legs. A trigger never fails the block or the
++            the trigger settles nothing -- no rule, no clause, or a
++            malformed or refused execution. One settles-nothing
++            cause is returned distinctly: ([], total,
++            "insufficient_balance") when the clause fired conforming
++            legs the owner's free balance cannot cover. That class
++            is separated from rule-condition refusal because the
++            failure rule differs: a refusal consumes the due point,
++            an insufficient balance must not advance the occurrence
++            marker. A trigger never fails the block or the
+             crediting transaction: it settles what it can, or nothing.
+ 
+             Verdict 2 (fire from held) is a clock-only firing: at an
+@@ -1880,7 +1886,13 @@
+                 if total > state.held:
+                     return None
+             elif balance < total:
+-                return None
++                # Insufficient payer balance: distinct return, NOT
++                # None -- the clock caller must preserve the
++                # occurrence marker (no due-point consumption, no
++                # missed record). The arrival caller reads the
++                # empty legs as settles-nothing, as before, and
++                # writes no signal on that path.
++                return [], total, "insufficient_balance"
+             return legs, total, verdict
+ 
+         for i, tx in enumerate(transactions):
+@@ -4314,11 +4326,16 @@
+                 # owner clears the cursor.
+                 _sweep_owners = _clock_book.owners()
+                 _cursor = _clock_book.sweep_cursor
+-                if _cursor is not None and _cursor in _sweep_owners:
+-                    _cut = _sweep_owners.index(_cursor)
++                if _cursor is not None:
++                    # Resume after the cursor owner in owner order
++                    # even if that owner was removed/replaced since:
++                    # restarting from the head would re-serve the
++                    # smallest owners first and could starve the
++                    # tail under a sustained due flood.
++                    import bisect as _bisect
++                    _cut = _bisect.bisect_right(_sweep_owners, _cursor)
+                     _sweep_owners = (
+-                        _sweep_owners[_cut + 1:]
+-                        + _sweep_owners[:_cut + 1])
++                        _sweep_owners[_cut:] + _sweep_owners[:_cut])
+                 _steps = 0
+                 _last_stepped = None
+                 _sweep_complete = True
+@@ -4343,6 +4360,21 @@
+                     if stepped is None:
+                         continue
+                     c_legs, c_total, c_verdict = stepped
++                    if c_verdict == "insufficient_balance":
++                        # Insufficient payer balance, separated from
++                        # rule-condition refusal: the occurrence
++                        # marker is preserved (no due-point
++                        # consumption, no missed record) and the
++                        # period stays due, so funding later in the
++                        # period fires it late. The step already
++                        # counted against the per-block meter above,
++                        # which bounds re-stepping while unfunded.
++                        # The signal id is written once per period;
++                        # it is not a structured record and consumes
++                        # no record-cap slot.
++                        _clock_book.record_clock_insufficient(
++                            c_owner, c_period, ts=_clock_ts)
++                        continue
+                     if not c_legs:
+                         # Fire verdict 0: the clause skipped this
+                         # period. Consume the due point so it does
+diff -ru -x __pycache__ -x '*.pyc' b01-kind-budget-2026-12-10/tree-full/consensus/facade.py b01-supplement8-2026-12-10/tree/consensus/facade.py
+--- b01-kind-budget-2026-12-10/tree-full/consensus/facade.py	2026-12-10 13:38:22.156111902 +0000
++++ b01-supplement8-2026-12-10/tree/consensus/facade.py	2026-12-10 13:58:12.924277242 +0000
+@@ -551,6 +551,77 @@
+                     })
+         return out
+ 
++    def get_payout_payments_page(self, payee_pubkey: str, *,
++                                 limit: int = 100,
++                                 cursor: str = None) -> dict:
++        """One bounded page of the persisted payee read.
++
++        Same bound and coverage label as
++        PayoutBook.payments_to_page: limit outside 1..100 and a
++        foreign or stale cursor are explicit errors; coverage is
++        installed rules only, and an empty page does not
++        distinguish never-paid from a removed rule or pre-sync.
++        The cursor binds to a digest of the persisted record rows
++        it was issued over, so any settlement, install, removal,
++        or reorg between pages is a stale-cursor error.
++        """
++        if isinstance(limit, bool) or not isinstance(limit, int) \
++                or not (1 <= limit <= 100):
++            raise ValueError("limit must be an integer in 1..100")
++        import hashlib as _hashlib
++        import json as _json
++        try:
++            with db._db_lock:
++                rows = db._db_conn.execute(
++                    "SELECT rule_id, owner_pubkey, records_json "
++                    "FROM payout_rules_v1 ORDER BY owner_pubkey"
++                ).fetchall()
++        except Exception:
++            rows = []
++        digest = _hashlib.sha256(_json.dumps(
++            [[r[0], r[1], r[2]] for r in rows],
++            sort_keys=True).encode()).hexdigest()
++        offset = 0
++        if cursor is not None:
++            try:
++                decoded = _json.loads(bytes.fromhex(cursor).decode())
++                offset = int(decoded["offset"])
++            except Exception:
++                raise ValueError("malformed payments cursor")
++            if decoded.get("payee") != payee_pubkey:
++                raise ValueError("cursor was issued for another payee")
++            if decoded.get("digest") != digest:
++                raise ValueError(
++                    "cursor is stale: the payout book changed since "
++                    "it was issued")
++            if offset < 0:
++                raise ValueError("malformed payments cursor")
++        entries = self.get_payout_payments(payee_pubkey)
++        page = entries[offset:offset + limit]
++        next_offset = offset + len(page)
++        next_cursor = None
++        if next_offset < len(entries):
++            next_cursor = _json.dumps(
++                {"payee": payee_pubkey, "digest": digest,
++                 "offset": next_offset},
++                sort_keys=True, separators=(",", ":")).encode().hex()
++        return {
++            "entries": page,
++            "next_cursor": next_cursor,
++            "coverage": {
++                "scope": "installed_rules_only",
++                "installed_rules": len(rows),
++                "records_scanned": sum(
++                    len(_json.loads(r[2] or "[]")) for r in rows),
++                "removed_or_replaced_rules_retained": False,
++                "empty_means": (
++                    "no installed rule records a payment to this "
++                    "address; never-paid, paid by a since-removed "
++                    "rule, and before this node synced are not "
++                    "distinguished"),
++            },
++        }
++
+     def payout_rule_count(self) -> int:
+         return self._retractable_scalar("SELECT COUNT(*) FROM payout_rules_v1")
+ 
+diff -ru -x __pycache__ -x '*.pyc' b01-kind-budget-2026-12-10/tree-full/consensus/payouts.py b01-supplement8-2026-12-10/tree/consensus/payouts.py
+--- b01-kind-budget-2026-12-10/tree-full/consensus/payouts.py	2026-12-10 13:38:08.442621635 +0000
++++ b01-supplement8-2026-12-10/tree/consensus/payouts.py	2026-12-10 14:01:53.532828505 +0000
+@@ -144,6 +144,9 @@
+ # bound. Reinstall resets records with the rest of the row.
+ MAX_SETTLEMENT_RECORDS = 512
+ MAX_PAYOUT_RULES = 4096
++# Payee-read page bound: one answer never carries more than this
++# many entries; larger limits are an error, not a silent cap.
++MAX_PAYMENTS_PAGE = 100
+ 
+ #: Executor identity for node-initiated settlements (clock and
+ #: arrival triggers): the zero pubkey, i.e. the node itself.
+@@ -353,7 +356,8 @@
+     def record_settlement(self, settlement_id: str, total: int, *,
+                           block: Optional[int] = None,
+                           legs: Sequence[Tuple[str, int]] = (),
+-                          verdict: str = "paid") -> None:
++                          verdict: str = "paid",
++                          held_delta: int = 0) -> None:
+         error = self.record_capacity_error()
+         if error is not None:
+             raise PayoutShapeError(error)
+@@ -374,6 +378,11 @@
+             "legs": [[recipient, int(amount)]
+                      for recipient, amount in legs],
+             "verdict": verdict,
++            # Signed movement of the held balance: positive when a
++            # leg paid into held, negative when this settlement drew
++            # held funds out, so a held-source payment is not
++            # indistinguishable from a free-balance payment.
++            "held_delta": int(held_delta),
+         })
+         self.spent_in_period += total
+ 
+@@ -383,6 +392,25 @@
+     return f"clock:{rule_id}:{period_index}"
+ 
+ 
++def insufficient_settlement_id(rule_id: str, period_index: int) -> str:
++    """Signal id of an insufficient-balance clock step.
++
++    Recorded WITHOUT the clock settlement id, so the occurrence
++    marker does not advance: clock_due_period keeps offering the
++    period and the firing settles late once the payer is funded.
++    Signal only, deliberately not a structured payment record:
++    no money moved, and a verdict record would consume one of
++    the MAX_SETTLEMENT_RECORDS slots -- at 511 records the
++    signal would eat the last slot and the funded firing it
++    announces would then be refused at the cap. The id sits in
++    the settlements list, root-covered through the row leaf's
++    settlements_root and serialized with the book; it is never
++    pruned (only arrival keys are). Written at most once per
++    rule per period. The attempted amount is not recorded.
++    """
++    return f"insufficient:{rule_id}:{period_index}"
++
++
+ def arrival_settlement_id(tx_id: str) -> str:
+     """Settlement id of an arrival settlement: one per crediting tx."""
+     return f"arrival:{tx_id}"
+@@ -602,7 +630,8 @@
+             # condition reads this counter (i32).
+             state.held_drawn_total += -held_delta
+         state.record_settlement(settlement_id, total, block=block,
+-                                legs=legs, verdict=verdict)
++                                legs=legs, verdict=verdict,
++                                held_delta=held_delta)
+         self._root_cache = None
+ 
+     def settle_clock(self, owner: str, settlement_id: str, total: int,
+@@ -634,6 +663,26 @@
+                                 legs=(), verdict="skip")
+         self._root_cache = None
+ 
++    def record_clock_insufficient(self, owner: str, period_index: int,
++                                  *, ts: int) -> bool:
++        """Record an insufficient-balance due step WITHOUT
++        consuming it: the signal id goes on the books (once per
++        period) but the clock settlement id does not, so the
++        occurrence marker is preserved and the period stays due.
++        No firing is counted, nothing is spent, no structured
++        record is written and no record-cap slot is consumed
++        (see insufficient_settlement_id). Returns True when the
++        signal was written."""
++        state = self._rules[owner]
++        state.roll_period(ts)
++        signal_id = insufficient_settlement_id(
++            state.terms.rule_id, period_index)
++        if state.already_settled(signal_id):
++            return False
++        state.settlements.append(signal_id)
++        self._root_cache = None
++        return True
++
+     def payments_to(self, payee: str) -> List[dict]:
+         """Every recorded payment leg paying `payee`, by address.
+ 
+@@ -662,33 +711,121 @@
+                     })
+         return out
+ 
++    def payments_to_page(self, payee: str, *, limit: int = MAX_PAYMENTS_PAGE,
++                         cursor: Optional[str] = None) -> dict:
++        """One bounded page of the payee read, with coverage stated.
++
++        Coverage is the installed rules only: records of a removed
++        or replaced rule are not retained, and an empty page means
++        no installed rule records a payment to this address -- it
++        does not distinguish never-paid from paid-by-a-removed-rule
++        or from before this node's sync. The label says so instead
++        of returning a silent empty. A cursor is bound to the payee
++        and to the book root it was issued under; a foreign cursor
++        or a root that moved (any settlement, install, removal, or
++        reorg) is an explicit error, never a shifted page.
++        """
++        if isinstance(limit, bool) or not isinstance(limit, int) \
++                or not (1 <= limit <= MAX_PAYMENTS_PAGE):
++            raise PayoutShapeError(
++                f"limit must be an integer in 1..{MAX_PAYMENTS_PAGE}")
++        root = self.root()
++        offset = 0
++        if cursor is not None:
++            try:
++                decoded = json.loads(bytes.fromhex(cursor).decode("utf-8"))
++                offset = int(decoded["offset"])
++            except Exception:
++                raise PayoutShapeError("malformed payments cursor")
++            if decoded.get("payee") != payee:
++                raise PayoutShapeError("cursor was issued for another payee")
++            if decoded.get("root") != root:
++                raise PayoutShapeError(
++                    "cursor is stale: the payout book changed since "
++                    "it was issued")
++            if offset < 0:
++                raise PayoutShapeError("malformed payments cursor")
++        entries = self.payments_to(payee)
++        page = entries[offset:offset + limit]
++        next_offset = offset + len(page)
++        next_cursor = None
++        if next_offset < len(entries):
++            next_cursor = json.dumps(
++                {"payee": payee, "root": root, "offset": next_offset},
++                sort_keys=True, separators=(",", ":")).encode().hex()
++        return {
++            "entries": page,
++            "next_cursor": next_cursor,
++            "coverage": {
++                "scope": "installed_rules_only",
++                "installed_rules": len(self._rules),
++                "records_scanned": sum(
++                    len(st.records) for st in self._rules.values()),
++                "removed_or_replaced_rules_retained": False,
++                "empty_means": (
++                    "no installed rule records a payment to this "
++                    "address; never-paid, paid by a since-removed "
++                    "rule, and before this node synced are not "
++                    "distinguished"),
++                "book_root": root,
++            },
++        }
++
++    def payment_proof(self, owner: str, settlement_id: str) -> dict:
++        """Inclusion proof for one settlement record.
++
++        Two Merkle levels under the book root (which is bound into
++        the header state hash through payout_rules_root in the
++        consensus meta hash): the record leaf under its rule's
++        records root, and the rule row leaf -- committing the row
++        fields and that records root -- under the book root. A
++        payee who keeps this bundle plus the block header's
++        state_hash and the meta-hash preimage components can verify
++        the payment after the rule is removed; the node itself
++        retains no record past removal.
++        """
++        state = self._rules.get(owner)
++        if state is None:
++            raise PayoutShapeError("no payout rule installed for the owner")
++        index = next((i for i, r in enumerate(state.records)
++                      if r["id"] == settlement_id), None)
++        if index is None:
++            raise PayoutShapeError("no such settlement record for this rule")
++        owners = sorted(self._rules)
++        row_leaves = [_row_leaf(o, self._rules[o]) for o in owners]
++        record_leaves = [
++            _record_leaf(owner, state.terms.rule_id, i, r)
++            for i, r in enumerate(state.records)]
++        return {
++            "owner": owner,
++            "rule_id": state.terms.rule_id,
++            "record_index": index,
++            "record": _records_payload([state.records[index]])[0],
++            "record_proof": _merkle_proof(record_leaves, index),
++            "row": _row_root_payload(owner, state),
++            "row_index": owners.index(owner),
++            "row_proof": _merkle_proof(row_leaves, owners.index(owner)),
++            "sweep_cursor": self.sweep_cursor,
++            "book_root": self.root(),
++        }
++
++
+     def root(self) -> str:
++        """Merkle root over the rule rows, bound with the cursor.
++
++        Each row leaf commits the row fields and the Merkle root
++        of that rule's settlement records, so one record carries
++        an inclusion proof (see payment_proof) instead of the
++        whole book being the smallest verifiable unit. Declared
++        root-shape change from the flat canonical-rows hash.
++        """
+         if self._root_cache is None:
+-            rows = []
+-            for owner in sorted(self._rules):
+-                st = self._rules[owner]
+-                rows.append({
+-                    "terms": _terms_payload(st.terms),
+-                    "period_index": st.period_index,
+-                    "spent_in_period": st.spent_in_period,
+-                    "settlements": list(st.settlements),
+-                    "records": _records_payload(st.records),
+-                    "total_spent": st.total_spent,
+-                    "fires": st.fires,
+-                    "held": st.held,
+-                    "held_drawn_total": st.held_drawn_total,
+-                })
+-            if self.sweep_cursor is None:
+-                # No sweep state outstanding: the root is byte-for-
+-                # byte the pre-amendment root over the rule rows.
+-                payload = rows
+-            else:
+-                payload = {
+-                    "rules": rows,
+-                    "sweep_cursor": self.sweep_cursor,
+-                }
+-            self._root_cache = hashlib.sha256(
+-                canonical_json_bytes(payload)).hexdigest()
++            leaves = [_row_leaf(owner, self._rules[owner])
++                      for owner in sorted(self._rules)]
++            self._root_cache = _hash_hex(
++                b"payout-book-v2",
++                bytes.fromhex(_merkle_root(leaves))
++                + canonical_json_bytes({"sweep_cursor": self.sweep_cursor}))
+         return self._root_cache
+ 
+     def snapshot_rows(self) -> List[dict]:
+@@ -757,6 +894,136 @@
+         return book
+ 
+ 
++
++def _hash_hex(domain: bytes, payload: bytes) -> str:
++    return hashlib.sha256(domain + b"\x00" + payload).hexdigest()
++
++
++def _merkle_root(leaves: Sequence[str]) -> str:
++    """Merkle root of hex leaves; odd leaf promoted, empty fixed."""
++    if not leaves:
++        return _hash_hex(b"payout-merkle-empty", b"")
++    level = list(leaves)
++    while len(level) > 1:
++        nxt = []
++        for i in range(0, len(level) - 1, 2):
++            nxt.append(_hash_hex(
++                b"payout-merkle-node",
++                bytes.fromhex(level[i]) + bytes.fromhex(level[i + 1])))
++        if len(level) % 2:
++            nxt.append(level[-1])
++        level = nxt
++    return level[0]
++
++
++def _merkle_proof(leaves: Sequence[str], index: int) -> List[dict]:
++    proof = []
++    level = list(leaves)
++    idx = index
++    while len(level) > 1:
++        if idx % 2 == 1:
++            proof.append({"side": "left", "hash": level[idx - 1]})
++        elif idx + 1 < len(level):
++            proof.append({"side": "right", "hash": level[idx + 1]})
++        # An odd promoted leaf has no sibling at this level.
++        nxt = []
++        for i in range(0, len(level) - 1, 2):
++            nxt.append(_hash_hex(
++                b"payout-merkle-node",
++                bytes.fromhex(level[i]) + bytes.fromhex(level[i + 1])))
++        if len(level) % 2:
++            nxt.append(level[-1])
++        level = nxt
++        idx //= 2
++    return proof
++
++
++def _merkle_verify(leaf: str, proof: Sequence[dict], root: str) -> bool:
++    node = leaf
++    for step in proof:
++        sibling = bytes.fromhex(step["hash"])
++        if step["side"] == "left":
++            node = _hash_hex(b"payout-merkle-node",
++                             sibling + bytes.fromhex(node))
++        elif step["side"] == "right":
++            node = _hash_hex(b"payout-merkle-node",
++                             bytes.fromhex(node) + sibling)
++        else:
++            return False
++    return node == root
++
++
++def _record_leaf(owner: str, rule_id: str, index: int, record: dict) -> str:
++    return _hash_hex(b"payout-record-leaf", canonical_json_bytes({
++        "owner": owner, "rule_id": rule_id, "index": int(index),
++        "record": _records_payload([record])[0]}))
++
++
++def _records_root(owner: str, state: PayoutRuleState) -> str:
++    return _merkle_root([
++        _record_leaf(owner, state.terms.rule_id, i, r)
++        for i, r in enumerate(state.records)])
++
++
++def _row_root_payload(owner: str, state: PayoutRuleState) -> dict:
++    """Row fields committed by the row leaf, records by their root."""
++    return {
++        "terms": _terms_payload(state.terms),
++        "period_index": state.period_index,
++        "spent_in_period": state.spent_in_period,
++        "settlements_root": _merkle_root([
++            _hash_hex(b"payout-settlement-key",
++                      canonical_json_bytes(key))
++            for key in state.settlements]),
++        "settlements_count": len(state.settlements),
++        "records_root": _records_root(owner, state),
++        "records_count": len(state.records),
++        "total_spent": state.total_spent,
++        "fires": state.fires,
++        "held": state.held,
++        "held_drawn_total": state.held_drawn_total,
++    }
++
++
++def _row_leaf(owner: str, state: PayoutRuleState) -> str:
++    return _hash_hex(b"payout-row-leaf", canonical_json_bytes(
++        {"owner": owner, "row": _row_root_payload(owner, state)}))
++
++
++def verify_payment_proof(bundle: dict, expected_book_root: str) -> bool:
++    """Verify a payment_proof bundle against a book root, offline."""
++    try:
++        record_leaf = _record_leaf(
++            bundle["owner"], bundle["rule_id"],
++            int(bundle["record_index"]), bundle["record"])
++        if not _merkle_verify(record_leaf, bundle["record_proof"],
++                              bundle["row"]["records_root"]):
++            return False
++        row_leaf = _hash_hex(b"payout-row-leaf", canonical_json_bytes(
++            {"owner": bundle["owner"], "row": bundle["row"]}))
++        # The row proof folds to the rows Merkle root; the book
++        # root additionally binds the sweep cursor.
++        rows_root = row_leaf
++        for step in bundle["row_proof"]:
++            sibling = bytes.fromhex(step["hash"])
++            if step["side"] == "left":
++                rows_root = _hash_hex(b"payout-merkle-node",
++                                      sibling + bytes.fromhex(rows_root))
++            elif step["side"] == "right":
++                rows_root = _hash_hex(b"payout-merkle-node",
++                                      bytes.fromhex(rows_root) + sibling)
++            else:
++                return False
++        book_root = _hash_hex(
++            b"payout-book-v2",
++            bytes.fromhex(rows_root)
++            + canonical_json_bytes(
++                {"sweep_cursor": bundle.get("sweep_cursor")}))
++        return book_root == expected_book_root == bundle.get("book_root")
++    except Exception:
++        return False
++
++
+ def _records_payload(records: Sequence[dict]) -> List[dict]:
+     """Records in canonical form, for the root, the snapshot rows,
+     and restore -- one shape everywhere, so a restored book roots
+@@ -768,6 +1035,7 @@
+         "legs": [[str(recipient), int(amount)]
+                  for recipient, amount in record.get("legs") or []],
+         "verdict": str(record.get("verdict") or "paid"),
++        "held_delta": int(record.get("held_delta") or 0),
+     } for record in records]
+ 
+ 

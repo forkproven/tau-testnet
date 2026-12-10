@@ -1,0 +1,56 @@
+{
+ "held_delta_record": -300,
+ "proof_verify": true,
+ "proof_bytes": 1655,
+ "proof_hashes": 2,
+ "tamper_rejected": true,
+ "after_removal_read": [],
+ "after_removal_bundle_still_verifies": true,
+ "pages": [
+  100,
+  100,
+  50,
+  null
+ ],
+ "coverage": {
+  "scope": "installed_rules_only",
+  "installed_rules": 1,
+  "records_scanned": 250,
+  "removed_or_replaced_rules_retained": false,
+  "empty_means": "no installed rule records a payment to this address; never-paid, paid by a since-removed rule, and before this node synced are not distinguished",
+  "book_root": "29d7786d0c846a90438eced867f40fdf49cf5cbf0383543b793674b29228fd96"
+ },
+ "limit_101": "limit must be an integer in 1..100",
+ "limit_0": "limit must be an integer in 1..100",
+ "foreign_cursor": "cursor was issued for another payee",
+ "malformed_cursor": "malformed payments cursor",
+ "stale_cursor": "cursor is stale: the payout book changed since it was issued",
+ "worst_case_entries_one_payee": 2097152,
+ "dust_record_bytes": 177,
+ "full_root_first_s": 0.2003,
+ "full_book_proof": {
+  "bytes": 2549,
+  "hashes": 12,
+  "verify": true
+ },
+ "full_root_recompute_median_s": 0.2073,
+ "deep_proof": {
+  "hashes": 9,
+  "bytes": 2289,
+  "verify": true
+ },
+ "max_proof_hashes_bound": 21,
+ "fairness_refused_head": {
+  "block1_attempted": 128,
+  "block1_served": 0,
+  "block2_served": 128,
+  "tail_reached_block2": true
+ },
+ "fairness_cursor_removed_first_attempted_is_next": true,
+ "sustained_clock_attempts_per_day": 368640,
+ "loadavg": [
+  2.09912109375,
+  2.27197265625,
+  2.5078125
+ ]
+}
