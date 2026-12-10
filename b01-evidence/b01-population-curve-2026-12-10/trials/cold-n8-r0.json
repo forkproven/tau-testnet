@@ -1,0 +1,119 @@
+{
+ "n": 8,
+ "mode": "cold",
+ "tree": "/home/hatch/workspace/audit-tau/b01-scenarios-2026-12-09/tree-src",
+ "load_start": [
+  1.97,
+  2.82,
+  3.24
+ ],
+ "mem_start_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1139
+ },
+ "cpu_count": 4,
+ "phases": [
+  {
+   "label": "cold-construction",
+   "load_start": [
+    1.97,
+    2.82,
+    3.24
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 5.521167656000216,
+     "error": null
+    },
+    {
+     "k": 1,
+     "seconds": 9.176389717999882,
+     "error": null
+    },
+    {
+     "k": 2,
+     "seconds": 11.759281167000154,
+     "error": null
+    },
+    {
+     "k": 3,
+     "seconds": 10.227481076000004,
+     "error": null
+    },
+    {
+     "k": 4,
+     "seconds": 9.516931521000515,
+     "error": null
+    },
+    {
+     "k": 5,
+     "seconds": 38.537863980999646,
+     "error": null
+    },
+    {
+     "k": 6,
+     "seconds": 34.303892036000434,
+     "error": null
+    },
+    {
+     "k": 7,
+     "seconds": 40.254851032999795,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.9924851380001201,
+   "clause_build_s": 159.29785818800065,
+   "construction_s": 160.29034332600077,
+   "n_seeded": 8,
+   "rss_after_build_mb": 1116.5,
+   "eval_s": {
+    "n": 8,
+    "median": 0.6864251769998191,
+    "min": 0.4494148990006579,
+    "max": 0.8060468690000562,
+    "times": [
+     0.8060468690000562,
+     0.681419991000439,
+     0.6917796879997695,
+     0.5930615009992835,
+     0.4494148990006579,
+     0.7927380359997187,
+     0.6914303629991991,
+     0.5083111150006516
+    ]
+   },
+   "eval_verdicts": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "wall_s": 169.1200042370001,
+   "cpu_s": 85.645804532,
+   "load_end": [
+    6.81,
+    4.11,
+    3.61
+   ],
+   "rss_peak_mb": 1116.7
+  }
+ ],
+ "process_wall_s": 173.73305603799963,
+ "process_cpu_s": 86.324982851,
+ "rss_peak_mb": 1116.7,
+ "load_end": [
+  6.81,
+  4.11,
+  3.61
+ ],
+ "mem_end_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 483
+ },
+ "complete": true
+}

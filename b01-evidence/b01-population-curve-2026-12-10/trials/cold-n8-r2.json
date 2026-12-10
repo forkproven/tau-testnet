@@ -1,0 +1,119 @@
+{
+ "n": 8,
+ "mode": "cold",
+ "tree": "/home/hatch/workspace/audit-tau/b01-scenarios-2026-12-09/tree-src",
+ "load_start": [
+  3.66,
+  3.12,
+  3.42
+ ],
+ "mem_start_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1633
+ },
+ "cpu_count": 4,
+ "phases": [
+  {
+   "label": "cold-construction",
+   "load_start": [
+    3.66,
+    3.12,
+    3.42
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 1.1308102929997403,
+     "error": null
+    },
+    {
+     "k": 1,
+     "seconds": 2.6099841779996495,
+     "error": null
+    },
+    {
+     "k": 2,
+     "seconds": 5.1856626020003205,
+     "error": null
+    },
+    {
+     "k": 3,
+     "seconds": 5.321807745000115,
+     "error": null
+    },
+    {
+     "k": 4,
+     "seconds": 5.381014047000008,
+     "error": null
+    },
+    {
+     "k": 5,
+     "seconds": 19.18035385100029,
+     "error": null
+    },
+    {
+     "k": 6,
+     "seconds": 13.362803471999996,
+     "error": null
+    },
+    {
+     "k": 7,
+     "seconds": 14.194050148000315,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.11476207399982741,
+   "clause_build_s": 66.36648633600043,
+   "construction_s": 66.48124841000026,
+   "n_seeded": 8,
+   "rss_after_build_mb": 1119.4,
+   "eval_s": {
+    "n": 8,
+    "median": 0.2436873285000729,
+    "min": 0.22292877000018052,
+    "max": 0.3591377500001727,
+    "times": [
+     0.22292877000018052,
+     0.2661978649998673,
+     0.24038909399996555,
+     0.23538340100003552,
+     0.2231767729999774,
+     0.3591377500001727,
+     0.33471441799974855,
+     0.24698556300018026
+    ]
+   },
+   "eval_verdicts": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "wall_s": 69.52149675700002,
+   "cpu_s": 68.287599773,
+   "load_end": [
+    2.22,
+    2.83,
+    3.29
+   ],
+   "rss_peak_mb": 1119.4
+  }
+ ],
+ "process_wall_s": 70.03222894500004,
+ "process_cpu_s": 68.798047636,
+ "rss_peak_mb": 1119.4,
+ "load_end": [
+  2.22,
+  2.83,
+  3.29
+ ],
+ "mem_end_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 576
+ },
+ "complete": true
+}

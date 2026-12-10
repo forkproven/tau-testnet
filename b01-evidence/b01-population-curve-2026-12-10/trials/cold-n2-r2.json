@@ -1,0 +1,77 @@
+{
+ "n": 2,
+ "mode": "cold",
+ "tree": "/home/hatch/workspace/audit-tau/b01-scenarios-2026-12-09/tree-src",
+ "load_start": [
+  2.58,
+  2.82,
+  3.48
+ ],
+ "mem_start_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1929
+ },
+ "cpu_count": 4,
+ "phases": [
+  {
+   "label": "cold-construction",
+   "load_start": [
+    2.58,
+    2.82,
+    3.48
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 1.2706080879997899,
+     "error": null
+    },
+    {
+     "k": 1,
+     "seconds": 3.225103069999932,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.10844877899990024,
+   "clause_build_s": 4.495711157999722,
+   "construction_s": 4.604159936999622,
+   "n_seeded": 2,
+   "rss_after_build_mb": 217.5,
+   "eval_s": {
+    "n": 2,
+    "median": 0.03178517500009548,
+    "min": 0.03177543499987223,
+    "max": 0.031794915000318724,
+    "times": [
+     0.03177543499987223,
+     0.031794915000318724
+    ]
+   },
+   "eval_verdicts": [
+    2,
+    2
+   ],
+   "wall_s": 4.789713708999898,
+   "cpu_s": 3.7445021269999996,
+   "load_end": [
+    2.45,
+    2.79,
+    3.46
+   ],
+   "rss_peak_mb": 217.5
+  }
+ ],
+ "process_wall_s": 5.343267169999763,
+ "process_cpu_s": 4.257162977,
+ "rss_peak_mb": 217.5,
+ "load_end": [
+  2.45,
+  2.79,
+  3.46
+ ],
+ "mem_end_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1826
+ },
+ "complete": true
+}

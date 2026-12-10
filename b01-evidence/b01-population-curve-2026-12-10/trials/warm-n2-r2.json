@@ -1,0 +1,124 @@
+{
+ "n": 2,
+ "mode": "warm",
+ "tree": "/home/hatch/workspace/audit-tau/b01-scenarios-2026-12-09/tree-src",
+ "load_start": [
+  3.0,
+  2.91,
+  3.52
+ ],
+ "mem_start_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 2074
+ },
+ "cpu_count": 4,
+ "phases": [
+  {
+   "label": "cold-construction",
+   "load_start": [
+    3.0,
+    2.91,
+    3.52
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 1.1249218459997792,
+     "error": null
+    },
+    {
+     "k": 1,
+     "seconds": 2.37501520800015,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.11028252200003408,
+   "clause_build_s": 3.499937053999929,
+   "construction_s": 3.610219575999963,
+   "n_seeded": 2,
+   "rss_after_build_mb": 217.4,
+   "eval_s": {
+    "n": 2,
+    "median": 0.037272735499982446,
+    "min": 0.03430395999976099,
+    "max": 0.0402415110002039,
+    "times": [
+     0.0402415110002039,
+     0.03430395999976099
+    ]
+   },
+   "eval_verdicts": [
+    2,
+    2
+   ],
+   "wall_s": 3.9395413810002538,
+   "cpu_s": 3.689314447,
+   "load_end": [
+    3.0,
+    2.91,
+    3.52
+   ],
+   "rss_peak_mb": 217.4
+  },
+  {
+   "label": "warm-construction",
+   "load_start": [
+    3.0,
+    2.91,
+    3.52
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 1.3806645710001249,
+     "error": null
+    },
+    {
+     "k": 1,
+     "seconds": 2.272162557000229,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.1367803670000285,
+   "clause_build_s": 3.6528271280003537,
+   "construction_s": 3.789607495000382,
+   "n_seeded": 2,
+   "rss_after_build_mb": 330.2,
+   "eval_s": {
+    "n": 2,
+    "median": 0.046573889000001145,
+    "min": 0.04224952399999893,
+    "max": 0.05089825400000336,
+    "times": [
+     0.04224952399999893,
+     0.05089825400000336
+    ]
+   },
+   "eval_verdicts": [
+    2,
+    2
+   ],
+   "wall_s": 4.029392490999726,
+   "cpu_s": 3.916127170000001,
+   "load_end": [
+    3.0,
+    2.91,
+    3.52
+   ],
+   "rss_peak_mb": 330.2
+  }
+ ],
+ "process_wall_s": 8.500349761000052,
+ "process_cpu_s": 8.120793116,
+ "rss_peak_mb": 330.2,
+ "load_end": [
+  3.0,
+  2.91,
+  3.52
+ ],
+ "mem_end_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1790
+ },
+ "complete": true
+}

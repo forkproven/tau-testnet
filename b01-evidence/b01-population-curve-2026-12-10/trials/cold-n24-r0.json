@@ -1,0 +1,93 @@
+{
+ "n": 24,
+ "mode": "cold",
+ "tree": "/home/hatch/workspace/audit-tau/b01-scenarios-2026-12-09/tree-src",
+ "load_start": [
+  1.7,
+  3.42,
+  3.46
+ ],
+ "mem_start_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1949
+ },
+ "cpu_count": 4,
+ "phases": [
+  {
+   "label": "cold-construction",
+   "load_start": [
+    1.7,
+    3.42,
+    3.46
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 1.1651751039998999,
+     "error": null
+    },
+    {
+     "k": 1,
+     "seconds": 2.147813054000153,
+     "error": null
+    },
+    {
+     "k": 2,
+     "seconds": 7.254234779999933,
+     "error": null
+    },
+    {
+     "k": 3,
+     "seconds": 9.18491923800002,
+     "error": null
+    },
+    {
+     "k": 4,
+     "seconds": 8.917505638999955,
+     "error": null
+    },
+    {
+     "k": 5,
+     "seconds": 30.711025883000048,
+     "error": null
+    },
+    {
+     "k": 6,
+     "seconds": 20.88592113499999,
+     "error": null
+    },
+    {
+     "k": 7,
+     "seconds": 30.95929303900016,
+     "error": null
+    },
+    {
+     "k": 8,
+     "seconds": 50.79696347899994,
+     "error": null
+    },
+    {
+     "k": 9,
+     "seconds": 52.210887431999936,
+     "error": null
+    },
+    {
+     "k": 10,
+     "seconds": 48.269615434000116,
+     "error": null
+    },
+    {
+     "k": 11,
+     "seconds": 50.302477180000096,
+     "error": null
+    },
+    {
+     "k": 12,
+     "seconds": 55.71313080699997,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.22984940599985748
+  }
+ ]
+}

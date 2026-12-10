@@ -1,0 +1,70 @@
+{
+ "n": 1,
+ "mode": "cold",
+ "tree": "/home/hatch/workspace/audit-tau/b01-scenarios-2026-12-09/tree-src",
+ "load_start": [
+  3.05,
+  3.12,
+  3.36
+ ],
+ "mem_start_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1060
+ },
+ "cpu_count": 4,
+ "phases": [
+  {
+   "label": "cold-construction",
+   "load_start": [
+    3.05,
+    3.12,
+    3.36
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 2.532686556000044,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.5722278149996782,
+   "clause_build_s": 2.532686556000044,
+   "construction_s": 3.1049143709997225,
+   "n_seeded": 1,
+   "rss_after_build_mb": 143.2,
+   "eval_s": {
+    "n": 1,
+    "median": 0.07166287500058388,
+    "min": 0.07166287500058388,
+    "max": 0.07166287500058388,
+    "times": [
+     0.07166287500058388
+    ]
+   },
+   "eval_verdicts": [
+    2
+   ],
+   "wall_s": 3.366953905999253,
+   "cpu_s": 1.627336158,
+   "load_end": [
+    2.97,
+    3.1,
+    3.35
+   ],
+   "rss_peak_mb": 143.2
+  }
+ ],
+ "process_wall_s": 6.069465761000174,
+ "process_cpu_s": 2.301074569,
+ "rss_peak_mb": 143.2,
+ "load_end": [
+  2.97,
+  3.1,
+  3.35
+ ],
+ "mem_end_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1130
+ },
+ "complete": true
+}

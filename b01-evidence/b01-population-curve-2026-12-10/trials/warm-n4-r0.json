@@ -1,0 +1,152 @@
+{
+ "n": 4,
+ "mode": "warm",
+ "tree": "/home/hatch/workspace/audit-tau/b01-scenarios-2026-12-09/tree-src",
+ "load_start": [
+  4.56,
+  4.99,
+  4.24
+ ],
+ "mem_start_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 1708
+ },
+ "cpu_count": 4,
+ "phases": [
+  {
+   "label": "cold-construction",
+   "load_start": [
+    4.56,
+    4.99,
+    4.24
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 2.2753904209998836,
+     "error": null
+    },
+    {
+     "k": 1,
+     "seconds": 4.098390777000077,
+     "error": null
+    },
+    {
+     "k": 2,
+     "seconds": 7.61322533800012,
+     "error": null
+    },
+    {
+     "k": 3,
+     "seconds": 10.58633369800009,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.1632366799999545,
+   "clause_build_s": 24.57334023400017,
+   "construction_s": 24.736576914000125,
+   "n_seeded": 4,
+   "rss_after_build_mb": 517.5,
+   "eval_s": {
+    "n": 4,
+    "median": 0.16815558200005398,
+    "min": 0.13889938700003768,
+    "max": 0.17436003299985714,
+    "times": [
+     0.17270322700005636,
+     0.17436003299985714,
+     0.13889938700003768,
+     0.1636079370000516
+    ]
+   },
+   "eval_verdicts": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "wall_s": 25.753480256999865,
+   "cpu_s": 16.514382972,
+   "load_end": [
+    4.38,
+    4.9,
+    4.23
+   ],
+   "rss_peak_mb": 517.6
+  },
+  {
+   "label": "warm-construction",
+   "load_start": [
+    4.38,
+    4.9,
+    4.23
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 2.652640632000157,
+     "error": null
+    },
+    {
+     "k": 1,
+     "seconds": 4.259872534000124,
+     "error": null
+    },
+    {
+     "k": 2,
+     "seconds": 9.842273273000046,
+     "error": null
+    },
+    {
+     "k": 3,
+     "seconds": 13.144705010000052,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.22869699700004276,
+   "clause_build_s": 29.89949144900038,
+   "construction_s": 30.128188446000422,
+   "n_seeded": 4,
+   "rss_after_build_mb": 859.1,
+   "eval_s": {
+    "n": 4,
+    "median": 0.1994128295000337,
+    "min": 0.17428664299995944,
+    "max": 0.22487484099997346,
+    "times": [
+     0.17428664299995944,
+     0.18725800900006107,
+     0.22487484099997346,
+     0.21156765000000632
+    ]
+   },
+   "eval_verdicts": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "wall_s": 31.826448863999985,
+   "cpu_s": 20.203499731999997,
+   "load_end": [
+    4.61,
+    4.93,
+    4.27
+   ],
+   "rss_peak_mb": 859.1
+  }
+ ],
+ "process_wall_s": 58.22546764499998,
+ "process_cpu_s": 37.245841973000005,
+ "rss_peak_mb": 859.1,
+ "load_end": [
+  4.61,
+  4.93,
+  4.27
+ ],
+ "mem_end_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 499
+ },
+ "complete": true
+}

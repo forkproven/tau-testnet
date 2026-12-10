@@ -1,0 +1,110 @@
+{
+ "n": 1,
+ "mode": "warm",
+ "tree": "/home/hatch/workspace/audit-tau/b01-scenarios-2026-12-09/tree-src",
+ "load_start": [
+  2.33,
+  2.83,
+  3.59
+ ],
+ "mem_start_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 2234
+ },
+ "cpu_count": 4,
+ "phases": [
+  {
+   "label": "cold-construction",
+   "load_start": [
+    2.33,
+    2.83,
+    3.59
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 1.0758986569999252,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.10792840900012379,
+   "clause_build_s": 1.0758986569999252,
+   "construction_s": 1.183827066000049,
+   "n_seeded": 1,
+   "rss_after_build_mb": 140.8,
+   "eval_s": {
+    "n": 1,
+    "median": 0.018893373000082647,
+    "min": 0.018893373000082647,
+    "max": 0.018893373000082647,
+    "times": [
+     0.018893373000082647
+    ]
+   },
+   "eval_verdicts": [
+    2
+   ],
+   "wall_s": 1.2706421390003015,
+   "cpu_s": 1.2695774930000001,
+   "load_end": [
+    2.33,
+    2.83,
+    3.59
+   ],
+   "rss_peak_mb": 140.8
+  },
+  {
+   "label": "warm-construction",
+   "load_start": [
+    2.33,
+    2.83,
+    3.59
+   ],
+   "seeds": [
+    {
+     "k": 0,
+     "seconds": 1.2061530299997685,
+     "error": null
+    }
+   ],
+   "baseline_s": 0.06779264700026033,
+   "clause_build_s": 1.2061530299997685,
+   "construction_s": 1.2739456770000288,
+   "n_seeded": 1,
+   "rss_after_build_mb": 188.0,
+   "eval_s": {
+    "n": 1,
+    "median": 0.02005726000015784,
+    "min": 0.02005726000015784,
+    "max": 0.02005726000015784,
+    "times": [
+     0.02005726000015784
+    ]
+   },
+   "eval_verdicts": [
+    2
+   ],
+   "wall_s": 1.368067637000422,
+   "cpu_s": 1.366887613,
+   "load_end": [
+    2.3,
+    2.82,
+    3.58
+   ],
+   "rss_peak_mb": 188.0
+  }
+ ],
+ "process_wall_s": 3.148144977999891,
+ "process_cpu_s": 3.145700728,
+ "rss_peak_mb": 188.0,
+ "load_end": [
+  2.3,
+  2.82,
+  3.58
+ ],
+ "mem_end_mb": {
+  "MemTotal": 7997,
+  "MemAvailable": 2120
+ },
+ "complete": true
+}
