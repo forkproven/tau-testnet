@@ -1,4 +1,4 @@
-# KIOWAY3 closure — kind guard, comparison definition, block budget, resident slot, defer/terminal
+# Kind guard, comparison definition, block budget, resident slot, defer/terminal
 
 Lab only, tree copy of p2-569-publish (base 569b09de). Nothing posted/pushed.
 Probe: `probe.py`, outputs `probe-before.out` / `probe-after.out`.
