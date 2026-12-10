@@ -24,9 +24,10 @@ Base: main `569b09de`. Evidence branch `b01-evidence-2026-12-09`;
 rebased tree branch `b01-implementation-569` (base `569b09de`, head
 `4cf1d00f`). Regression over the seven payout/B01 test files:
 43 passed, 3 skipped, identical from supplement 4 through 8; on
-the combined second-update tree 41 passed, 3 skipped, 2 calendar-
-flow failures by the 208-period horizon refusal, stated in
-section 16.6 — not hidden, not test-edited.
+the combined second-update tree (seven payout/B01 files, the new
+packet-shape file, and the miner wake file) 70 passed, 3 skipped,
+2 calendar-flow failures by the 208-period horizon refusal,
+stated in section 16.6 — not hidden, not test-edited.
 
 ## 1. Model: policy in the rule, machinery in the node
 
@@ -1489,6 +1490,186 @@ cursor example offset 100: 227 raw bytes, 454 hex chars,
 `chk` `7fe259a3083aba24`. Timings and RSS are machine figures
 and are labelled as such wherever they appear; every hash,
 byte count, and verdict above is exact.
+
+### 16.9 Packet shape, clause identity, tx envelope, payee-read bound
+
+The staging packet is canonical: `o20` is the leg count (0 to 4,
+absent reads as 0), pairs `o21/o22` to `o27/o28` up to the count
+are the legs, `o37` is the verdict, and every leg field beyond
+the count must be absent or zero. A nonzero, negative, or
+unparseable field beyond the count is a malformed packet, checked
+before any declared leg is read, so a no-leg packet carrying a
+stray amount or recipient index is refused as malformed — on the
+clock a refusal under amendment A4, never a skip; on a pull the
+period stays due; submitted, no fee and no settlement id burned.
+A skip verdict carrying legs is likewise malformed. Packet fields
+parse strictly: a garbage count, amount, index, or verdict is
+malformed, never zero. This corrects section 1: staging reads
+four leg pairs, not eight; `o29` is the grant verdict stream and
+`o30`–`o36` are unread. The appendix clause's four branch packets
+pass this rule with fields beyond the count absent or zero. The
+rule binds evaluated outputs and relies on unwritten streams
+materializing as 0; a nonzero witness refuses fail-closed.
+
+Clause identity is the canonical body. A clause is submitted as
+raw `rule_text` by offer and repeated on accept (raw ≤ 8,192
+bytes); `canonicalize_clause_v1` strips comments (preserving
+`#b`/`#x` literals) and directive lines, collapses whitespace,
+and fixes one trailing period, and `clause_body_v1` requires
+exactly one `always ( body ).` unit with balanced parentheses,
+no nested temporal operator, and no `i12` reference. The
+registry stores and its root commits to the body bytes; the
+offer id hashes the raw submission, so comment and whitespace
+variants share a body and a resident identity but not an offer
+id, while token respelling (`o20 [t] : bv[24]`, `{#x01}`, `#x01`
+for `#x000001`) is a different body, hash, root, and — under the
+proposed resident cap — a different resident text. The
+comparison count is a single regex count over the body with no
+condition/assignment split; spacing cannot move it.
+
+The signed envelope is a per-type allowlist in
+`signing_message_bytes`: common fields `sender_pubkey`,
+`sequence_number`, `expiration_time`, `fee_limit`, `tx_type`,
+`expire_at_height` when present, and the injected `network_id`;
+install adds caps, recipients, period kind, anchor, and `locked`
+when present; remove adds `rule_id`; execute adds owner,
+settlement id, gross, and `pull_clock` when present. Read but
+unsigned today: install trigger/end fields and `clock_retries`,
+execute `source` (section 16.7, extended); the destination
+consent signature is verified on its own preimage. Stray fields
+(`operations`, `custom_inputs`, foreign-type fields) are ignored
+at apply and leave the signature valid — envelope malleability
+with unchanged semantics, stated; a structural allowlist
+rejection is a maintainer decision. A branch-refused payout tx
+and a hard-rejected one alike charge no fee and consume no
+sequence; a successful install or execution pays one fee-query
+step (`o9 + o8`) under the signed `fee_limit` and increments the
+sequence, a successful remove increments the sequence fee-free,
+and clock/arrival firings are fee-free. `fee_limit` is an int or
+decimal string in `0 .. 2^63 - 1`, never rewritten, signed in
+its exact representation; a fee above it hard-rejects with no
+fee, settlement, or sequence.
+
+The payee read is request-bounded, not only answer-bounded:
+`getpayouts` sits in the expensive RPC tier — general bucket
+burst 10 refill 5/s plus expensive bucket burst 2 refill 0.5/s
+per connection, at most 2 expensive calls in flight globally,
+excess refused `RATE_LIMITED` or `BUSY` before the handler runs.
+The scan itself remains unindexed (every installed rule's records
+per call, up to 4,096 × 512) and carries no read deadline; an
+indexed read or a cooperative deadline is the remaining closure,
+not built.
+
+### 16.10 Debit matrix, representability, wall-clock regimes,
+screen reading, pins
+
+Debit by stage, one reading. Envelope hard rejects (expiry,
+sequence, signature, structural checks, malformed `fee_limit`),
+admission refusals, clause screen/guard refusals, and every
+payout refusal — install shape/lock/held/guard, remove
+shape/lock/held/guard, submitted and pull refusals at parse,
+no-rule, no-clause, not-due, meter, skip or refund verdict,
+malformed legs, already-settled, record/submitted/per-execution/
+period caps, max-total, held cover, and balance cover — debit
+nothing: no legs, no fee, no sequence consumed, no settlement id
+burned, and a refused pull leaves its period due. The fee stage
+runs after staging, so a fee above `fee_limit` or above the
+sender's post-legs balance rejects the whole transaction
+atomically with the same zero outcome. Accepted install pays one
+fee-query step (o9+o8) under `fee_limit` and consumes its
+sequence; accepted remove pays no fee — it is not a fee-bearing
+type — and consumes its sequence; accepted submitted/pull pays
+the presenter's fee and debits the owner's free balance or the
+held balance by the leg total; an arrival refusal leaves the
+credit whole and writes nothing, the crediting transaction paying
+its own per-transfer fee; clock paid/refund/skip/insufficient/
+missed are fee-free with no sequence, debiting owner or held
+only on paid/refund. Correction to section 1: remove does not
+pay main's fee. A skip verdict at the 512-record cap
+cannot write its record; the clock settlement id alone goes on
+the books (ids-only, no missed id), so the due point is consumed
+instead of re-stepping every block — a clock id with neither a
+record nor a missed id is exactly this case (probe:
+records stay 512, clock id present, no missed id).
+Canonical state is a property of the apply path: hydration
+validates rule-id recompute only, and non-canonical rows
+(negative held/counters, bogus verdicts, duplicate keys, records
+past the cap) restore and root silently until they mismatch a
+peer or the next block. The 4,096 book cap is enforced at
+admission and, in this update, at apply: an install for a new
+owner at a full book is refused `payout_not_installed` with the
+cap named, so a proposer cannot install past it; replacement of
+an installed row is unaffected. Every scale bound in this text
+is therefore a consensus bound on installed rows.
+
+Representability is disclosed, not guarded. Caps, `max_total`,
+presented gross, held, and balances have no upper bound at
+install, admission, or apply; staging checks leg totals in exact
+integer arithmetic against caps and cover and never truncates.
+Book-fact and gross feeds are unmasked: read at bv[24], a settled
+or held value above 16,777,215 is seen modulo 2^24, and clause
+arithmetic wraps modulo its declared width, so a pacing guard
+such as `i26 + i1 ≤ 150` can pass on wrapped arithmetic while
+node caps still bind the legs. Widths are clause-chosen: the
+screen requires one explicit width per stream, not bv[24] for
+the leg streams, so the 16,777,215 leg bound is a property of
+the evidence clause's typing, not of the node. o9 is
+governance-emitted (absent = fee model inactive; present =
+0..2^63−1 or the step fails), `fee_limit` is 0..2^63−1 with
+absent = 0 and malformed a hard reject, and the clock path has
+no fee to represent. Smallest closures, not built: a declared
+bound on caps/gross, feed clamping or refusal above width,
+and prescribed leg/feed widths in the screen. (Staging refusal
+of unparseable outputs is implemented in section 16.9.)
+
+Wall clock is regime-dependent. The 30 s interval holds while
+the mempool is below threshold and for clock-caused idle wake
+blocks (at most 2,880/day); sustained mempool load seals faster,
+and a due retractable seals on a 2 s throttle with the sweep
+running in that block, so 2,880/day bounds clock-caused wakes,
+not sweep steps. An insufficient cohort holds the wake open one
+block per interval for the whole period — alone 2,880
+evaluations/day, in a full book 90/day/rule at 368,640
+attempts/day total — ending at funding, period roll, removal,
+or the 208-period horizon (pre-amendment rows unbounded).
+Retention is settlement-count based (512 records/keys, ≤ 209
+clock-family ids), not wall-clock: 512 weekly settlements is
+about 9.8 years, and the same cap can be reached in a busy day
+on the submitted/arrival paths. Delay is blocks; wall time is
+(blocks−1) intervals span, at most blocks intervals from due:
+full book 32 blocks = 930 s span / ≤ 960 s from due at 30 s,
+62/64 s at 2 s. A4 retries=3 is 4 attempts, spanning 3 intervals
+if reached every block and 96 blocks (48 min idle) under full
+rotation, inside a daily period either way.
+
+Bounded means shape and counts: text 8,192 bytes / 32
+comparisons / depth 32, at most 4 staged legs, 512 records and
+keys, 128 + 128 clock-family evaluations per block, 4,096
+admitted owners. Engine work per step, clause build wall time,
+due-scan, and root recompute are measured, not bounded by the
+screens or the meter, until a deterministic work counter exists;
+the resident-text cap remains a proposal. Section 1's "three
+screens bound cost together" reads as shape only.
+
+Screen reading: a clause is exactly one `always ( body ).` unit;
+two wrappers joined by `||` are rejected, never read as
+alternatives. Inside the one wrapper a disjunction — of
+conjunctions or of single-output assignments — passes the screen
+as one logical clause, comparisons counted across alternatives,
+one width per stream across the body; staging reads the emitted
+leg values, and which satisfiable alternative the engine emits
+is not pinned. Bodies writing o29–o36 beside o20 file as payout
+clauses, but staging reads o20–o28 only. The written form the
+native engine returns for a surviving disjunctive body is not
+measured and not claimed.
+
+Pins: main `569b09de`; engine tau-lang
+`6ea436e8d3113a7d90635b9d06113e5bc506176c` via the standalone
+image's `TAU_LANG_REF`; parser
+`7623ab8ddc19aeb33e1918342092a6d7092c40c4` as tau-lang's
+`external/parser` submodule at that ref, inherited through the
+engine pin and not pinned by this repo's Dockerfile; evidence
+heads as section 16.8.
 
 ## Appendix. Evidence clause, verbatim
 

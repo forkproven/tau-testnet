@@ -1,0 +1,284 @@
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache b01-index-update2-2026-12-10/tree-combined/consensus/engine.py b01-index-update2-packet-envelope-2026-12-10/tree/consensus/engine.py
+--- b01-index-update2-2026-12-10/tree-combined/consensus/engine.py	2026-12-10 15:17:36.405580589 +0000
++++ b01-index-update2-packet-envelope-2026-12-10/tree/consensus/engine.py	2026-12-10 15:35:07.874917571 +0000
+@@ -1867,7 +1867,15 @@
+                     if _verdict_is_own(offers, owner, _own_clause)
+                     else None
+                 )
++                # Packet shape first, verdict second: a skip packet
++                # carrying legs, or any packet with a nonzero leg
++                # field beyond its count, is malformed (refusal),
++                # never a skip staging reads past.
++                legs = legs_from_outputs(outputs, state.terms)
+                 if verdict == 0:
++                    if legs:
++                        raise PayoutShapeError(
++                            "skip verdict carries legs (malformed packet)")
+                     # Explicit skip: the clause declines this firing.
+                     # The caller consumes the due point with a zero
+                     # settlement; an arrival simply settles nothing.
+@@ -1877,7 +1885,6 @@
+                     # A held refund belongs to the clock, never to
+                     # an arrival: the arrival pays out of its credit.
+                     return None
+-                legs = legs_from_outputs(outputs, state.terms)
+                 total = book.check_execution(
+                     owner, settlement_id, legs, ts=ts)
+             except PayoutShapeError:
+@@ -3298,7 +3305,17 @@
+                                         _exec_clause)
+                                     else None
+                                 )
++                                # Packet shape first, as in the
++                                # trigger stepper: stray leg fields
++                                # beyond the count are malformed
++                                # even under a skip verdict.
++                                legs = legs_from_outputs(
++                                    outputs, state.terms)
+                                 if _exec_verdict == 0:
++                                    if legs:
++                                        raise PayoutShapeError(
++                                            "skip verdict carries legs "
++                                            "(malformed packet)")
+                                     # A pull never consumes the due
+                                     # point on a skip: the presenter
+                                     # must not be able to burn a
+@@ -3317,7 +3334,6 @@
+                                         "settles from held only through its "
+                                         "declared source, and the refund "
+                                         "firing belongs to the clock")
+-                                legs = legs_from_outputs(outputs, state.terms)
+                                 total = book.check_execution(
+                                     owner, settlement_id, legs,
+                                     ts=int(block_timestamp or 0),
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache b01-index-update2-2026-12-10/tree-combined/consensus/payouts.py b01-index-update2-packet-envelope-2026-12-10/tree/consensus/payouts.py
+--- b01-index-update2-2026-12-10/tree-combined/consensus/payouts.py	2026-12-10 15:17:38.560232216 +0000
++++ b01-index-update2-packet-envelope-2026-12-10/tree/consensus/payouts.py	2026-12-10 15:34:58.465917206 +0000
+@@ -76,7 +76,6 @@
+ 
+ from consensus import periods
+ from consensus.serialization import canonical_json
+-from tau_manager import parse_tau_output as _parse_tau_output
+ 
+ _PUBKEY_RE = re.compile(r"^[0-9a-f]{96}$")
+ 
+@@ -702,23 +701,80 @@
+                if is_held_recipient(recipient))
+ 
+ 
++def _parse_packet_output(raw) -> Optional[int]:
++    """Strict packet-field parse: int value, or None when malformed.
++
++    Accepts the evaluator's literal forms ("result:" prefix,
++    "{ #x0a }:bv[24]" wrappers, "#b"/"#x" radixes, plain decimals --
++    the forms consensus.fees._parse_tau_int accepts for o9). Unlike
++    tau_manager.parse_tau_output, which maps anything unparseable to
++    0, a present-but-garbage field is malformed here, never silently
++    zero: a garbage recipient index must not read as recipient 0, a
++    garbage verdict must not read as an explicit skip, and a garbage
++    stray field must not pass the absent-or-zero rule below. Absence
++    is the caller's case (outputs.get(...) is None), not this one's.
++    """
++    if isinstance(raw, bool):
++        return None
++    if isinstance(raw, int):
++        return raw
++    if not isinstance(raw, str):
++        return None
++    val = raw.strip()
++    if not val:
++        return None
++    if val.startswith("result:"):
++        val = val[len("result:"):].strip()
++    if val.startswith("{") and "}" in val:
++        val = val[val.find("{") + 1:val.find("}")].strip().rstrip(",")
++    try:
++        if val.startswith("#b"):
++            return int(val[2:], 2)
++        if val.startswith("#x"):
++            return int(val[2:], 16)
++        return int(val)
++    except ValueError:
++        return None
++
++
+ def legs_from_outputs(outputs: Dict, terms: PayoutTerms) -> List[Tuple[str, int]]:
+     """Read the rule's legs from an evaluation's outputs.
+ 
++    Canonical packet shape: o20 is the leg count (0..MAX_LEGS; absent
++    reads as 0), pairs o21/o22 .. o27/o28 up to the count are the
++    legs, and every leg field beyond the count must be absent or
++    zero. A nonzero, negative, or unparseable field beyond the count
++    is a malformed packet, never a leg staging silently ignores --
++    so a no-leg packet (count 0, e.g. under a skip verdict) carrying
++    a stray amount or recipient index settles nothing and is refused
++    as malformed, exactly as a packet whose declared legs are
++    malformed. Streams o29..o36 are not leg fields (o29 is the grant
++    verdict stream; o30..o36 are unread) and are not read here.
++
+     Raises PayoutShapeError on any malformed or undeclared leg; the
+     caller treats that as "the execution settles nothing".
+     """
+     raw_count = outputs.get(LEG_COUNT_STREAM)
+     if raw_count is None:
+-        return []
+-    count = _parse_tau_output(raw_count)
+-    if count is None or not (0 <= count <= MAX_LEGS):
+-        raise PayoutShapeError("leg count output is malformed")
++        count = 0
++    else:
++        count = _parse_packet_output(raw_count)
++        if count is None or not (0 <= count <= MAX_LEGS):
++            raise PayoutShapeError("leg count output is malformed")
++    # Absent-or-zero beyond the count, checked before any leg is
++    # read so a malformed packet cannot settle its declared prefix.
++    for amount_stream, index_stream in LEG_STREAMS[count:]:
++        for stream in (amount_stream, index_stream):
++            raw = outputs.get(stream)
++            if raw is not None and _parse_packet_output(raw) != 0:
++                raise PayoutShapeError(
++                    f"leg output o{stream} beyond the leg count "
++                    "must be absent or zero (malformed packet)")
+     legs: List[Tuple[str, int]] = []
+     for k in range(count):
+         amount_stream, index_stream = LEG_STREAMS[k]
+-        amount = _parse_tau_output(outputs.get(amount_stream))
+-        index = _parse_tau_output(outputs.get(index_stream))
++        amount = _parse_packet_output(outputs.get(amount_stream))
++        index = _parse_packet_output(outputs.get(index_stream))
+         if amount is None or index is None:
+             raise PayoutShapeError("a leg output is malformed")
+         if amount <= 0:
+@@ -1472,11 +1528,15 @@
+ 
+ 
+ def fire_verdict(outputs: Dict) -> Optional[int]:
+-    """The evaluation's fire verdict: 0, 1, 2, or None when absent."""
++    """The evaluation's fire verdict: 0, 1, 2, or None when absent.
++
++    Strict parse (see _parse_packet_output): a present-but-garbage
++    verdict is malformed, never an explicit skip.
++    """
+     raw = outputs.get(FIRE_VERDICT_STREAM)
+     if raw is None:
+         return None
+-    value = _parse_tau_output(raw)
++    value = _parse_packet_output(raw)
+     if value not in (0, 1, 2):
+         raise PayoutShapeError("fire verdict output is malformed")
+     return value
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache b01-index-update2-2026-12-10/tree-combined/server.py b01-index-update2-packet-envelope-2026-12-10/tree/server.py
+--- b01-index-update2-2026-12-10/tree-combined/server.py	2026-12-10 12:30:47.608426378 +0000
++++ b01-index-update2-packet-envelope-2026-12-10/tree/server.py	2026-12-10 15:35:10.209917662 +0000
+@@ -60,13 +60,18 @@
+ # and getapprovalslots is unauthenticated text inspection; both are advisory
+ # conveniences. getblocks/getallaccounts/gettaustate/getgovernance/history are
+ # cheap for the caller and hold the process-wide DB or state lock, so a poller
+-# can stall mining and admission.
++# can stall mining and admission. getpayouts is in this tier for the same
++# reason: its page bound limits the answer (100 entries), not the work --
++# every call scans every installed rule's records (up to 4,096 rules x 512
++# records) and JSON-parses the persisted record rows, so an unmetered
++# poller repeats a full-book scan per request.
+ _EXPENSIVE_COMMANDS = frozenset({
+     "checktx",
+     "getapprovalpreview",
+     "getapprovalslots",
+     "getblocks",
+     "getallaccounts",
++    "getpayouts",
+     "gettaustate",
+     "getgovernance",
+     "history",
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache b01-index-update2-2026-12-10/tree-combined/tests/test_payout_packet_shape.py b01-index-update2-packet-envelope-2026-12-10/tree/tests/test_payout_packet_shape.py
+--- b01-index-update2-2026-12-10/tree-combined/tests/test_payout_packet_shape.py	1970-01-01 00:00:00.000000000 +0000
++++ b01-index-update2-packet-envelope-2026-12-10/tree/tests/test_payout_packet_shape.py	2026-12-10 15:35:14.868917842 +0000
+@@ -0,0 +1,88 @@
++"""Canonical payout packet shape + getpayouts request bound.
++
++Packet: o20 count, pairs o21/o22..o27/o28 up to the count, every
++leg field beyond the count absent-or-zero. A stray nonzero (or
++garbage) field beyond the count is malformed, never ignored; a
++garbage field anywhere in the packet is malformed, never zero.
++getpayouts scans the whole book per call, so it sits in the
++expensive RPC tier (bucket + concurrency cap, named refusals).
++"""
++
++import pytest
++
++from consensus import periods
++from consensus.payouts import (
++    PayoutShapeError, PayoutTerms, fire_verdict, legs_from_outputs,
++)
++
++A, B, C = "aa" * 48, "bb" * 48, "cc" * 48
++TERMS = PayoutTerms(owner=A, max_per_execution=1000, max_per_period=1500,
++                    recipients=(B, C), period_kind=periods.PERIOD_MONTH,
++                    anchor_ts=1767225600, sequence_number=1)
++
++
++def test_no_leg_packet_absent_or_zero_beyond_count():
++    assert legs_from_outputs({20: "0", 37: "0"}, TERMS) == []
++    assert legs_from_outputs(
++        {20: "0", 21: "0", 22: "0", 27: "0", 28: "0", 37: "0"},
++        TERMS) == []
++    assert legs_from_outputs({}, TERMS) == []
++    assert legs_from_outputs({37: "0"}, TERMS) == []
++
++
++@pytest.mark.parametrize("outputs", [
++    {20: "0", 21: "500", 22: "0", 37: "0"},          # stray amount
++    {20: "0", 21: "0", 22: "1", 37: "1"},            # stray index
++    {20: "0", 22: "255", 37: "0"},                   # stray held index
++    {20: "1", 21: "10", 22: "0", 23: "999", 24: "1"},  # pair beyond
++    {20: "1", 21: "10", 22: "0", 28: "255"},         # index only
++    {21: "500", 22: "0"},                            # count absent
++    {20: "0", 21: "garbage"},                        # garbage stray
++    {20: "0", 21: "-5"},                             # negative stray
++])
++def test_stray_leg_field_beyond_count_is_malformed(outputs):
++    with pytest.raises(PayoutShapeError, match="beyond the leg count"):
++        legs_from_outputs(outputs, TERMS)
++
++
++@pytest.mark.parametrize("outputs", [
++    {20: "garbage", 21: "500", 22: "0"},   # garbage count, not 0
++    {20: "1", 21: "10", 22: "garbage"},    # garbage index, not recip 0
++    {20: "1", 21: "garbage", 22: "0"},     # garbage amount
++    {20: "", 21: "500", 22: "0"},          # present but empty
++])
++def test_garbage_packet_field_is_malformed_not_zero(outputs):
++    with pytest.raises(PayoutShapeError):
++        legs_from_outputs(outputs, TERMS)
++
++
++def test_garbage_verdict_is_malformed_not_skip():
++    with pytest.raises(PayoutShapeError, match="verdict"):
++        fire_verdict({37: "garbage"})
++    assert fire_verdict({}) is None
++    assert fire_verdict({37: "{ #x00 }:bv[24]"}) == 0
++
++
++def test_literal_forms_still_parse():
++    legs = legs_from_outputs(
++        {20: "{ #x01 }:bv[24]", 21: "result: { #x0a }:bv[24]",
++         22: "{ 0 }:bv[24]", 37: "{ #b1 }:bv[24]"}, TERMS)
++    assert legs == [(B, 10)]
++
++
++def test_non_leg_streams_are_not_packet_fields():
++    # o29 is the grant verdict stream, o30..o36 unread: neither is a
++    # leg field, so neither is read or rejected by staging.
++    legs = legs_from_outputs(
++        {20: "1", 21: "10", 22: "0", 29: "1", 30: "9", 36: "9"},
++        TERMS)
++    assert legs == [(B, 10)]
++
++
++def test_getpayouts_is_expensive_tier():
++    import server
++    assert "getpayouts" in server._EXPENSIVE_COMMANDS
++    limiter = server._RpcLimiter(1000.0)
++    allowed = [limiter.allow("getpayouts", 1000.0) for _ in range(12)]
++    assert sum(allowed) == 2  # expensive burst, then RATE_LIMITED
++    assert server._EXPENSIVE_RPC_CONCURRENCY == 2

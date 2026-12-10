@@ -84,12 +84,13 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
          return format_error("payout_execute gross cannot be negative.")
 diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-2026-12-10/tree/consensus/engine.py b01-index-update2-2026-12-10/tree-combined/consensus/engine.py
 --- b01-supplement8-2026-12-10/tree/consensus/engine.py	2026-12-10 14:01:57.788519723 +0000
-+++ b01-index-update2-2026-12-10/tree-combined/consensus/engine.py	2026-12-10 15:17:36.405580589 +0000
-@@ -46,12 +46,14 @@
++++ b01-index-update2-2026-12-10/tree-combined/consensus/engine.py	2026-12-10 15:40:40.992930499 +0000
+@@ -46,12 +46,15 @@
      PayoutShapeError,
      PayoutTerms,
      MAX_CLOCK_STEPS_PER_BLOCK,
 +    MAX_PULL_STEPS_PER_BLOCK,
++    MAX_PAYOUT_RULES,
      TX_TYPE_PAYOUT_EXECUTE,
      TX_TYPE_PAYOUT_INSTALL,
      TX_TYPE_PAYOUT_REMOVE,
@@ -100,7 +101,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
      clock_due_period,
      clock_settlement_id,
      FIRE_VERDICT_STREAM,
-@@ -63,6 +65,7 @@
+@@ -63,6 +66,7 @@
      parse_destination_signature,
      parse_payout_execute,
      parse_payout_install,
@@ -108,7 +109,31 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
      parse_payout_remove,
      parse_payout_source,
      payout_values,
-@@ -1895,6 +1898,9 @@
+@@ -1864,7 +1868,15 @@
+                     if _verdict_is_own(offers, owner, _own_clause)
+                     else None
+                 )
++                # Packet shape first, verdict second: a skip packet
++                # carrying legs, or any packet with a nonzero leg
++                # field beyond its count, is malformed (refusal),
++                # never a skip staging reads past.
++                legs = legs_from_outputs(outputs, state.terms)
+                 if verdict == 0:
++                    if legs:
++                        raise PayoutShapeError(
++                            "skip verdict carries legs (malformed packet)")
+                     # Explicit skip: the clause declines this firing.
+                     # The caller consumes the due point with a zero
+                     # settlement; an arrival simply settles nothing.
+@@ -1874,7 +1886,6 @@
+                     # A held refund belongs to the clock, never to
+                     # an arrival: the arrival pays out of its credit.
+                     return None
+-                legs = legs_from_outputs(outputs, state.terms)
+                 total = book.check_execution(
+                     owner, settlement_id, legs, ts=ts)
+             except PayoutShapeError:
+@@ -1895,6 +1906,9 @@
                  return [], total, "insufficient_balance"
              return legs, total, verdict
  
@@ -118,7 +143,23 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
          for i, tx in enumerate(transactions):
              # One branch per transaction. Its journal child, allocator child and
              # state delta resolve together; a rejection that already stepped the
-@@ -3180,24 +3186,40 @@
+@@ -3057,6 +3071,15 @@
+                             # consent naming this replacement's id.
+                             existing = _payout_book(lifecycle_mgr).get(terms.owner)
+                             lock_reason = None
++                            if existing is None and len(
++                                    _payout_book(lifecycle_mgr)) >= MAX_PAYOUT_RULES:
++                                # The 4,096 book cap binds at apply,
++                                # not only at admission: a proposer
++                                # cannot install past it. Replacement
++                                # of an installed row is unaffected.
++                                lock_reason = (
++                                    "the payout rule book is full "
++                                    f"({MAX_PAYOUT_RULES} rules)")
+                             if existing is not None and existing.held > 0:
+                                 # Replacing the book row would drop
+                                 # the held total out of the supply
+@@ -3180,24 +3203,40 @@
                                  pending_payout_remove_owner = owner
                                  tx_receipt["logs"].append("Payout rule removed: " + rule_id)
                      elif tx_type == TX_TYPE_PAYOUT_EXECUTE:
@@ -168,7 +209,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                              reason = f"invalid payout execution ({exc})"
                          book = _payout_book(lifecycle_mgr)
                          state = book.get(owner) if owner else None
-@@ -3212,7 +3234,26 @@
+@@ -3212,7 +3251,26 @@
                          elif lifecycle_mgr.rule_offers.clause_for(
                                  owner, PAYOUT_STREAM_INDEX) is None:
                              reason = "the owner has published no payout clause"
@@ -195,7 +236,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                              ts_exec = int(block_timestamp or 0)
                              idx_now = periods.period_index_at(
                                  state.terms.anchor_ts,
-@@ -3226,7 +3267,7 @@
+@@ -3226,7 +3284,7 @@
                                  state.terms,
                                  executor=sender if isinstance(sender, str) else "",
                                  gross=gross,
@@ -204,10 +245,21 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                                  period_index=idx_now,
                                  settled_in_period=spent_feed,
                                  firings=state.fires,
-@@ -3258,8 +3299,17 @@
+@@ -3257,9 +3315,28 @@
+                                         _exec_clause)
                                      else None
                                  )
++                                # Packet shape first, as in the
++                                # trigger stepper: stray leg fields
++                                # beyond the count are malformed
++                                # even under a skip verdict.
++                                legs = legs_from_outputs(
++                                    outputs, state.terms)
                                  if _exec_verdict == 0:
++                                    if legs:
++                                        raise PayoutShapeError(
++                                            "skip verdict carries legs "
++                                            "(malformed packet)")
 +                                    # A pull never consumes the due
 +                                    # point on a skip: the presenter
 +                                    # must not be able to burn a
@@ -223,7 +275,12 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                                  if _exec_verdict == 2:
                                      raise PayoutShapeError(
                                          "the clause returned a held-refund "
-@@ -3272,6 +3322,16 @@
+@@ -3267,11 +3344,20 @@
+                                         "settles from held only through its "
+                                         "declared source, and the refund "
+                                         "firing belongs to the clock")
+-                                legs = legs_from_outputs(outputs, state.terms)
+                                 total = book.check_execution(
                                      owner, settlement_id, legs,
                                      ts=int(block_timestamp or 0),
                                  )
@@ -240,7 +297,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                              except PayoutShapeError as exc:
                                  reason = f"execution refused ({exc})"
                              else:
-@@ -3302,7 +3362,7 @@
+@@ -3302,7 +3388,7 @@
                              pending_payout_settle = (
                                  owner, settlement_id, total,
                                  int(block_timestamp or 0), held_delta,
@@ -249,7 +306,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                              )
                              tx_receipt["logs"].append(
                                  "Payout executed: " + settlement_id
-@@ -4122,7 +4182,11 @@
+@@ -4122,7 +4208,11 @@
  
              if accepted_in_block and not hard_reject:
                  if pending_payout_install is not None:
@@ -262,7 +319,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                      tx_receipt["payout_event"] = (
                          pending_payout_install.rule_id, "installed")
                  elif pending_payout_remove_owner is not None:
-@@ -4131,8 +4195,16 @@
+@@ -4131,8 +4221,16 @@
                          pending_payout_remove_owner, "removed")
                  elif pending_payout_settle is not None:
                      (s_owner, s_id, s_total, s_ts, s_held,
@@ -281,7 +338,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                          s_owner, s_id, s_total, ts=s_ts, held_delta=s_held,
                          block=(int(block_height)
                                 if isinstance(block_height, int) else None),
-@@ -4152,7 +4224,11 @@
+@@ -4152,7 +4250,11 @@
                          a_state = a_book.get(a_owner) if a_book else None
                          if a_state is None or not a_state.terms.on_arrival:
                              continue
@@ -294,7 +351,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                          stepped = _step_triggered_payout(
                              a_book, lifecycle_mgr.rule_offers,
                              a_owner, a_sid, arrival_credits[a_owner],
-@@ -4339,6 +4415,20 @@
+@@ -4339,6 +4441,20 @@
                  _steps = 0
                  _last_stepped = None
                  _sweep_complete = True
@@ -315,7 +372,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                  for c_owner in _sweep_owners:
                      c_state = _clock_book.get(c_owner)
                      c_period = clock_due_period(c_state, _clock_ts)
-@@ -4358,6 +4448,12 @@
+@@ -4358,6 +4474,12 @@
                          ts=_clock_ts, balance=_balance_of(c_owner),
                      )
                      if stepped is None:
@@ -328,7 +385,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                          continue
                      c_legs, c_total, c_verdict = stepped
                      if c_verdict == "insufficient_balance":
-@@ -4395,7 +4491,10 @@
+@@ -4395,7 +4517,10 @@
                              and c_state.total_spent + c_total
                              > c_state.terms.max_total):
                          # The firing would overrun the authorization's
@@ -340,7 +397,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
                          continue
                      if c_verdict == 2:
                          # The refund firing: the clause closed the
-@@ -4406,8 +4505,10 @@
+@@ -4406,8 +4531,10 @@
                          # checked like any leg. A refund leg paying
                          # back into held is malformed: skip it.
                          if held_amount(c_legs):
@@ -402,8 +459,16 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
              "next_cursor": next_cursor,
 diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-2026-12-10/tree/consensus/payouts.py b01-index-update2-2026-12-10/tree-combined/consensus/payouts.py
 --- b01-supplement8-2026-12-10/tree/consensus/payouts.py	2026-12-10 14:01:53.532828505 +0000
-+++ b01-index-update2-2026-12-10/tree-combined/consensus/payouts.py	2026-12-10 15:17:38.560232216 +0000
-@@ -107,6 +107,22 @@
++++ b01-index-update2-2026-12-10/tree-combined/consensus/payouts.py	2026-12-10 15:40:47.265702931 +0000
+@@ -76,7 +76,6 @@
+ 
+ from consensus import periods
+ from consensus.serialization import canonical_json
+-from tau_manager import parse_tau_output as _parse_tau_output
+ 
+ _PUBKEY_RE = re.compile(r"^[0-9a-f]{96}$")
+ 
+@@ -107,6 +106,22 @@
  # so every node derives the same next block's sweep from the same
  # state, across restarts and replays.
  MAX_CLOCK_STEPS_PER_BLOCK = 128
@@ -426,7 +491,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  LEG_COUNT_STREAM = 20
  LEG_STREAMS = ((21, 22), (23, 24), (25, 26), (27, 28))
  MAX_LEGS = len(LEG_STREAMS)
-@@ -148,6 +164,94 @@
+@@ -148,6 +163,94 @@
  # many entries; larger limits are an error, not a silent cap.
  MAX_PAYMENTS_PAGE = 100
  
@@ -521,7 +586,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  #: Executor identity for node-initiated settlements (clock and
  #: arrival triggers): the zero pubkey, i.e. the node itself.
  ZERO_PUBKEY = "00" * 48
-@@ -209,6 +313,13 @@
+@@ -209,6 +312,13 @@
      end_period_index: Optional[int] = None
      max_fires: Optional[int] = None
      max_total: Optional[int] = None
@@ -535,7 +600,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  
      @property
      def rule_id(self) -> str:
-@@ -240,6 +351,12 @@
+@@ -240,6 +350,12 @@
              "max_fires": terms.max_fires,
              "max_total": terms.max_total,
          })
@@ -548,7 +613,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
      if terms.locked:
          # A locked rule is a different rule from its unlocked twin:
          # the lock enters the id, and for a rule with no trigger
-@@ -296,6 +413,32 @@
+@@ -296,6 +412,32 @@
          raise PayoutShapeError("max_fires must be positive")
      if terms.max_total is not None and terms.max_total <= 0:
          raise PayoutShapeError("max_total must be positive")
@@ -581,7 +646,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  
  
  @dataclass
-@@ -328,6 +471,18 @@
+@@ -328,6 +470,18 @@
      # per-period counter resets and the clock total counts only
      # clock firings, so cumulative held draws were invisible.
      held_drawn_total: int = 0
@@ -600,7 +665,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  
      def roll_period(self, ts: int) -> None:
          idx = periods.period_index_at(
-@@ -387,6 +542,22 @@
+@@ -387,6 +541,22 @@
          self.spent_in_period += total
  
  
@@ -623,7 +688,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  def clock_settlement_id(rule_id: str, period_index: int) -> str:
      """Settlement id of a clock firing: one per rule per period."""
      return f"clock:{rule_id}:{period_index}"
-@@ -416,6 +587,24 @@
+@@ -416,6 +586,24 @@
      return f"arrival:{tx_id}"
  
  
@@ -648,7 +713,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  def submitted_settlement_id(executor: str, settlement_id: str) -> str:
      """Book key of a submitted execution, derived by the node.
  
-@@ -446,6 +635,15 @@
+@@ -446,6 +634,15 @@
          return None
      if terms.end_period_index is not None and idx > terms.end_period_index:
          return None
@@ -664,7 +729,94 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
      if terms.max_fires is not None and state.fires >= terms.max_fires:
          return None
      if terms.max_total is not None and state.total_spent >= terms.max_total:
-@@ -563,8 +761,30 @@
+@@ -504,23 +701,80 @@
+                if is_held_recipient(recipient))
+ 
+ 
++def _parse_packet_output(raw) -> Optional[int]:
++    """Strict packet-field parse: int value, or None when malformed.
++
++    Accepts the evaluator's literal forms ("result:" prefix,
++    "{ #x0a }:bv[24]" wrappers, "#b"/"#x" radixes, plain decimals --
++    the forms consensus.fees._parse_tau_int accepts for o9). Unlike
++    tau_manager.parse_tau_output, which maps anything unparseable to
++    0, a present-but-garbage field is malformed here, never silently
++    zero: a garbage recipient index must not read as recipient 0, a
++    garbage verdict must not read as an explicit skip, and a garbage
++    stray field must not pass the absent-or-zero rule below. Absence
++    is the caller's case (outputs.get(...) is None), not this one's.
++    """
++    if isinstance(raw, bool):
++        return None
++    if isinstance(raw, int):
++        return raw
++    if not isinstance(raw, str):
++        return None
++    val = raw.strip()
++    if not val:
++        return None
++    if val.startswith("result:"):
++        val = val[len("result:"):].strip()
++    if val.startswith("{") and "}" in val:
++        val = val[val.find("{") + 1:val.find("}")].strip().rstrip(",")
++    try:
++        if val.startswith("#b"):
++            return int(val[2:], 2)
++        if val.startswith("#x"):
++            return int(val[2:], 16)
++        return int(val)
++    except ValueError:
++        return None
++
++
+ def legs_from_outputs(outputs: Dict, terms: PayoutTerms) -> List[Tuple[str, int]]:
+     """Read the rule's legs from an evaluation's outputs.
+ 
++    Canonical packet shape: o20 is the leg count (0..MAX_LEGS; absent
++    reads as 0), pairs o21/o22 .. o27/o28 up to the count are the
++    legs, and every leg field beyond the count must be absent or
++    zero. A nonzero, negative, or unparseable field beyond the count
++    is a malformed packet, never a leg staging silently ignores --
++    so a no-leg packet (count 0, e.g. under a skip verdict) carrying
++    a stray amount or recipient index settles nothing and is refused
++    as malformed, exactly as a packet whose declared legs are
++    malformed. Streams o29..o36 are not leg fields (o29 is the grant
++    verdict stream; o30..o36 are unread) and are not read here.
++
+     Raises PayoutShapeError on any malformed or undeclared leg; the
+     caller treats that as "the execution settles nothing".
+     """
+     raw_count = outputs.get(LEG_COUNT_STREAM)
+     if raw_count is None:
+-        return []
+-    count = _parse_tau_output(raw_count)
+-    if count is None or not (0 <= count <= MAX_LEGS):
+-        raise PayoutShapeError("leg count output is malformed")
++        count = 0
++    else:
++        count = _parse_packet_output(raw_count)
++        if count is None or not (0 <= count <= MAX_LEGS):
++            raise PayoutShapeError("leg count output is malformed")
++    # Absent-or-zero beyond the count, checked before any leg is
++    # read so a malformed packet cannot settle its declared prefix.
++    for amount_stream, index_stream in LEG_STREAMS[count:]:
++        for stream in (amount_stream, index_stream):
++            raw = outputs.get(stream)
++            if raw is not None and _parse_packet_output(raw) != 0:
++                raise PayoutShapeError(
++                    f"leg output o{stream} beyond the leg count "
++                    "must be absent or zero (malformed packet)")
+     legs: List[Tuple[str, int]] = []
+     for k in range(count):
+         amount_stream, index_stream = LEG_STREAMS[k]
+-        amount = _parse_tau_output(outputs.get(amount_stream))
+-        index = _parse_tau_output(outputs.get(index_stream))
++        amount = _parse_packet_output(outputs.get(amount_stream))
++        index = _parse_packet_output(outputs.get(index_stream))
+         if amount is None or index is None:
+             raise PayoutShapeError("a leg output is malformed")
+         if amount <= 0:
+@@ -563,8 +817,30 @@
      def owners(self) -> List[str]:
          return sorted(self._rules)
  
@@ -696,7 +848,33 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
          self._rules[terms.owner] = state
          self._root_cache = None
          return state
-@@ -683,6 +903,49 @@
+@@ -655,12 +931,21 @@
+         """Record an explicit skip (fire verdict 0): the due point
+         is consumed -- the settlement id is on the books -- but no
+         firing is counted and nothing is spent. The skip writes a
+-        record like any settlement; at the record cap it raises
+-        and the due point stays unconsumed."""
++        record like any settlement. At the 512-record cap the skip
++        record cannot be written; the clock settlement id alone
++        goes on the books (ids-only, like a missed refusal but with
++        no missed id), so the due point is consumed instead of
++        being re-stepped and re-waking every block for the rest of
++        the period. A clock id with neither a record nor a missed
++        id is exactly this case."""
+         state = self._rules[owner]
+         state.roll_period(ts)
+-        state.record_settlement(settlement_id, 0, block=block,
+-                                legs=(), verdict="skip")
++        try:
++            state.record_settlement(settlement_id, 0, block=block,
++                                    legs=(), verdict="skip")
++        except PayoutShapeError:
++            if settlement_id not in state.settlements:
++                state.settlements.append(settlement_id)
+         self._root_cache = None
+ 
+     def record_clock_insufficient(self, owner: str, period_index: int,
+@@ -683,6 +968,49 @@
          self._root_cache = None
          return True
  
@@ -746,7 +924,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
      def payments_to(self, payee: str) -> List[dict]:
          """Every recorded payment leg paying `payee`, by address.
  
-@@ -732,27 +995,17 @@
+@@ -732,27 +1060,17 @@
          root = self.root()
          offset = 0
          if cursor is not None:
@@ -780,7 +958,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
          return {
              "entries": page,
              "next_cursor": next_cursor,
-@@ -842,6 +1095,12 @@
+@@ -842,6 +1160,12 @@
                  "fires": st.fires,
                  "held": st.held,
                  "held_drawn_total": st.held_drawn_total,
@@ -793,7 +971,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
              })
              rows.append(row)
          # K-05: the sweep cursor rides as a trailing sentinel row so
-@@ -878,6 +1137,9 @@
+@@ -878,6 +1202,9 @@
                  max_total=(
                      None if row.get("max_total") is None
                      else int(row["max_total"])),
@@ -803,7 +981,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
              )
              if terms.rule_id != row["rule_id"]:
                  raise ValueError("payout row id does not recompute")
-@@ -890,6 +1152,12 @@
+@@ -890,6 +1217,12 @@
              state.fires = int(row.get("fires", 0))
              state.held = int(row.get("held", 0))
              state.held_drawn_total = int(row.get("held_drawn_total", 0))
@@ -816,7 +994,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
          book._root_cache = None
          return book
  
-@@ -982,6 +1250,10 @@
+@@ -982,6 +1315,10 @@
          "fires": state.fires,
          "held": state.held,
          "held_drawn_total": state.held_drawn_total,
@@ -827,7 +1005,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
      }
  
  
-@@ -1024,6 +1296,69 @@
+@@ -1024,6 +1361,69 @@
          return False
  
  
@@ -897,7 +1075,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  def _records_payload(records: Sequence[dict]) -> List[dict]:
      """Records in canonical form, for the root, the snapshot rows,
      and restore -- one shape everywhere, so a restored book roots
-@@ -1055,6 +1390,8 @@
+@@ -1055,6 +1455,8 @@
          "end_period_index": terms.end_period_index,
          "max_fires": terms.max_fires,
          "max_total": terms.max_total,
@@ -906,7 +1084,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
      }
  
  
-@@ -1081,6 +1418,8 @@
+@@ -1081,6 +1483,8 @@
          end_period_index=_optional_int("end_period_index"),
          max_fires=_optional_int("max_fires"),
          max_total=_optional_int("max_total"),
@@ -915,7 +1093,7 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
      )
  
  
-@@ -1097,6 +1436,18 @@
+@@ -1097,6 +1501,18 @@
      return owner, settlement_id, gross
  
  
@@ -934,6 +1112,24 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
  def parse_payout_source(data: dict) -> str:
      """The balance an execution pays out of: "free" (the owner's
      account, the default) or "held" (the rule's held balance --
+@@ -1121,11 +1537,15 @@
+ 
+ 
+ def fire_verdict(outputs: Dict) -> Optional[int]:
+-    """The evaluation's fire verdict: 0, 1, 2, or None when absent."""
++    """The evaluation's fire verdict: 0, 1, 2, or None when absent.
++
++    Strict parse (see _parse_packet_output): a present-but-garbage
++    verdict is malformed, never an explicit skip.
++    """
+     raw = outputs.get(FIRE_VERDICT_STREAM)
+     if raw is None:
+         return None
+-    value = _parse_tau_output(raw)
++    value = _parse_packet_output(raw)
+     if value not in (0, 1, 2):
+         raise PayoutShapeError("fire verdict output is malformed")
+     return value
 diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-2026-12-10/tree/consensus/tx_signing.py b01-index-update2-2026-12-10/tree-combined/consensus/tx_signing.py
 --- b01-supplement8-2026-12-10/tree/consensus/tx_signing.py	2026-12-10 12:30:47.452488131 +0000
 +++ b01-index-update2-2026-12-10/tree-combined/consensus/tx_signing.py	2026-12-10 15:17:36.413157289 +0000
@@ -1020,6 +1216,121 @@ diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-202
          else:
              threshold_met = pending >= self._threshold
              interval_met = (time.time() - self._last_mine_time) >= self._max_block_interval
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-2026-12-10/tree/server.py b01-index-update2-2026-12-10/tree-combined/server.py
+--- b01-supplement8-2026-12-10/tree/server.py	2026-12-10 12:30:47.608426378 +0000
++++ b01-index-update2-2026-12-10/tree-combined/server.py	2026-12-10 15:38:33.783543191 +0000
+@@ -60,13 +60,18 @@
+ # and getapprovalslots is unauthenticated text inspection; both are advisory
+ # conveniences. getblocks/getallaccounts/gettaustate/getgovernance/history are
+ # cheap for the caller and hold the process-wide DB or state lock, so a poller
+-# can stall mining and admission.
++# can stall mining and admission. getpayouts is in this tier for the same
++# reason: its page bound limits the answer (100 entries), not the work --
++# every call scans every installed rule's records (up to 4,096 rules x 512
++# records) and JSON-parses the persisted record rows, so an unmetered
++# poller repeats a full-book scan per request.
+ _EXPENSIVE_COMMANDS = frozenset({
+     "checktx",
+     "getapprovalpreview",
+     "getapprovalslots",
+     "getblocks",
+     "getallaccounts",
++    "getpayouts",
+     "gettaustate",
+     "getgovernance",
+     "history",
+diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-2026-12-10/tree/tests/test_payout_packet_shape.py b01-index-update2-2026-12-10/tree-combined/tests/test_payout_packet_shape.py
+--- b01-supplement8-2026-12-10/tree/tests/test_payout_packet_shape.py	1970-01-01 00:00:00.000000000 +0000
++++ b01-index-update2-2026-12-10/tree-combined/tests/test_payout_packet_shape.py	2026-12-10 15:38:33.785356872 +0000
+@@ -0,0 +1,88 @@
++"""Canonical payout packet shape + getpayouts request bound.
++
++Packet: o20 count, pairs o21/o22..o27/o28 up to the count, every
++leg field beyond the count absent-or-zero. A stray nonzero (or
++garbage) field beyond the count is malformed, never ignored; a
++garbage field anywhere in the packet is malformed, never zero.
++getpayouts scans the whole book per call, so it sits in the
++expensive RPC tier (bucket + concurrency cap, named refusals).
++"""
++
++import pytest
++
++from consensus import periods
++from consensus.payouts import (
++    PayoutShapeError, PayoutTerms, fire_verdict, legs_from_outputs,
++)
++
++A, B, C = "aa" * 48, "bb" * 48, "cc" * 48
++TERMS = PayoutTerms(owner=A, max_per_execution=1000, max_per_period=1500,
++                    recipients=(B, C), period_kind=periods.PERIOD_MONTH,
++                    anchor_ts=1767225600, sequence_number=1)
++
++
++def test_no_leg_packet_absent_or_zero_beyond_count():
++    assert legs_from_outputs({20: "0", 37: "0"}, TERMS) == []
++    assert legs_from_outputs(
++        {20: "0", 21: "0", 22: "0", 27: "0", 28: "0", 37: "0"},
++        TERMS) == []
++    assert legs_from_outputs({}, TERMS) == []
++    assert legs_from_outputs({37: "0"}, TERMS) == []
++
++
++@pytest.mark.parametrize("outputs", [
++    {20: "0", 21: "500", 22: "0", 37: "0"},          # stray amount
++    {20: "0", 21: "0", 22: "1", 37: "1"},            # stray index
++    {20: "0", 22: "255", 37: "0"},                   # stray held index
++    {20: "1", 21: "10", 22: "0", 23: "999", 24: "1"},  # pair beyond
++    {20: "1", 21: "10", 22: "0", 28: "255"},         # index only
++    {21: "500", 22: "0"},                            # count absent
++    {20: "0", 21: "garbage"},                        # garbage stray
++    {20: "0", 21: "-5"},                             # negative stray
++])
++def test_stray_leg_field_beyond_count_is_malformed(outputs):
++    with pytest.raises(PayoutShapeError, match="beyond the leg count"):
++        legs_from_outputs(outputs, TERMS)
++
++
++@pytest.mark.parametrize("outputs", [
++    {20: "garbage", 21: "500", 22: "0"},   # garbage count, not 0
++    {20: "1", 21: "10", 22: "garbage"},    # garbage index, not recip 0
++    {20: "1", 21: "garbage", 22: "0"},     # garbage amount
++    {20: "", 21: "500", 22: "0"},          # present but empty
++])
++def test_garbage_packet_field_is_malformed_not_zero(outputs):
++    with pytest.raises(PayoutShapeError):
++        legs_from_outputs(outputs, TERMS)
++
++
++def test_garbage_verdict_is_malformed_not_skip():
++    with pytest.raises(PayoutShapeError, match="verdict"):
++        fire_verdict({37: "garbage"})
++    assert fire_verdict({}) is None
++    assert fire_verdict({37: "{ #x00 }:bv[24]"}) == 0
++
++
++def test_literal_forms_still_parse():
++    legs = legs_from_outputs(
++        {20: "{ #x01 }:bv[24]", 21: "result: { #x0a }:bv[24]",
++         22: "{ 0 }:bv[24]", 37: "{ #b1 }:bv[24]"}, TERMS)
++    assert legs == [(B, 10)]
++
++
++def test_non_leg_streams_are_not_packet_fields():
++    # o29 is the grant verdict stream, o30..o36 unread: neither is a
++    # leg field, so neither is read or rejected by staging.
++    legs = legs_from_outputs(
++        {20: "1", 21: "10", 22: "0", 29: "1", 30: "9", 36: "9"},
++        TERMS)
++    assert legs == [(B, 10)]
++
++
++def test_getpayouts_is_expensive_tier():
++    import server
++    assert "getpayouts" in server._EXPENSIVE_COMMANDS
++    limiter = server._RpcLimiter(1000.0)
++    allowed = [limiter.allow("getpayouts", 1000.0) for _ in range(12)]
++    assert sum(allowed) == 2  # expensive burst, then RATE_LIMITED
++    assert server._EXPENSIVE_RPC_CONCURRENCY == 2
 diff -ruN -x __pycache__ -x '*.pyc' -x .pytest_cache -x data b01-supplement8-2026-12-10/tree/tests/test_payout_triggers.py b01-index-update2-2026-12-10/tree-combined/tests/test_payout_triggers.py
 --- b01-supplement8-2026-12-10/tree/tests/test_payout_triggers.py	2026-12-10 12:30:47.574380816 +0000
 +++ b01-index-update2-2026-12-10/tree-combined/tests/test_payout_triggers.py	2026-12-10 15:17:31.097903429 +0000
