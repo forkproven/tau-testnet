@@ -1,0 +1,116 @@
+--- a/consensus/payouts.py	2026-12-09 17:03:10.165107832 +0000
++++ b/consensus/payouts.py	2026-12-10 12:33:07.958399542 +0000
+@@ -112,6 +112,21 @@
+ MAX_LEGS = len(LEG_STREAMS)
+ MAX_RECIPIENTS = 8
+ MAX_SETTLEMENTS_KEPT = 512
++# Submitted-execution settlement keys are never pruned: a presenter-
++# chosen id (an external event id, say an invoice) must pay once for
++# the life of the rule, so forgetting it would silently reopen the
++# payment. The bound is instead fail-closed -- at most this many
++# submitted settlements per rule, after which new submitted
++# executions are refused rather than old keys forgotten. Only
++# arrival keys are pruned (to MAX_SETTLEMENTS_KEPT): a crediting
++# transaction cannot enter twice, so an arrival key is safe to
++# forget, while clock-family keys are bounded by the rule horizon
++# and a pruned clock key could refire inside its own period.
++MAX_SUBMITTED_SETTLEMENTS = 512
++# A presenter-chosen id becomes a permanent book key (above), so
++# its length is capped at parse time; otherwise one execution
++# could bloat consensus state with an arbitrarily long key.
++MAX_SETTLEMENT_ID_LEN = 128
+ MAX_PAYOUT_RULES = 4096
+ 
+ #: Executor identity for node-initiated settlements (clock and
+@@ -302,8 +317,16 @@
+ 
+     def record_settlement(self, settlement_id: str, total: int) -> None:
+         self.settlements.append(settlement_id)
+-        if len(self.settlements) > MAX_SETTLEMENTS_KEPT:
+-            del self.settlements[: len(self.settlements) - MAX_SETTLEMENTS_KEPT]
++        # Prune arrival keys only, oldest first (see
++        # MAX_SUBMITTED_SETTLEMENTS): submitted and clock-family
++        # keys are never forgotten.
++        arrival = [i for i, s in enumerate(self.settlements)
++                   if s.startswith("arrival:")]
++        excess = len(arrival) - MAX_SETTLEMENTS_KEPT
++        if excess > 0:
++            drop = set(arrival[:excess])
++            self.settlements = [s for i, s in enumerate(self.settlements)
++                                if i not in drop]
+         self.spent_in_period += total
+ 
+ 
+@@ -317,6 +340,19 @@
+     return f"arrival:{tx_id}"
+ 
+ 
++def submitted_settlement_id(executor: str, settlement_id: str) -> str:
++    """Book key of a submitted execution, derived by the node.
++
++    The presenter-chosen id is scoped to the executor who signed
++    the execution, so no presenter can burn another presenter's
++    event id, and a raw id naming a clock or arrival key lands in
++    the submitted namespace instead of squatting the canonical
++    key. Pays-once is therefore per (executor, id); a clause that
++    must admit only one executor checks the executor input.
++    """
++    return f"submitted:{executor}:{settlement_id}"
++
++
+ def clock_due_period(state: PayoutRuleState, ts: int) -> Optional[int]:
+     """The period a clock rule fires for at `ts`, or None.
+ 
+@@ -479,6 +515,14 @@
+             raise PayoutShapeError("a settlement id is required")
+         if state.already_settled(settlement_id):
+             raise PayoutShapeError("settlement id already settled")
++        if settlement_id.startswith("submitted:"):
++            kept = sum(1 for s in state.settlements
++                       if s.startswith("submitted:"))
++            if kept >= MAX_SUBMITTED_SETTLEMENTS:
++                raise PayoutShapeError(
++                    "submitted settlement cap reached for this rule "
++                    f"({MAX_SUBMITTED_SETTLEMENTS}); keys are never "
++                    "pruned, so new submitted executions are refused")
+         if not legs:
+             raise PayoutShapeError("the rule produced no legs")
+         total = sum(amount for _r, amount in legs)
+@@ -668,6 +712,9 @@
+     gross = int(data.get("gross", 0))
+     if not _well_formed_pubkey(owner):
+         raise PayoutShapeError("execution owner pubkey is not well-formed")
++    if len(settlement_id) > MAX_SETTLEMENT_ID_LEN:
++        raise PayoutShapeError(
++            f"settlement id exceeds {MAX_SETTLEMENT_ID_LEN} characters")
+     return owner, settlement_id, gross
+ 
+ 
+--- a/consensus/engine.py	2026-12-10 10:29:18.715566456 +0000
++++ b/consensus/engine.py	2026-12-10 12:31:04.185394738 +0000
+@@ -66,6 +66,7 @@
+     parse_payout_remove,
+     parse_payout_source,
+     payout_values,
++    submitted_settlement_id,
+     validate_payout_shape,
+ )
+ from .grants import (
+@@ -3149,6 +3150,17 @@
+                         try:
+                             owner, settlement_id, gross = parse_payout_execute(tx)
+                             source = parse_payout_source(tx)
++                            if not settlement_id:
++                                raise PayoutShapeError(
++                                    "a settlement id is required")
++                            # The book key is derived by the node,
++                            # scoped to the signing executor: the
++                            # presenter-chosen id alone is never
++                            # the key (no cross-presenter squat, no
++                            # squatting a clock/arrival key).
++                            settlement_id = submitted_settlement_id(
++                                sender if isinstance(sender, str) else "",
++                                settlement_id)
+                             reason = None
+                         except (PayoutShapeError, ValueError, TypeError) as exc:
+                             owner, settlement_id, gross = "", "", 0

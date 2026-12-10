@@ -1,0 +1,26 @@
+{
+ "scoped_helper_present": true,
+ "s1_mallory_first": "settled 1",
+ "s1_alice_legit": "settled 1",
+ "s1_alice_replay_own": "refused: settlement id already settled",
+ "s1_spent": 2,
+ "s2_first": "settled 1",
+ "s2_filled_settled": 511,
+ "s2_filled_refused": 89,
+ "s2_first_refusal": [
+  511,
+  "refused: submitted settlement cap reached for this rule (512); keys are never pruned, so new submitted executions are refused"
+ ],
+ "s2_replay_invoice1": "refused: settlement id already settled",
+ "s2_new_id_after_fill": "refused: submitted settlement cap reached for this rule (512); keys are never pruned, so new submitted executions are refused",
+ "s2_keys_kept": 512,
+ "s2_spent": 512,
+ "s3_submitted_clock_id": "settled 1",
+ "s3_clock_key_burned": false,
+ "s3_clock_settle": "settled 1",
+ "s4_clock_dup_refused": true,
+ "s4_arrival_dup_refused": true,
+ "s4_clock_key_after_600_arrivals": true,
+ "s4_keys_kept": 513,
+ "s4_submitted_after_flood": "settled 1"
+}

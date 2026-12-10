@@ -1,0 +1,23 @@
+{
+ "scoped_helper_present": false,
+ "s1_mallory_first": "settled 1",
+ "s1_alice_legit": "refused: settlement id already settled",
+ "s1_alice_replay_own": "refused: settlement id already settled",
+ "s1_spent": 1,
+ "s2_first": "settled 1",
+ "s2_filled_settled": 600,
+ "s2_filled_refused": 0,
+ "s2_first_refusal": null,
+ "s2_replay_invoice1": "settled 1",
+ "s2_new_id_after_fill": "settled 1",
+ "s2_keys_kept": 512,
+ "s2_spent": 603,
+ "s3_submitted_clock_id": "settled 1",
+ "s3_clock_key_burned": true,
+ "s3_clock_settle": "settled 1",
+ "s4_clock_dup_refused": true,
+ "s4_arrival_dup_refused": true,
+ "s4_clock_key_after_600_arrivals": false,
+ "s4_keys_kept": 512,
+ "s4_submitted_after_flood": "settled 1"
+}
