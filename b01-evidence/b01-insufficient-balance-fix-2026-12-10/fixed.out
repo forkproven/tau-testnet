@@ -1,0 +1,239 @@
+[96m[TAU SEND] source=seed-transfer-rule -> o0 i0[0m
+[92malways (o1[t]:bv[24] = ((i1[t]:bv[24] + { #x000000 }:bv[24]) & ((i1[t]:bv[24] + { #x000000 }:bv[24]) | { #x000000 }:bv[24]))).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+o0[0] := F
+u[0]  := always o1[t]:bv[24] = i1[t]:bv[24]
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o1[t]:bv[24] = i1[t]:bv[24]
+
+Updated specification (134 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24])
+
+[96m[TAU SEND] source=seed-genesis-consensus -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+o0[1] := F
+o1[1] := 0
+u[1]  := always (o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o7[t]:bv[16] = { 1 }:bv[16]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o9[t]:bv[24] = { 10 }:bv[24]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o6[t]:bv[16] = i10[t]:bv[16]
+
+Updated specification (229 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+[96m[TAU SEND] source=seed-test-clause -> o0 i0[0m
+[92malways ( ((i12[t]:bv[8] = { 4 }:bv[8] && i30[t]:bv[16] = { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x001388 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[8] = { 4 }:bv[8] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).[0m
+o0[2] := F
+o1[2] := 0
+o6[2] := 0
+o7[2] := 1
+o9[2] := 10
+u[2]  := always ((i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 4 }:bv[8] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 4 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i12[t]:bv[8] != { 4 }:bv[8] || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 4 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0)
+
+Updated specification (522 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 4 }:bv[8] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 4 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+o0[3]  := T
+o1[3]  := 0
+o20[3] := 1
+o21[3] := 5000
+o22[3] := 0
+o37[3] := 1
+o6[3]  := 0
+o7[3]  := 1
+o9[3]  := 10
+u[3]   := F
+A_retries_default {'height': 21, 'ts': 1767225600, 'label': 'p0 step1 unfunded (3000 < 5000)', 'block_s': 0.0593, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 0, 'funder_balance': 100000, 'proposer_balance': 0, 'rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['insufficient:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:0'], 'fires': 0, 'held': 0, 'held_drawn_total': 0, 'total_spent': 0, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+o0[4]  := T
+o1[4]  := 0
+o20[4] := 1
+o21[4] := 5000
+o22[4] := 0
+o37[4] := 1
+o6[4]  := 0
+o7[4]  := 1
+o9[4]  := 10
+u[4]   := F
+A_retries_default {'height': 22, 'ts': 1767229200, 'label': 'p0 step2 unfunded', 'block_s': 0.0203, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 0, 'funder_balance': 100000, 'proposer_balance': 0, 'rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['insufficient:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:0'], 'fires': 0, 'held': 0, 'held_drawn_total': 0, 'total_spent': 0, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+o0[5]  := T
+o1[5]  := 10000
+o20[5] := 0
+o21[5] := 0
+o22[5] := 0
+o37[5] := 0
+o6[5]  := 0
+o7[5]  := 1
+o9[5]  := 10
+u[5]   := F
+o0[6]  := T
+o1[6]  := 0
+o20[6] := 1
+o21[6] := 5000
+o22[6] := 0
+o37[6] := 1
+o6[6]  := 0
+o7[6]  := 1
+o9[6]  := 10
+u[6]   := F
+A_retries_default {'height': 23, 'ts': 1767232800, 'label': 'p0 fund +10000', 'block_s': 0.0801, 'native_payout_evals': 2, 'payer_balance': 8000, 'sink_balance': 5000, 'funder_balance': 89990, 'proposer_balance': 10, 'rule': {'period_index': 0, 'spent_in_period': 5000, 'settlements': ['insufficient:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:0', 'clock:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:0'], 'fires': 1, 'held': 0, 'held_drawn_total': 0, 'total_spent': 5000, 'clock_attempts': 0, 'clock_attempts_period': -1}, 'fund_tx_accepted': True}
+o0[7]  := T
+o1[7]  := 0
+o20[7] := 1
+o21[7] := 5000
+o22[7] := 0
+o37[7] := 1
+o6[7]  := 0
+o7[7]  := 1
+o9[7]  := 10
+u[7]   := F
+A_retries_default {'height': 24, 'ts': 1767830400, 'label': 'p1 step', 'block_s': 0.0165, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 10000, 'funder_balance': 89990, 'proposer_balance': 10, 'rule': {'period_index': 1, 'spent_in_period': 5000, 'settlements': ['insufficient:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:0', 'clock:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:0', 'clock:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:1'], 'fires': 2, 'held': 0, 'held_drawn_total': 0, 'total_spent': 10000, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+A_retries_default {'height': 25, 'ts': 1767834000, 'label': 'p1 repeat (idempotency)', 'block_s': 0.0055, 'native_payout_evals': 0, 'payer_balance': 3000, 'sink_balance': 10000, 'funder_balance': 89990, 'proposer_balance': 10, 'rule': {'period_index': 1, 'spent_in_period': 5000, 'settlements': ['insufficient:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:0', 'clock:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:0', 'clock:7d98e677c853a2759b605391c5c4f20a4f1ea3eb03bfb30c9887169fdbfb9215:1'], 'fires': 2, 'held': 0, 'held_drawn_total': 0, 'total_spent': 10000, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+[96m[TAU SEND] source=seed-test-clause -> o0 i0[0m
+[92malways ( ((i12[t]:bv[8] = { 6 }:bv[8] && i30[t]:bv[16] = { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x001388 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[8] = { 6 }:bv[8] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).[0m
+o0[8]  := F
+o1[8]  := 0
+o20[8] := 0
+o21[8] := 0
+o22[8] := 0
+o37[8] := 0
+o6[8]  := 0
+o7[8]  := 1
+o9[8]  := 10
+u[8]   := always ((i12[t]:bv[8] != { 6 }:bv[8] || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 6 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+Updated specification (815 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 4 }:bv[8] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 4 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i12[t]:bv[8] != { 6 }:bv[8] || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 6 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+o0[9]  := T
+o1[9]  := 0
+o20[9] := 1
+o21[9] := 5000
+o22[9] := 0
+o37[9] := 1
+o6[9]  := 0
+o7[9]  := 1
+o9[9]  := 10
+u[9]   := F
+B_retries2_fund_after_budget {'height': 21, 'ts': 1767225600, 'label': 'p0 step1 unfunded', 'block_s': 0.0988, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 0, 'funder_balance': 100000, 'proposer_balance': 0, 'rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['insufficient:b2274469c610549e51a2344962e904f97f400962c1376397b791e807ea2402a3:0'], 'fires': 0, 'held': 0, 'held_drawn_total': 0, 'total_spent': 0, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+o0[10]  := T
+o1[10]  := 0
+o20[10] := 1
+o21[10] := 5000
+o22[10] := 0
+o37[10] := 1
+o6[10]  := 0
+o7[10]  := 1
+o9[10]  := 10
+u[10]   := F
+B_retries2_fund_after_budget {'height': 22, 'ts': 1767229200, 'label': 'p0 step2 unfunded (retry 1)', 'block_s': 0.0756, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 0, 'funder_balance': 100000, 'proposer_balance': 0, 'rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['insufficient:b2274469c610549e51a2344962e904f97f400962c1376397b791e807ea2402a3:0'], 'fires': 0, 'held': 0, 'held_drawn_total': 0, 'total_spent': 0, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+o0[11]  := T
+o1[11]  := 0
+o20[11] := 1
+o21[11] := 5000
+o22[11] := 0
+o37[11] := 1
+o6[11]  := 0
+o7[11]  := 1
+o9[11]  := 10
+u[11]   := F
+B_retries2_fund_after_budget {'height': 23, 'ts': 1767232800, 'label': 'p0 step3 unfunded (retry 2)', 'block_s': 0.0301, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 0, 'funder_balance': 100000, 'proposer_balance': 0, 'rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['insufficient:b2274469c610549e51a2344962e904f97f400962c1376397b791e807ea2402a3:0'], 'fires': 0, 'held': 0, 'held_drawn_total': 0, 'total_spent': 0, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+o0[12]  := T
+o1[12]  := 10000
+o20[12] := 0
+o21[12] := 0
+o22[12] := 0
+o37[12] := 0
+o6[12]  := 0
+o7[12]  := 1
+o9[12]  := 10
+u[12]   := F
+o0[13]  := T
+o1[13]  := 0
+o20[13] := 1
+o21[13] := 5000
+o22[13] := 0
+o37[13] := 1
+o6[13]  := 0
+o7[13]  := 1
+o9[13]  := 10
+u[13]   := F
+B_retries2_fund_after_budget {'height': 24, 'ts': 1767236400, 'label': 'p0 fund +10000 after budget', 'block_s': 0.0975, 'native_payout_evals': 2, 'payer_balance': 8000, 'sink_balance': 5000, 'funder_balance': 89990, 'proposer_balance': 10, 'rule': {'period_index': 0, 'spent_in_period': 5000, 'settlements': ['insufficient:b2274469c610549e51a2344962e904f97f400962c1376397b791e807ea2402a3:0', 'clock:b2274469c610549e51a2344962e904f97f400962c1376397b791e807ea2402a3:0'], 'fires': 1, 'held': 0, 'held_drawn_total': 0, 'total_spent': 5000, 'clock_attempts': 0, 'clock_attempts_period': -1}, 'fund_tx_accepted': True}
+o0[14]  := T
+o1[14]  := 0
+o20[14] := 1
+o21[14] := 5000
+o22[14] := 0
+o37[14] := 1
+o6[14]  := 0
+o7[14]  := 1
+o9[14]  := 10
+u[14]   := F
+B_retries2_fund_after_budget {'height': 25, 'ts': 1767830400, 'label': 'p1 step', 'block_s': 0.0798, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 10000, 'funder_balance': 89990, 'proposer_balance': 10, 'rule': {'period_index': 1, 'spent_in_period': 5000, 'settlements': ['insufficient:b2274469c610549e51a2344962e904f97f400962c1376397b791e807ea2402a3:0', 'clock:b2274469c610549e51a2344962e904f97f400962c1376397b791e807ea2402a3:0', 'clock:b2274469c610549e51a2344962e904f97f400962c1376397b791e807ea2402a3:1'], 'fires': 2, 'held': 0, 'held_drawn_total': 0, 'total_spent': 10000, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+[96m[TAU SEND] source=seed-test-clause -> o0 i0[0m
+[92malways ( ((i12[t]:bv[8] = { 7 }:bv[8] && i30[t]:bv[16] = { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x001388 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[8] = { 7 }:bv[8] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).[0m
+o0[15]  := F
+o1[15]  := 0
+o20[15] := 0
+o21[15] := 0
+o22[15] := 0
+o37[15] := 0
+o6[15]  := 0
+o7[15]  := 1
+o9[15]  := 10
+u[15]   := always ((i12[t]:bv[8] != { 7 }:bv[8] || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 7 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+Updated specification (1108 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 4 }:bv[8] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 4 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i12[t]:bv[8] != { 6 }:bv[8] || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 6 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i12[t]:bv[8] != { 7 }:bv[8] || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 7 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+o0[16]  := T
+o1[16]  := 0
+o20[16] := 1
+o21[16] := 5000
+o22[16] := 0
+o37[16] := 1
+o6[16]  := 0
+o7[16]  := 1
+o9[16]  := 10
+u[16]   := F
+B2_retries2_fund_between_retries {'height': 21, 'ts': 1767225600, 'label': 'p0 step1 unfunded', 'block_s': 0.0226, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 0, 'funder_balance': 100000, 'proposer_balance': 0, 'rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['insufficient:55efcf519c1dad0c3c84a32021e8ed318f932ffda1ba4ee61b6f1fb8b0961c7e:0'], 'fires': 0, 'held': 0, 'held_drawn_total': 0, 'total_spent': 0, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+o0[17]  := T
+o1[17]  := 10000
+o20[17] := 0
+o21[17] := 0
+o22[17] := 0
+o37[17] := 0
+o6[17]  := 0
+o7[17]  := 1
+o9[17]  := 10
+u[17]   := F
+o0[18]  := T
+o1[18]  := 0
+o20[18] := 1
+o21[18] := 5000
+o22[18] := 0
+o37[18] := 1
+o6[18]  := 0
+o7[18]  := 1
+o9[18]  := 10
+u[18]   := F
+B2_retries2_fund_between_retries {'height': 22, 'ts': 1767229200, 'label': 'p0 fund +10000 between retries', 'block_s': 0.1146, 'native_payout_evals': 2, 'payer_balance': 8000, 'sink_balance': 5000, 'funder_balance': 89990, 'proposer_balance': 10, 'rule': {'period_index': 0, 'spent_in_period': 5000, 'settlements': ['insufficient:55efcf519c1dad0c3c84a32021e8ed318f932ffda1ba4ee61b6f1fb8b0961c7e:0', 'clock:55efcf519c1dad0c3c84a32021e8ed318f932ffda1ba4ee61b6f1fb8b0961c7e:0'], 'fires': 1, 'held': 0, 'held_drawn_total': 0, 'total_spent': 5000, 'clock_attempts': 0, 'clock_attempts_period': -1}, 'fund_tx_accepted': True}
+o0[19]  := T
+o1[19]  := 0
+o20[19] := 1
+o21[19] := 5000
+o22[19] := 0
+o37[19] := 1
+o6[19]  := 0
+o7[19]  := 1
+o9[19]  := 10
+u[19]   := F
+B2_retries2_fund_between_retries {'height': 23, 'ts': 1767830400, 'label': 'p1 step', 'block_s': 0.0832, 'native_payout_evals': 1, 'payer_balance': 3000, 'sink_balance': 10000, 'funder_balance': 89990, 'proposer_balance': 10, 'rule': {'period_index': 1, 'spent_in_period': 5000, 'settlements': ['insufficient:55efcf519c1dad0c3c84a32021e8ed318f932ffda1ba4ee61b6f1fb8b0961c7e:0', 'clock:55efcf519c1dad0c3c84a32021e8ed318f932ffda1ba4ee61b6f1fb8b0961c7e:0', 'clock:55efcf519c1dad0c3c84a32021e8ed318f932ffda1ba4ee61b6f1fb8b0961c7e:1'], 'fires': 2, 'held': 0, 'held_drawn_total': 0, 'total_spent': 10000, 'clock_attempts': 0, 'clock_attempts_period': -1}}
+wrote /home/hatch/workspace/audit-tau/b01-insufficient-balance-fix-2026-12-10/facts-fixed.json

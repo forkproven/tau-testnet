@@ -1,0 +1,114 @@
+diff -ru '--exclude=__pycache__' '--exclude=*.json' b01-revision-runs-2026-12-10/r4/tree-amended/consensus/engine.py b01-insufficient-balance-fix-2026-12-10/tree-fixed/consensus/engine.py
+--- b01-revision-runs-2026-12-10/r4/tree-amended/consensus/engine.py	2026-12-09 22:06:59.018490346 +0000
++++ b01-insufficient-balance-fix-2026-12-10/tree-fixed/consensus/engine.py	2026-12-10 10:30:28.745569174 +0000
+@@ -1746,10 +1746,17 @@
+             checks as a submitted payout execution, with the node
+             itself (the zero pubkey) as executor and the period-paid
+             feed on i26. Returns (legs, total, verdict), or None when
+-            the trigger settles nothing -- no rule, no clause, a
+-            malformed or refused execution, or a balance that cannot
+-            cover the legs. A trigger never fails the block or the
+-            crediting transaction: it settles what it can, or nothing.
++            the trigger settles nothing -- no rule, no clause, or a
++            malformed or refused execution. One settles-nothing
++            cause is returned distinctly: ([], total,
++            "insufficient_balance") when the clause fired conforming
++            legs the owner's free balance cannot cover. That class
++            is separated from rule-condition refusal because the
++            failure rule differs: a refusal consumes the due point
++            (amendment A4), an insufficient balance must not advance
++            the occurrence marker. A trigger never fails the block
++            or the crediting transaction: it settles what it can,
++            or nothing.
+ 
+             Verdict 2 (fire from held) is a clock-only firing: at an
+             arrival trigger it settles nothing, because an arrival
+@@ -1835,7 +1842,15 @@
+                 if total > state.held:
+                     return None
+             elif balance < total:
+-                return None
++                # Insufficient payer balance: the clause fired
++                # conforming legs the free balance cannot cover.
++                # Distinct return, NOT None: this is not a
++                # rule-condition refusal, and the clock caller
++                # must preserve the occurrence marker for it
++                # (no due-point consumption, no missed record,
++                # no retry spent). The arrival caller reads the
++                # empty legs as settles-nothing, as before.
++                return [], total, "insufficient_balance"
+             return legs, total, verdict
+ 
+         for i, tx in enumerate(transactions):
+@@ -4275,6 +4290,22 @@
+                         _refuse_clock_step(c_owner, c_period, c_sid)
+                         continue
+                     c_legs, c_total, c_verdict = stepped
++                    if c_verdict == "insufficient_balance":
++                        # Insufficient payer balance, separated
++                        # from rule-condition refusal: the
++                        # occurrence marker is preserved (no
++                        # due-point consumption, no missed
++                        # record, no declared retry spent) and
++                        # the period stays due, so funding later
++                        # in the period fires it late. The step
++                        # already counted against the per-block
++                        # meter above, which is the bound on
++                        # re-stepping while unfunded. The
++                        # insufficient record is the failure
++                        # signal, written once per period.
++                        _clock_book.record_clock_insufficient(
++                            c_owner, c_period, ts=_clock_ts)
++                        continue
+                     if not c_legs:
+                         # Fire verdict 0: the clause skipped this
+                         # period. Consume the due point so it does
+diff -ru '--exclude=__pycache__' '--exclude=*.json' b01-revision-runs-2026-12-10/r4/tree-amended/consensus/payouts.py b01-insufficient-balance-fix-2026-12-10/tree-fixed/consensus/payouts.py
+--- b01-revision-runs-2026-12-10/r4/tree-amended/consensus/payouts.py	2026-12-09 22:06:12.652490878 +0000
++++ b01-insufficient-balance-fix-2026-12-10/tree-fixed/consensus/payouts.py	2026-12-10 10:30:22.651568937 +0000
+@@ -364,6 +364,18 @@
+     return f"missed:{rule_id}:{period_index}"
+ 
+ 
++def insufficient_settlement_id(rule_id: str, period_index: int) -> str:
++    """Record id of an insufficient-balance clock step: the
++    payee-verifiable signal that a due step could not settle
++    because the payer's free balance did not cover the legs.
++    Unlike missed_settlement_id it is recorded WITHOUT the clock
++    settlement id, so the occurrence marker does not advance --
++    clock_due_period keeps offering the period and the firing
++    settles late once the payer is funded (the issue's failure
++    rule). Written at most once per rule per period."""
++    return f"insufficient:{rule_id}:{period_index}"
++
++
+ def clock_settlement_id(rule_id: str, period_index: int) -> str:
+     """Settlement id of a clock firing: one per rule per period."""
+     return f"clock:{rule_id}:{period_index}"
+@@ -617,6 +629,26 @@
+         state.clock_attempts_period = period
+         self._root_cache = None
+ 
++    def record_clock_insufficient(self, owner: str, period_index: int,
++                                  *, ts: int) -> bool:
++        """Record an insufficient-balance due step WITHOUT
++        consuming it: the insufficient record id goes on the
++        books (once per period) as the failure signal, but the
++        clock settlement id does not, so the occurrence marker
++        is preserved and the period stays due. No firing is
++        counted, nothing is spent, and the declared-retry budget
++        is untouched -- retries bound rule-condition refusals,
++        not funding. Returns True when the record was written."""
++        state = self._rules[owner]
++        state.roll_period(ts)
++        record_id = insufficient_settlement_id(
++            state.terms.rule_id, period_index)
++        if state.already_settled(record_id):
++            return False
++        state.record_settlement(record_id, 0)
++        self._root_cache = None
++        return True
++
+     def clock_attempt(self, owner: str, period_index: int) -> bool:
+         """Amendment A4: spend one refusal attempt for a period.
+         Returns True when an attempt remains (the rule may be

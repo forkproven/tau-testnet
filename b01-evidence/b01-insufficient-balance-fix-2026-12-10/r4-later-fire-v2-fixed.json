@@ -1,0 +1,208 @@
+{
+ "mode": "later-fire-v2",
+ "tree": "/home/hatch/workspace/audit-tau/b01-insufficient-balance-fix-2026-12-10/tree-fixed",
+ "supersedes": "r4-later-fire.json (v1: only the refuse clause was seeded into the resident spec, so the conforming rule was evaluated with the refusing text; both rules showed missed records in both periods, fires 0, sink 0)",
+ "note": "Three owner-scoped (i12) clauses seeded into the resident spec: period-dependent (leg 20000 while i27=0, leg 5000 while i27!=0), always-conforming (leg 5000), always-refusing (leg 20000). Caps 10000 per execution and per period; balances 10000 each. Checks: (a) the period-dependent rule's P0 refusal is a missed record for P0 only; (b) the same rule fires in P+1; (c) the conforming rule fires in both periods; the always-refusing rule is stepped again in P+1 (fresh missed record -- its P+1 due point was not consumed by P).",
+ "clauses": {
+  "period_dependent": "always ( ((i12[t]:bv[384] = { #x99d88ccc369c5e708d118deb7e4750168de534812ce692f2692fce7ad8a8a99422558322cfa81c5b813480ea3412116d }:bv[384] && i30[t]:bv[16] = { #x0003 }:bv[16] && i27[t]:bv[64] = { #x0000000000000000 }:bv[64]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x004e20 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[384] = { #x99d88ccc369c5e708d118deb7e4750168de534812ce692f2692fce7ad8a8a99422558322cfa81c5b813480ea3412116d }:bv[384] && i30[t]:bv[16] = { #x0003 }:bv[16] && i27[t]:bv[64] != { #x0000000000000000 }:bv[64]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x001388 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[384] = { #x99d88ccc369c5e708d118deb7e4750168de534812ce692f2692fce7ad8a8a99422558322cfa81c5b813480ea3412116d }:bv[384] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).",
+  "conforming": "always ( ((i12[t]:bv[384] = { #xb6599f09f0a98ca97c2a57ef57fe7af39c84f78b01a9e3e2a604f9f3b5f8cc42a15bd6f7df1c4ad29e63cba30eebdcf2 }:bv[384] && i30[t]:bv[16] = { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x001388 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[384] = { #xb6599f09f0a98ca97c2a57ef57fe7af39c84f78b01a9e3e2a604f9f3b5f8cc42a15bd6f7df1c4ad29e63cba30eebdcf2 }:bv[384] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).",
+  "refusing": "always ( ((i12[t]:bv[384] = { #x8c141acf2699d37c8cbc1aca74116ccc3a7c1f976c8a900d1ba8462dd2bec317d8bfb18d4c2328d405bb807dcff60e58 }:bv[384] && i30[t]:bv[16] = { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x004e20 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[384] = { #x8c141acf2699d37c8cbc1aca74116ccc3a7c1f976c8a900d1ba8462dd2bec317d8bfb18d4c2328d405bb807dcff60e58 }:bv[384] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) )."
+ },
+ "checks": {
+  "a_pd_refusal_missed_for_p0_only": true,
+  "b_pd_fires_in_p1": true,
+  "c_conforming_fires_both_periods": true,
+  "refusing_rerun_in_p1_due_point_intact": true,
+  "sink_totals": true
+ },
+ "blocks": [
+  {
+   "height": 21,
+   "ts": 1767225600,
+   "block_s": 0.0872,
+   "native_payout_evals": 3,
+   "sink_balance": 5000,
+   "period_dependent_rule": {
+    "period_index": 0,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "conforming_rule": {
+    "period_index": 0,
+    "spent_in_period": 5000,
+    "settlements": [
+     "clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:0"
+    ],
+    "fires": 1,
+    "held": 0,
+    "total_spent": 5000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "refusing_rule": {
+    "period_index": 0,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0",
+     "missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   }
+  },
+  {
+   "height": 22,
+   "ts": 1767229200,
+   "block_s": 0.0013,
+   "native_payout_evals": 0,
+   "sink_balance": 5000,
+   "period_dependent_rule": {
+    "period_index": 0,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "conforming_rule": {
+    "period_index": 0,
+    "spent_in_period": 5000,
+    "settlements": [
+     "clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:0"
+    ],
+    "fires": 1,
+    "held": 0,
+    "total_spent": 5000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "refusing_rule": {
+    "period_index": 0,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0",
+     "missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   }
+  },
+  {
+   "height": 23,
+   "ts": 1767830400,
+   "block_s": 0.0571,
+   "native_payout_evals": 3,
+   "sink_balance": 15000,
+   "period_dependent_rule": {
+    "period_index": 1,
+    "spent_in_period": 5000,
+    "settlements": [
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:1"
+    ],
+    "fires": 1,
+    "held": 0,
+    "total_spent": 5000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "conforming_rule": {
+    "period_index": 1,
+    "spent_in_period": 5000,
+    "settlements": [
+     "clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:0",
+     "clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:1"
+    ],
+    "fires": 2,
+    "held": 0,
+    "total_spent": 10000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "refusing_rule": {
+    "period_index": 1,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0",
+     "missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0",
+     "clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:1",
+     "missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:1"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   }
+  },
+  {
+   "height": 24,
+   "ts": 1767834000,
+   "block_s": 0.0013,
+   "native_payout_evals": 0,
+   "sink_balance": 15000,
+   "period_dependent_rule": {
+    "period_index": 1,
+    "spent_in_period": 5000,
+    "settlements": [
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:1"
+    ],
+    "fires": 1,
+    "held": 0,
+    "total_spent": 5000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "conforming_rule": {
+    "period_index": 1,
+    "spent_in_period": 5000,
+    "settlements": [
+     "clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:0",
+     "clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:1"
+    ],
+    "fires": 2,
+    "held": 0,
+    "total_spent": 10000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "refusing_rule": {
+    "period_index": 1,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0",
+     "missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0",
+     "clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:1",
+     "missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:1"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   }
+  }
+ ]
+}

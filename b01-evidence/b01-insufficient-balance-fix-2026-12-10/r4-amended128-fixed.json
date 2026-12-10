@@ -1,0 +1,140 @@
+{
+ "mode": "amended128",
+ "tree": "/home/hatch/workspace/audit-tau/b01-insufficient-balance-fix-2026-12-10/tree-fixed",
+ "clause": "refuse-20000-vs-10000 (refusal_cost.py)",
+ "install_block_s": 2.6299,
+ "installed_rules": 129,
+ "conforming_owner_sorts_last": true,
+ "blocks": [
+  {
+   "height": 21,
+   "ts": 1767225600,
+   "block_s": 5.3712,
+   "native_payout_evals": 128,
+   "sweep_cursor": "b8cfe7881792d67bda38f6c90f8fd44614f6426d84353c01df350f1c3316369703a41b6baf8938d4aea055fb88e4457a",
+   "refusing_settled_any": 128,
+   "refusing_settlements_sample": [
+    [
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0"
+    ],
+    [
+     "clock:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:0",
+     "missed:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:0"
+    ]
+   ],
+   "refusing_fires_total": 0,
+   "conforming": {
+    "period_index": -1,
+    "spent_in_period": 0,
+    "settlements": [],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "sink_balance": 0
+  },
+  {
+   "height": 22,
+   "ts": 1767229200,
+   "block_s": 0.0324,
+   "native_payout_evals": 1,
+   "sweep_cursor": null,
+   "refusing_settled_any": 128,
+   "refusing_settlements_sample": [
+    [
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0"
+    ],
+    [
+     "clock:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:0",
+     "missed:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:0"
+    ]
+   ],
+   "refusing_fires_total": 0,
+   "conforming": {
+    "period_index": 0,
+    "spent_in_period": 20000,
+    "settlements": [
+     "clock:b255f1973057e3c34c3a618ba9accf9c332e33a23d8f8f390afadd3b021a158b:0"
+    ],
+    "fires": 1,
+    "held": 0,
+    "total_spent": 20000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "sink_balance": 20000
+  },
+  {
+   "height": 23,
+   "ts": 1767232800,
+   "block_s": 0.0086,
+   "native_payout_evals": 0,
+   "sweep_cursor": null,
+   "refusing_settled_any": 128,
+   "refusing_settlements_sample": [
+    [
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0"
+    ],
+    [
+     "clock:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:0",
+     "missed:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:0"
+    ]
+   ],
+   "refusing_fires_total": 0,
+   "conforming": {
+    "period_index": 0,
+    "spent_in_period": 20000,
+    "settlements": [
+     "clock:b255f1973057e3c34c3a618ba9accf9c332e33a23d8f8f390afadd3b021a158b:0"
+    ],
+    "fires": 1,
+    "held": 0,
+    "total_spent": 20000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "sink_balance": 20000
+  },
+  {
+   "height": 24,
+   "ts": 1767830400,
+   "block_s": 2.8667,
+   "native_payout_evals": 128,
+   "sweep_cursor": "b8cfe7881792d67bda38f6c90f8fd44614f6426d84353c01df350f1c3316369703a41b6baf8938d4aea055fb88e4457a",
+   "refusing_settled_any": 128,
+   "refusing_settlements_sample": [
+    [
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0",
+     "clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:1",
+     "missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:1"
+    ],
+    [
+     "clock:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:0",
+     "missed:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:0",
+     "clock:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:1",
+     "missed:697719fa04e02fde5a593849f4c1aa9367ecca9d3af3829f0b5a0ddf54294098:1"
+    ]
+   ],
+   "refusing_fires_total": 0,
+   "conforming": {
+    "period_index": 0,
+    "spent_in_period": 20000,
+    "settlements": [
+     "clock:b255f1973057e3c34c3a618ba9accf9c332e33a23d8f8f390afadd3b021a158b:0"
+    ],
+    "fires": 1,
+    "held": 0,
+    "total_spent": 20000,
+    "installed_period": -1,
+    "clock_attempts": 0
+   },
+   "sink_balance": 20000
+  }
+ ]
+}

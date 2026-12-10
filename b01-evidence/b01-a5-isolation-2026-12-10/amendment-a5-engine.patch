@@ -1,0 +1,65 @@
+--- /home/hatch/workspace/audit-tau/b01-grantfix-2026-12-10/tree-src/consensus/engine.py	2026-12-09 20:14:32.825770331 +0000
++++ tree-a5/consensus/engine.py	2026-12-10 10:29:18.715566456 +0000
+@@ -376,6 +376,36 @@
+     return error, "rule_not_applied"
+ 
+ 
++def _owner_scoped_clause_unit(unit: str, owner) -> str:
++    """Amendment A5: scope a payout/grant clause's outputs to its owner.
++
++    The resident spec composes every accepted clause, and the leg
++    streams (o20 count, o21..o36 pairs, o37 verdict; o29 for grants)
++    are shared: unguarded, the most recently seeded clause's values
++    govern every owner's evaluation (R5c: BOB's 20% route paid at
++    ALICE's 30% rate; a skip clause seeded last suppressed both
++    routes to 0). The node therefore composes not the clause as
++    offered but the clause under an owner guard: it constrains its
++    outputs only in an evaluation whose policy owner (i12, fed by
++    payout_values/grant_values as the rule owner / grant sender) is
++    the account that accepted it, and is inert in every other
++    evaluation. Offered clauses may not reference i12 themselves
++    (clause_body_v1 rejects SENDER_STREAM), so the guard is the only
++    i12 mention and cannot be spoofed or widened by clause text.
++    The registry keeps the clause as offered; only the composed
++    unit -- the text seeded, journalled and persisted in
++    application-rules state, so restarts and replays rebuild the
++    same guarded unit -- carries the guard. Deterministic in
++    (unit, owner): every node composes byte-identical text.
++    """
++    body = clause_body_v1(unit)
++    owner_key = normalize_acceptor_pubkey(owner)
++    return (
++        "always ((i12[t]:bv[384] = { #x" + owner_key + " }:bv[384])"
++        " -> (" + body + ")) ."
++    )
++
++
+ def _seed_payout_clause_unit(session, unit: str) -> Optional[str]:
+     """Compose an accepted payout clause's unit into the resident spec.
+ 
+@@ -548,7 +578,9 @@
+             # reads o29, so a registered grant clause that is never
+             # composed into the spec can never decide a draw.
+             seed_problem = _seed_payout_clause_unit(
+-                session, canonicalize_clause_v1(text))
++                session,
++                _owner_scoped_clause_unit(
++                    canonicalize_clause_v1(text), sender))
+             if seed_problem:
+                 return seed_problem
+         try:
+@@ -2599,9 +2631,11 @@
+                                     # verdict from o29, so an unseeded
+                                     # grant clause could never approve
+                                     # or refuse a draw.
+-                                    pending_clause_seed = canonicalize_clause_v1(
+-                                        decision.rule_text
+-                                    )
++                                    pending_clause_seed = (
++                                        _owner_scoped_clause_unit(
++                                            canonicalize_clause_v1(
++                                                decision.rule_text),
++                                            decision.actor_pubkey))
+ 
+             elif tx_type in RULE_CHANGE_TX_TYPES:
+                 # Failures are SOFT no-ops with a receipt log, like approval

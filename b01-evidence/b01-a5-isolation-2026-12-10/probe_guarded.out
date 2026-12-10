@@ -1,0 +1,120 @@
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+[96m[TAU SEND] source=seed-transfer -> o0 i0[0m
+[92malways (o1[t]:bv[24] = ((i1[t]:bv[24] + { #x000000 }:bv[24]) & ((i1[t]:bv[24] + { #x000000 }:bv[24]) | { #x000000 }:bv[24]))).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+o0[0] := F
+u[0]  := always o1[t]:bv[24] = i1[t]:bv[24]
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o1[t]:bv[24] = i1[t]:bv[24]
+
+Updated specification (134 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24])
+
+[96m[TAU SEND] source=seed-consensus -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+o0[1] := F
+o1[1] := 0
+u[1]  := always (o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o7[t]:bv[16] = { 1 }:bv[16]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o9[t]:bv[24] = { 10 }:bv[24]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o6[t]:bv[16] = i10[t]:bv[16]
+
+Updated specification (229 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+o0[2] := F
+o1[2] := 0
+o6[2] := 0
+o7[2] := 1
+o9[2] := 10
+u[2]  := always (i12[t]:bv[8] != { 1 }:bv[8] || o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+i12[t]:bv[8] != { 1 }:bv[8] || i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24]
+
+Updated specification (376 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i12[t]:bv[8] != { 1 }:bv[8] || o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]))
+
+bob20 seed err= None 0.20s
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+o0[3]  := F
+o1[3]  := 0
+o20[3] := 0
+o21[3] := 0
+o22[3] := 0
+o6[3]  := 0
+o7[3]  := 1
+o9[3]  := 10
+u[3]   := always (i12[t]:bv[8] != { 2 }:bv[8] || o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 30 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24])
+Updated specification (523 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i12[t]:bv[8] != { 1 }:bv[8] || o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 2 }:bv[8] || o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 30 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]))
+
+alice30 seed err= None 0.25s
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+o0[4]  := F
+o1[4]  := 0
+o20[4] := 0
+o21[4] := 0
+o22[4] := 0
+o6[4]  := 0
+o7[4]  := 1
+o9[4]  := 10
+u[4]   := always (i12[t]:bv[8] != { 3 }:bv[8] || (i30[t]:bv[16] != { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+Updated specification (709 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i12[t]:bv[8] != { 1 }:bv[8] || o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 20 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 2 }:bv[8] || o22[t]:bv[24] = 0 && i1[t]:bv[24]*{ 30 }:bv[24]/{ 100 }:bv[24] = o21[t]:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 3 }:bv[8] || (i30[t]:bv[16] != { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0)))
+
+carol-skip seed err= None 0.14s
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+o0[5]  := T
+o1[5]  := 100
+o20[5] := 1
+o21[5] := 20
+o22[5] := 0
+o37[5] := 0
+o6[5]  := 0
+o7[5]  := 1
+o9[5]  := 10
+u[5]   := F
+bob outputs o20/o21/o22/o37 = 1 20 0 0
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+o0[6]  := T
+o1[6]  := 100
+o20[6] := 1
+o21[6] := 30
+o22[6] := 0
+o37[6] := 0
+o6[6]  := 0
+o7[6]  := 1
+o9[6]  := 10
+u[6]   := F
+alice outputs o20/o21/o22/o37 = 1 30 0 0
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+Failed to write watchdog status file: [Errno 2] No such file or directory: '/home/hatch/workspace/audit-tau/b01-a5-isolation-2026-12-10/tree-a5/data/tau_status.json'
+o0[7]  := T
+o1[7]  := 100
+o20[7] := 0
+o21[7] := 0
+o22[7] := 0
+o37[7] := 0
+o6[7]  := 0
+o7[7]  := 1
+o9[7]  := 10
+u[7]   := F
+carol outputs o20/o21/o22/o37 = 0 0 0 0
+PROBE DONE

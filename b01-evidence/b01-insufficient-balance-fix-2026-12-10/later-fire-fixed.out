@@ -1,0 +1,147 @@
+[96m[TAU SEND] source=seed-transfer-rule -> o0 i0[0m
+[92malways (o1[t]:bv[24] = ((i1[t]:bv[24] + { #x000000 }:bv[24]) & ((i1[t]:bv[24] + { #x000000 }:bv[24]) | { #x000000 }:bv[24]))).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+o0[0] := F
+u[0]  := always o1[t]:bv[24] = i1[t]:bv[24]
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o1[t]:bv[24] = i1[t]:bv[24]
+
+Updated specification (134 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24])
+
+[96m[TAU SEND] source=seed-genesis-consensus -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+o0[1] := F
+o1[1] := 0
+u[1]  := always (o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o7[t]:bv[16] = { 1 }:bv[16]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o9[t]:bv[24] = { 10 }:bv[24]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o6[t]:bv[16] = i10[t]:bv[16]
+
+Updated specification (229 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+[96m[TAU SEND] source=seed-test-clause -> o0 i0[0m
+[92malways ( ((i12[t]:bv[8] = { 1 }:bv[8] && i30[t]:bv[16] = { #x0003 }:bv[16] && i27[t]:bv[64] = { #x0000000000000000 }:bv[64]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x004e20 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[8] = { 1 }:bv[8] && i30[t]:bv[16] = { #x0003 }:bv[16] && i27[t]:bv[64] != { #x0000000000000000 }:bv[64]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x001388 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[8] = { 1 }:bv[8] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).[0m
+o0[2] := F
+o1[2] := 0
+o6[2] := 0
+o7[2] := 1
+o9[2] := 10
+u[2]  := always ((i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] != 0 || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 20000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] = 0 || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] != 0 || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o21[t]:bv[24] = { 20000 }:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] = 0 || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 1 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0)
+
+Updated specification (752 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] != 0 || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 20000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] = 0 || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+[96m[TAU SEND] source=seed-test-clause -> o0 i0[0m
+[92malways ( ((i12[t]:bv[8] = { 2 }:bv[8] && i30[t]:bv[16] = { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x001388 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[8] = { 2 }:bv[8] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).[0m
+o0[3]  := F
+o1[3]  := 0
+o20[3] := 0
+o21[3] := 0
+o22[3] := 0
+o37[3] := 0
+o6[3]  := 0
+o7[3]  := 1
+o9[3]  := 10
+u[3]   := always ((i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 2 }:bv[8] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 2 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+Updated specification (1045 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] != 0 || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 20000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] = 0 || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 2 }:bv[8] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 2 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+[96m[TAU SEND] source=seed-test-clause -> o0 i0[0m
+[92malways ( ((i12[t]:bv[8] = { 3 }:bv[8] && i30[t]:bv[16] = { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x004e20 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[8] = { 3 }:bv[8] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).[0m
+o0[4]  := F
+o1[4]  := 0
+o20[4] := 0
+o21[4] := 0
+o22[4] := 0
+o37[4] := 0
+o6[4]  := 0
+o7[4]  := 1
+o9[4]  := 10
+u[4]   := always ((i12[t]:bv[8] != { 3 }:bv[8] || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 20000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 3 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+Updated specification (1339 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] != 0 || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 20000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || i27[t]:bv[64] = 0 || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 1 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i30[t]:bv[16] != { 3 }:bv[16] || i12[t]:bv[8] != { 2 }:bv[8] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 5000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || i12[t]:bv[8] != { 2 }:bv[8] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0) && (i12[t]:bv[8] != { 3 }:bv[8] || i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 20000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i12[t]:bv[8] != { 3 }:bv[8] || i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+o0[5]  := T
+o1[5]  := 0
+o20[5] := 1
+o21[5] := 20000
+o22[5] := 0
+o37[5] := 1
+o6[5]  := 0
+o7[5]  := 1
+o9[5]  := 10
+u[5]   := F
+o0[6]  := T
+o1[6]  := 0
+o20[6] := 1
+o21[6] := 20000
+o22[6] := 0
+o37[6] := 1
+o6[6]  := 0
+o7[6]  := 1
+o9[6]  := 10
+u[6]   := F
+o0[7]  := T
+o1[7]  := 0
+o20[7] := 1
+o21[7] := 5000
+o22[7] := 0
+o37[7] := 1
+o6[7]  := 0
+o7[7]  := 1
+o9[7]  := 10
+u[7]   := F
+{'height': 21, 'ts': 1767225600, 'block_s': 0.0872, 'native_payout_evals': 3, 'sink_balance': 5000, 'period_dependent_rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0', 'missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0'], 'fires': 0, 'held': 0, 'total_spent': 0, 'installed_period': -1, 'clock_attempts': 0}, 'conforming_rule': {'period_index': 0, 'spent_in_period': 5000, 'settlements': ['clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:0'], 'fires': 1, 'held': 0, 'total_spent': 5000, 'installed_period': -1, 'clock_attempts': 0}, 'refusing_rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0', 'missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0'], 'fires': 0, 'held': 0, 'total_spent': 0, 'installed_period': -1, 'clock_attempts': 0}}
+{'height': 22, 'ts': 1767229200, 'block_s': 0.0013, 'native_payout_evals': 0, 'sink_balance': 5000, 'period_dependent_rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0', 'missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0'], 'fires': 0, 'held': 0, 'total_spent': 0, 'installed_period': -1, 'clock_attempts': 0}, 'conforming_rule': {'period_index': 0, 'spent_in_period': 5000, 'settlements': ['clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:0'], 'fires': 1, 'held': 0, 'total_spent': 5000, 'installed_period': -1, 'clock_attempts': 0}, 'refusing_rule': {'period_index': 0, 'spent_in_period': 0, 'settlements': ['clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0', 'missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0'], 'fires': 0, 'held': 0, 'total_spent': 0, 'installed_period': -1, 'clock_attempts': 0}}
+o0[8]  := T
+o1[8]  := 0
+o20[8] := 1
+o21[8] := 20000
+o22[8] := 0
+o37[8] := 1
+o6[8]  := 0
+o7[8]  := 1
+o9[8]  := 10
+u[8]   := F
+o0[9]  := T
+o1[9]  := 0
+o20[9] := 1
+o21[9] := 5000
+o22[9] := 0
+o37[9] := 1
+o6[9]  := 0
+o7[9]  := 1
+o9[9]  := 10
+u[9]   := F
+o0[10]  := T
+o1[10]  := 0
+o20[10] := 1
+o21[10] := 5000
+o22[10] := 0
+o37[10] := 1
+o6[10]  := 0
+o7[10]  := 1
+o9[10]  := 10
+u[10]   := F
+{'height': 23, 'ts': 1767830400, 'block_s': 0.0571, 'native_payout_evals': 3, 'sink_balance': 15000, 'period_dependent_rule': {'period_index': 1, 'spent_in_period': 5000, 'settlements': ['clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0', 'missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0', 'clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:1'], 'fires': 1, 'held': 0, 'total_spent': 5000, 'installed_period': -1, 'clock_attempts': 0}, 'conforming_rule': {'period_index': 1, 'spent_in_period': 5000, 'settlements': ['clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:0', 'clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:1'], 'fires': 2, 'held': 0, 'total_spent': 10000, 'installed_period': -1, 'clock_attempts': 0}, 'refusing_rule': {'period_index': 1, 'spent_in_period': 0, 'settlements': ['clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0', 'missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0', 'clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:1', 'missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:1'], 'fires': 0, 'held': 0, 'total_spent': 0, 'installed_period': -1, 'clock_attempts': 0}}
+{'height': 24, 'ts': 1767834000, 'block_s': 0.0013, 'native_payout_evals': 0, 'sink_balance': 15000, 'period_dependent_rule': {'period_index': 1, 'spent_in_period': 5000, 'settlements': ['clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0', 'missed:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:0', 'clock:53a693c87dbd47b2eb86e3088f8cf27e4d3c0f8e507e6c4385c675c426ef2bef:1'], 'fires': 1, 'held': 0, 'total_spent': 5000, 'installed_period': -1, 'clock_attempts': 0}, 'conforming_rule': {'period_index': 1, 'spent_in_period': 5000, 'settlements': ['clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:0', 'clock:baaf5d0bb3f9f473ca667a56a3ee34f9a3cd60121b930bb4189b1a5d3560c793:1'], 'fires': 2, 'held': 0, 'total_spent': 10000, 'installed_period': -1, 'clock_attempts': 0}, 'refusing_rule': {'period_index': 1, 'spent_in_period': 0, 'settlements': ['clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0', 'missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:0', 'clock:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:1', 'missed:8ef1f2379afeba0e1d9b67822861441eb93b14aaa13d0979a53298d31dd42dc5:1'], 'fires': 0, 'held': 0, 'total_spent': 0, 'installed_period': -1, 'clock_attempts': 0}}
+CHECKS: {
+ "a_pd_refusal_missed_for_p0_only": true,
+ "b_pd_fires_in_p1": true,
+ "c_conforming_fires_both_periods": true,
+ "refusing_rerun_in_p1_due_point_intact": true,
+ "sink_totals": true
+}
+wrote /home/hatch/workspace/audit-tau/b01-insufficient-balance-fix-2026-12-10/r4-later-fire-v2-fixed.json

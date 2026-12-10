@@ -1,0 +1,97 @@
+{
+ "mode": "retry",
+ "tree": "/home/hatch/workspace/audit-tau/b01-insufficient-balance-fix-2026-12-10/tree-fixed",
+ "install_accepted": true,
+ "note": "clock_retries=2: expect exactly 3 native evals in period 0 (1 + 2 retries) across blocks 21-23, then 0 in block 24 (due point consumed, missed record on the books); period 1 (block 25) steps once again (new period, fresh budget).",
+ "blocks": [
+  {
+   "height": 21,
+   "ts": 1767225600,
+   "block_s": 0.0139,
+   "native_payout_evals": 1,
+   "rule": {
+    "period_index": -1,
+    "spent_in_period": 0,
+    "settlements": [],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 1
+   }
+  },
+  {
+   "height": 22,
+   "ts": 1767229200,
+   "block_s": 0.0129,
+   "native_payout_evals": 1,
+   "rule": {
+    "period_index": -1,
+    "spent_in_period": 0,
+    "settlements": [],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 2
+   }
+  },
+  {
+   "height": 23,
+   "ts": 1767232800,
+   "block_s": 0.017,
+   "native_payout_evals": 1,
+   "rule": {
+    "period_index": 0,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:62bdb211fd13c7884647381a9c9a8c3e76153aa3b6081a80783e69cb76ba412e:0",
+     "missed:62bdb211fd13c7884647381a9c9a8c3e76153aa3b6081a80783e69cb76ba412e:0"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   }
+  },
+  {
+   "height": 24,
+   "ts": 1767236400,
+   "block_s": 0.0011,
+   "native_payout_evals": 0,
+   "rule": {
+    "period_index": 0,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:62bdb211fd13c7884647381a9c9a8c3e76153aa3b6081a80783e69cb76ba412e:0",
+     "missed:62bdb211fd13c7884647381a9c9a8c3e76153aa3b6081a80783e69cb76ba412e:0"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 0
+   }
+  },
+  {
+   "height": 25,
+   "ts": 1767830400,
+   "block_s": 0.0128,
+   "native_payout_evals": 1,
+   "rule": {
+    "period_index": 0,
+    "spent_in_period": 0,
+    "settlements": [
+     "clock:62bdb211fd13c7884647381a9c9a8c3e76153aa3b6081a80783e69cb76ba412e:0",
+     "missed:62bdb211fd13c7884647381a9c9a8c3e76153aa3b6081a80783e69cb76ba412e:0"
+    ],
+    "fires": 0,
+    "held": 0,
+    "total_spent": 0,
+    "installed_period": -1,
+    "clock_attempts": 1
+   }
+  }
+ ]
+}

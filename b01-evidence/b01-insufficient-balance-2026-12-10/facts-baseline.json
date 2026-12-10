@@ -1,0 +1,151 @@
+{
+ "mode": "baseline",
+ "tree": "/home/hatch/workspace/audit-tau/b01-revision-runs-2026-12-10/r4/tree-baseline",
+ "setup": "payer balance 3000, fixed clock leg 5000 to sink, caps 10000/10000 (leg conforms; only balance refuses), max_fires 10, weekly anchor JAN1, due; install JAN1-3600; funding +10000 ordinary transfer in the funding block (applies before the block-end sweep); Chain fee 0.",
+ "cases": [
+  {
+   "case": "A_retries_default",
+   "extra": {},
+   "clause": "always ( ((i12[t]:bv[384] = { #x8518d895961b72bac2c49b2dea573c02376b470080cbc55ea91938b8da045c4d7b25ddbc75322d188a74da8eecafc342 }:bv[384] && i30[t]:bv[16] = { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x001388 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && ((i12[t]:bv[384] = { #x8518d895961b72bac2c49b2dea573c02376b470080cbc55ea91938b8da045c4d7b25ddbc75322d188a74da8eecafc342 }:bv[384] && i30[t]:bv[16] != { #x0003 }:bv[16]) -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).",
+   "blocks": [
+    {
+     "height": 20,
+     "ts": 1767222000,
+     "label": "install",
+     "payer_balance": 3000,
+     "sink_balance": 0,
+     "rule": {
+      "period_index": -1,
+      "spent_in_period": 0,
+      "settlements": [],
+      "fires": 0,
+      "held": 0,
+      "held_drawn_total": 0,
+      "total_spent": 0,
+      "clock_attempts": null,
+      "clock_attempts_period": null
+     }
+    },
+    {
+     "height": 21,
+     "ts": 1767225600,
+     "label": "p0 step1 unfunded (3000 < 5000)",
+     "block_s": 0.017,
+     "native_payout_evals": 1,
+     "payer_balance": 3000,
+     "sink_balance": 0,
+     "funder_balance": 100000,
+     "proposer_balance": 0,
+     "rule": {
+      "period_index": 0,
+      "spent_in_period": 0,
+      "settlements": [],
+      "fires": 0,
+      "held": 0,
+      "held_drawn_total": 0,
+      "total_spent": 0,
+      "clock_attempts": null,
+      "clock_attempts_period": null
+     }
+    },
+    {
+     "height": 22,
+     "ts": 1767229200,
+     "label": "p0 step2 unfunded",
+     "block_s": 0.013,
+     "native_payout_evals": 1,
+     "payer_balance": 3000,
+     "sink_balance": 0,
+     "funder_balance": 100000,
+     "proposer_balance": 0,
+     "rule": {
+      "period_index": 0,
+      "spent_in_period": 0,
+      "settlements": [],
+      "fires": 0,
+      "held": 0,
+      "held_drawn_total": 0,
+      "total_spent": 0,
+      "clock_attempts": null,
+      "clock_attempts_period": null
+     }
+    },
+    {
+     "height": 23,
+     "ts": 1767232800,
+     "label": "p0 fund +10000",
+     "block_s": 0.0557,
+     "native_payout_evals": 2,
+     "payer_balance": 8000,
+     "sink_balance": 5000,
+     "funder_balance": 89990,
+     "proposer_balance": 10,
+     "rule": {
+      "period_index": 0,
+      "spent_in_period": 5000,
+      "settlements": [
+       "clock:6cbf232940d4d9632570b1de9f02613604d6369096c2b8bf372ccefe177a6e24:0"
+      ],
+      "fires": 1,
+      "held": 0,
+      "held_drawn_total": 0,
+      "total_spent": 5000,
+      "clock_attempts": null,
+      "clock_attempts_period": null
+     },
+     "fund_tx_accepted": true
+    },
+    {
+     "height": 24,
+     "ts": 1767830400,
+     "label": "p1 step",
+     "block_s": 0.0134,
+     "native_payout_evals": 1,
+     "payer_balance": 3000,
+     "sink_balance": 10000,
+     "funder_balance": 89990,
+     "proposer_balance": 10,
+     "rule": {
+      "period_index": 1,
+      "spent_in_period": 5000,
+      "settlements": [
+       "clock:6cbf232940d4d9632570b1de9f02613604d6369096c2b8bf372ccefe177a6e24:0",
+       "clock:6cbf232940d4d9632570b1de9f02613604d6369096c2b8bf372ccefe177a6e24:1"
+      ],
+      "fires": 2,
+      "held": 0,
+      "held_drawn_total": 0,
+      "total_spent": 10000,
+      "clock_attempts": null,
+      "clock_attempts_period": null
+     }
+    },
+    {
+     "height": 25,
+     "ts": 1767834000,
+     "label": "p1 repeat (idempotency)",
+     "block_s": 0.0012,
+     "native_payout_evals": 0,
+     "payer_balance": 3000,
+     "sink_balance": 10000,
+     "funder_balance": 89990,
+     "proposer_balance": 10,
+     "rule": {
+      "period_index": 1,
+      "spent_in_period": 5000,
+      "settlements": [
+       "clock:6cbf232940d4d9632570b1de9f02613604d6369096c2b8bf372ccefe177a6e24:0",
+       "clock:6cbf232940d4d9632570b1de9f02613604d6369096c2b8bf372ccefe177a6e24:1"
+      ],
+      "fires": 2,
+      "held": 0,
+      "held_drawn_total": 0,
+      "total_spent": 10000,
+      "clock_attempts": null,
+      "clock_attempts_period": null
+     }
+    }
+   ]
+  }
+ ]
+}

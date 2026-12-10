@@ -1,0 +1,9 @@
+[genesis] gen_genesis 
+[1-setup-bob-route20] step 
+[2-setup-alice-route30] step 
+[3-setup-carol-skip] step 
+[seed-order] book 
+[legs] step 
+[verdict] verdict 
+a5-c-same-block {"carol_delta_20": true, "mallory_delta_30": true, "bob_spent_20": true, "alice_spent_30": true, "parity_accounts": true, "parity_rules": true, "parity_blocks": true, "PASS": true} deltas {'alice': 70, 'bob': 80, 'carol': 20, 'mallory': 30, 'dave': -220, 'miner': 20} spent {'carol': 0, 'alice': 30, 'bob': 20}
+ALL {"a5-c-same-block": true}

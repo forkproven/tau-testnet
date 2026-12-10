@@ -1,0 +1,51 @@
+[96m[TAU SEND] source=seed-transfer-rule -> o0 i0[0m
+[92malways (o1[t]:bv[24] = ((i1[t]:bv[24] + { #x000000 }:bv[24]) & ((i1[t]:bv[24] + { #x000000 }:bv[24]) | { #x000000 }:bv[24]))).[0m
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0)
+
+o0[0] := F
+u[0]  := always o1[t]:bv[24] = i1[t]:bv[24]
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o1[t]:bv[24] = i1[t]:bv[24]
+
+Updated specification (134 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24])
+
+[96m[TAU SEND] source=seed-genesis-consensus -> o0 i0[0m
+[92malways ( o6[t]:bv[16] = i10[t]:bv[16] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { #x00000a }:bv[24] ).[0m
+o0[1] := F
+o1[1] := 0
+u[1]  := always (o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o7[t]:bv[16] = { 1 }:bv[16]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o9[t]:bv[24] = { 10 }:bv[24]
+
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+o6[t]:bv[16] = i10[t]:bv[16]
+
+Updated specification (229 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16])
+
+{'end_delta': 209, 'expect': 'refused', 'got': 'refused: end_period_index exceeds the install horizon cap (208 periods)'}
+{'end_delta': 208, 'expect': 'accepted', 'got': 'accepted'}
+[96m[TAU SEND] source=seed-test-clause -> o0 i0[0m
+[92malways ( (i30[t]:bv[16] = { #x0003 }:bv[16] -> (o20[t]:bv[24] = { #x000001 }:bv[24] && o21[t]:bv[24] = { #x004e20 }:bv[24] && o22[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000001 }:bv[24])) && (i30[t]:bv[16] != { #x0003 }:bv[16] -> (o20[t]:bv[24] = { #x000000 }:bv[24] && o37[t]:bv[24] = { #x000000 }:bv[24])) ).[0m
+o0[2] := F
+o1[2] := 0
+o6[2] := 0
+o7[2] := 1
+o9[2] := 10
+u[2]  := always ((i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 20000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+Temporal normalization of G specification reached fixpoint after 0 steps, yielding the result: 
+(i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o21[t]:bv[24] = { 20000 }:bv[24] && o22[t]:bv[24] = 0 && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0)
+
+Updated specification (461 chars): always ((i0[t]:tau = 0 || o0[t]:tau = 0 && u[t]:tau = i0[t]:tau) && (o0[t]:tau' = 0 || i0[t]:tau != 0) && o1[t]:bv[24] = i1[t]:bv[24] && o7[t]:bv[16] = { 1 }:bv[16] && o9[t]:bv[24] = { 10 }:bv[24] && o6[t]:bv[16] = i10[t]:bv[16] && (i30[t]:bv[16] != { 3 }:bv[16] || o37[t]:bv[24] = { 1 }:bv[24] && o22[t]:bv[24] = 0 && o21[t]:bv[24] = { 20000 }:bv[24] && o20[t]:bv[24] = { 1 }:bv[24]) && (i30[t]:bv[16] = { 3 }:bv[16] || o20[t]:bv[24] = 0 && o37[t]:bv[24] = 0))
+
+{'ts': 1893628800, 'block_s': 0.0011, 'native_payout_evals': 0, 'rule': {'period_index': -1, 'spent_in_period': 0, 'settlements': [], 'fires': 0, 'held': 0, 'total_spent': 0, 'installed_period': -1, 'clock_attempts': 0}, 'note': 'expect 0 evals, no settlement: the rule is past install+208 and inert.'}
+wrote /home/hatch/workspace/audit-tau/b01-insufficient-balance-fix-2026-12-10/r4-horizon-fixed.json

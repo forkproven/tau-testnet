@@ -1,0 +1,35 @@
+{
+ "mode": "horizon",
+ "tree": "/home/hatch/workspace/audit-tau/b01-insufficient-balance-fix-2026-12-10/tree-fixed",
+ "checks": [
+  {
+   "end_delta": 209,
+   "expect": "refused",
+   "got": "refused: end_period_index exceeds the install horizon cap (208 periods)"
+  },
+  {
+   "end_delta": 208,
+   "expect": "accepted",
+   "got": "accepted"
+  }
+ ],
+ "install_period": 0,
+ "install_accepted": true,
+ "installed_period": -1,
+ "far_block": {
+  "ts": 1893628800,
+  "block_s": 0.0011,
+  "native_payout_evals": 0,
+  "rule": {
+   "period_index": -1,
+   "spent_in_period": 0,
+   "settlements": [],
+   "fires": 0,
+   "held": 0,
+   "total_spent": 0,
+   "installed_period": -1,
+   "clock_attempts": 0
+  },
+  "note": "expect 0 evals, no settlement: the rule is past install+208 and inert."
+ }
+}

@@ -1,0 +1,19 @@
+[genesis] gen_genesis 
+[1-setup-carol-skip] step 
+[2-setup-mallory-comp] step 
+[3-setup-bob-route20] step 
+[4-setup-alice-route30] step 
+[seed-order] book 
+[legs] step 
+[verdict] verdict 
+a5-a-r5c3-control {"carol_delta_20": true, "mallory_delta_30": true, "bob_spent_20": true, "alice_spent_30": true, "parity_accounts": true, "parity_rules": true, "parity_blocks": true, "PASS": true} deltas {'alice': 70, 'bob': 80, 'carol': 20, 'mallory': 30, 'dave': -220, 'miner': 20} spent {'carol': 0, 'alice': 30, 'mallory': 0, 'bob': 20}
+[genesis] gen_genesis 
+[1-setup-alice-route30] step 
+[2-setup-bob-route20] step 
+[3-setup-mallory-comp] step 
+[4-setup-carol-skip] step 
+[seed-order] book 
+[legs] step 
+[verdict] verdict 
+a5-b-reverse-skiplast {"carol_delta_20": true, "mallory_delta_30": true, "bob_spent_20": true, "alice_spent_30": true, "parity_accounts": true, "parity_rules": true, "parity_blocks": true, "PASS": true} deltas {'alice': 70, 'bob': 80, 'carol': 20, 'mallory': 30, 'dave': -220, 'miner': 20} spent {'carol': 0, 'alice': 30, 'mallory': 0, 'bob': 20}
+[genesis] gen_genesis 
