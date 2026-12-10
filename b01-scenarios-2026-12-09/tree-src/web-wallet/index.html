@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tau Testnet Web Wallet</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Fira+Code:wght@400;500&display=swap"
+        rel="stylesheet">
+
+    <!-- CodeMirror Styles -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/material-ocean.min.css">
+
+    <link rel="stylesheet" href="style.css?v=4">
+
+    <!-- Load BLS library -->
+    <!-- Import Map for Noble Crypto -->
+    <script type="importmap">
+    {
+        "imports": {
+            "@noble/curves/bls12-381": "https://esm.sh/@noble/curves@1.2.0/bls12-381",
+            "@noble/hashes/utils": "https://esm.sh/@noble/hashes@1.3.2/utils",
+            "@noble/hashes/sha256": "https://esm.sh/@noble/hashes@1.3.2/sha256"
+        }
+    }
+    </script>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Tau Testnet Web Wallet</h1>
+            <div id="connection-status" class="status disconnected">Disconnected</div>
+        </header>
+
+        <section id="connection-panel">
+            <h2>Connection</h2>
+            <div class="input-group">
+                <label for="host">Host:</label>
+                <input type="text" id="host" value="testnet.tau.net">
+            </div>
+            <div class="input-group">
+                <label for="port">Port (WS/WSS):</label>
+                <input type="number" id="port" value="65433">
+            </div>
+            <button id="btn-connect">Connect</button>
+            <div id="connection-info" class="hint"></div>
+        </section>
+
+        <section id="wallet-panel" class="disabled">
+            <h2>Wallet Management</h2>
+
+            <div class="row">
+                <div class="input-group" style="flex: 2;">
+                    <label>Saved Wallets:</label>
+                    <select id="wallet-select">
+                        <option value="">-- Select Wallet --</option>
+                    </select>
+                </div>
+                <div class="input-group" style="flex: 1;">
+                    <button id="btn-delete-wallet" class="danger-btn" disabled>Delete</button>
+                </div>
+            </div>
+
+            <div class="row" style="margin-top: 10px; border-top: 1px solid #444; padding-top: 10px;">
+                <button id="btn-generate">Generate New</button>
+                <button id="btn-import">Import Hex</button>
+            </div>
+
+            <!-- Save Current Wallet UI -->
+            <div id="save-wallet-area" style="display:none; margin-top: 10px;">
+                <div class="input-group">
+                    <label>Wallet Name:</label>
+                    <input type="text" id="wallet-name" placeholder="e.g. My Primary Wallet">
+                    <button id="btn-save-wallet">Save</button>
+                </div>
+            </div>
+
+            <div id="import-area" style="display:none; margin-top: 10px;">
+                <label>Private Key (Hex):</label>
+                <input type="password" id="import-sk">
+                <button id="btn-confirm-import">Load</button>
+            </div>
+
+            <div id="wallet-display"
+                style="display:none; margin-top: 15px; background: #2a2a2a; padding: 10px; border-radius: 4px;">
+                <div class="key-display">
+                    <label>Public Key:</label>
+                    <div class="copy-row">
+                        <input type="text" id="pubkey" readonly>
+                        <button class="copy-btn" data-target="pubkey">Copy</button>
+                    </div>
+                </div>
+                <div class="key-display">
+                    <label>Private Key:</label>
+                    <div class="copy-row">
+                        <input type="password" id="privkey" readonly>
+                        <button id="btn-reveal-sk">Reveal</button>
+                        <button class="copy-btn" data-target="privkey">Copy</button>
+                    </div>
+                </div>
+                <button id="btn-show-save" style="margin-top:5px; width: 100%;">Save This Wallet</button>
+            </div>
+        </section>
+
+        <section id="address-book-panel" class="disabled mt-3">
+            <h2>Address Book</h2>
+
+            <div class="row mb-2">
+                <div class="input-group" style="flex: 2;">
+                    <label>Save Contact:</label>
+                    <input type="text" id="contact-name" placeholder="Name (e.g. Alice)">
+                </div>
+            </div>
+            <div class="row">
+                <div class="input-group" style="flex: 2;">
+                    <input type="text" id="contact-pubkey" placeholder="Public Key (Hex)">
+                    <button id="btn-save-contact">Add</button>
+                </div>
+            </div>
+
+            <div id="contacts-list"
+                style="margin-top: 15px; background: #2a2a2a; padding: 10px; border-radius: 4px; max-height: 200px; overflow-y: auto;">
+                <p style="color: #aaa; margin: 0; font-style: italic;">No contacts saved.</p>
+            </div>
+        </section>
+
+        <section id="info-panel" class="disabled mt-3">
+            <h2>Info</h2>
+            <div class="stats-row">
+                <div class="stat">
+                    <span class="label">Balance:</span>
+                    <span id="stat-balance" class="value">-</span>
+                </div>
+                <div class="stat">
+                    <span class="label">Sequence:</span>
+                    <span id="stat-sequence" class="value">-</span>
+                </div>
+            </div>
+            <button id="btn-refresh">Refresh Info</button>
+        </section>
+
+        <section id="tx-panel" class="disabled">
+            <h2>Send Transaction</h2>
+            <h5 class="card-title">Sign & Send Transaction</h5>
+
+            <!-- Global Recipient Field -->
+            <div class="mb-3">
+                <label for="tx-recipient" class="form-label">Recipient Public Key</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="tx-recipient"
+                        placeholder="96-char hex (Or select from dropdown ->)">
+                    <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                        aria-expanded="false" id="btn-refresh-accounts" title="Fetch known accounts from node">
+                        &#x21bb; Contacts & Known
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end" id="known-accounts-menu"
+                        style="max-height: 300px; overflow-y: auto;">
+                        <li>
+                            <h6 class="dropdown-header">Contacts & Known Accounts</h6>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <ul class="nav nav-tabs" id="txTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab-transfer-btn" data-bs-toggle="tab"
+                        data-bs-target="#tab-transfer" type="button" role="tab">Transfer</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-rule-btn" data-bs-toggle="tab" data-bs-target="#tab-rule"
+                        type="button" role="tab">Rule</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-custom-btn" data-bs-toggle="tab" data-bs-target="#tab-custom"
+                        type="button" role="tab">Custom</button>
+                </li>
+            </ul>
+
+            <div class="tab-content mt-3" id="txTabContent">
+                <!-- Transfer Tab -->
+                <div class="tab-pane fade show active" id="tab-transfer" role="tabpanel">
+                    <div class="mb-3">
+                        <label for="tx-amount" class="form-label">Amount</label>
+                        <input type="number" class="form-control" id="tx-amount" placeholder="0" min="0" max="16777215"
+                            step="1">
+                    </div>
+                    <div class="mb-3">
+                        <label for="tx-fee-limit" class="form-label">Fee limit</label>
+                        <input type="number" class="form-control" id="tx-fee-limit" placeholder="10" min="0"
+                            value="10" step="1">
+                        <div class="form-text">Max fee you'll pay. Tx is rejected if the actual fee exceeds this.
+                            Default 10 matches the network base fee.</div>
+                    </div>
+                </div>
+
+                <!-- Rule Tab -->
+                <div class="tab-pane fade" id="tab-rule" role="tabpanel">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="tx-rule" class="form-label mb-0">Rule Definition</label>
+                            <div class="d-flex gap-2">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-info dropdown-toggle" type="button"
+                                        id="btn-rule-templates" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Load Example...
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="btn-rule-templates"
+                                        id="rule-templates-menu">
+                                        <!-- Templates injected via App.js -->
+                                    </ul>
+                                </div>
+                                <button class="btn btn-sm btn-outline-primary" type="button" id="btn-random-rule">Random
+                                    Rule</button>
+                            </div>
+                        </div>
+                        <div class="editor-container">
+                            <textarea class="form-control" id="tx-rule"
+                                placeholder="e.g. always (o5[t] = { #b1 }:bv)."></textarea>
+                        </div>
+                        <div id="rule-validation-status" class="form-text mt-1"></div>
+                    </div>
+                </div>
+
+                <!-- Custom Ops Tab -->
+                <div class="tab-pane fade" id="tab-custom" role="tabpanel">
+                    <div class="mb-3">
+                        <label for="tx-custom" class="form-label">Custom Operations</label>
+                        <div class="editor-container">
+                            <textarea class="form-control" id="tx-custom"
+                                placeholder="Key:Value (e.g. 26:my_data)"></textarea>
+                        </div>
+                        <div class="form-text mt-2">
+                            <strong>Format:</strong> <code>Key:Value</code> (One operation per line).<br>
+                            <em>Note: Keys must be &ge; 13. Streams 0-12 are reserved (i1 amount, i2 balance, i3/i4 from/to pubkeys, i5 timestamp, i6-i11 consensus, i12 sender pubkey). Keys 13-15 and 18-25 are reserved for the node, and a parked approval request takes custom inputs from key 26 upward; policy rules read custom data from key 26 upward.</em><br>
+                            <strong>Examples:</strong><br>
+                            <code>26:Hello World</code><br>
+                            <code>27:CustomDataHex</code>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <div id="custom-validation-status" class="form-text mb-0"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fee Limit removed -->
+
+            <button id="btn-send" class="w-100 mt-4 btn-lg btn-primary">Sign & Send Transaction</button>
+        </section>
+
+        <section id="policy-panel" class="disabled mt-3">
+            <h2>Policy Change Request</h2>
+            <div class="form-text mb-2">Change or guard your o5 policy through a request that your guard may park
+                until co-signers approve. Approvers vote from their own wallet or bot.</div>
+            <div class="mb-3">
+                <label for="pc-kind" class="form-label">Kind</label>
+                <select class="form-select" id="pc-kind"></select>
+            </div>
+            <div class="mb-3" id="pc-body-group">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label for="pc-body" class="form-label mb-0">Rule text</label>
+                    <select class="form-select form-select-sm w-auto" id="pc-template"></select>
+                </div>
+                <textarea class="form-control font-monospace" id="pc-body" rows="8"></textarea>
+            </div>
+            <div class="mb-3" id="pc-offer-group" style="display: none;">
+                <label for="pc-offer-id" class="form-label">Offer id</label>
+                <input type="text" class="form-control" id="pc-offer-id" placeholder="64-char hex">
+                <div class="form-text">The wallet fetches the exact offered text from the node.</div>
+            </div>
+            <div class="mb-3">
+                <label for="pc-approvers" class="form-label">Approvers</label>
+                <textarea class="form-control font-monospace" id="pc-approvers" rows="3"
+                    placeholder="18=<96-char public key> (one per line)"></textarea>
+            </div>
+            <div class="row mb-3">
+                <div class="col">
+                    <label for="pc-expire-in" class="form-label">Expire in (blocks)</label>
+                    <input type="number" class="form-control" id="pc-expire-in" min="1" max="10000" step="1">
+                    <div class="form-text">1000 or fewer expires before the time escape.</div>
+                </div>
+                <div class="col">
+                    <label for="pc-fee" class="form-label">Fee limit</label>
+                    <input type="number" class="form-control" id="pc-fee" min="0" value="10" step="1">
+                </div>
+            </div>
+            <button id="btn-pc-send" class="w-100 btn-primary">Sign & Submit Request</button>
+
+            <h5 class="mt-4">Your requests</h5>
+            <button id="btn-pc-refresh" class="btn-sm mb-2">Refresh</button>
+            <div id="pc-requests" class="mb-3"></div>
+            <div class="input-group">
+                <input type="text" class="form-control" id="pc-cancel-id" placeholder="Request id (64 hex) to cancel">
+                <button id="btn-pc-cancel" class="btn-sm danger-btn">Cancel request</button>
+            </div>
+        </section>
+
+        <section id="gov-panel" class="disabled mt-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>Consensus Governance</h2>
+                <button id="btn-show-consensus-rules" class="btn btn-sm btn-outline-info">View Active Rules</button>
+            </div>
+            <!-- Tab navigation -->
+            <ul class="nav nav-tabs" id="govTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab-gov-update-btn" data-bs-toggle="tab"
+                        data-bs-target="#tab-gov-update" type="button" role="tab">Gov: Update</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-gov-vote-btn" data-bs-toggle="tab" data-bs-target="#tab-gov-vote"
+                        type="button" role="tab">Gov: Vote</button>
+                </li>
+            </ul>
+            <div class="tab-content mt-3" id="govTabContent">
+                <!-- Gov: Update tab -->
+                <div class="tab-pane fade show active" id="tab-gov-update" role="tabpanel">
+                    <div class="mb-3">
+                        <label for="gov-activate-height" class="form-label">Activation Height</label>
+                        <input type="text" class="form-control" id="gov-activate-height"
+                            placeholder="Block height (e.g. 500)">
+                        <span id="gov-height-advisory" class="form-text mt-1 text-warning"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-0">
+                            <label class="form-label mb-0">Rule Revisions</label>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-info dropdown-toggle" type="button"
+                                    id="btn-gov-rule-templates" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Load Example...
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="btn-gov-rule-templates"
+                                    id="gov-rule-templates-menu">
+                                    <!-- Templates injected via App.js -->
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="form-text mt-0 mb-2">Each revision is a complete Tau program replacing the previous
+                            one. Order matters.</div>
+                        <div id="gov-revisions-container">
+                            <!-- Injected by JS -->
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary mt-2" type="button" id="btn-add-revision">Add
+                            Revision</button>
+                        <span class="form-text ms-2">Advisory max: 10 revisions, 100KB per revision, 500KB total.</span>
+                    </div>
+
+                    <!-- <div class="tau-warning-banner p-2 mb-3 bg-secondary text-light rounded text-center small">
+                        This wallet does not compile or semantically validate Tau revisions. Only payload-shape
+                        validation and preview-id derivation happen here.
+                    </div> -->
+
+                    <!-- <div id="gov-patch-section" class="mb-3 p-3 border rounded">
+                        <label class="form-check-label fw-bold">
+                            <input type="checkbox" id="gov-patch-enable" class="form-check-input me-2"> Include Host
+                            Contract Patch
+                        </label>
+                        <div id="gov-patch-fields" class="mt-3" style="display:none">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">proof_scheme</label>
+                                <input type="text" id="gov-patch-proof" class="form-control bg-light"
+                                    value="bls_header_sig" readonly>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">fork_choice_scheme</label>
+                                <input type="text" id="gov-patch-fork" class="form-control bg-light"
+                                    value="height_then_hash" readonly>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">input_contract_version</label>
+                                <input type="text" id="gov-patch-icv" class="form-control bg-light" value="1" readonly>
+                            </div>
+                        </div>
+
+                        <details id="gov-patch-advanced" class="mt-3" style="display:none">
+                            <summary class="text-muted small" style="cursor:pointer">Advanced: Raw JSON</summary>
+                            <textarea id="gov-patch-raw" class="form-control mt-2 font-monospace" rows="3"></textarea>
+                        </details>
+                    </div> -->
+
+                    <div class="mb-3 p-3 border rounded bg-light">
+                        <label for="gov-preview-id" class="form-label fw-bold">Computed Update ID Preview</label>
+                        <div class="input-group">
+                            <input type="text" id="gov-preview-id"
+                                class="form-control gov-readonly-field font-monospace" readonly
+                                placeholder="Waiting for valid draft...">
+                            <button class="btn btn-outline-secondary" type="button" id="btn-copy-preview-id"
+                                title="Copy to clipboard">📋</button>
+                            <button class="btn btn-primary" type="button" id="btn-use-preview-id">Use in Vote</button>
+                        </div>
+                        <div id="gov-preview-status" class="form-text mt-2 fw-bold invalid">invalid draft</div>
+                    </div>
+                </div>
+
+                <!-- Gov: Vote tab -->
+                <div class="tab-pane fade" id="tab-gov-vote" role="tabpanel">
+                    <!-- Pending Proposals Section -->
+                    <div id="gov-proposals-section" class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-bold mb-0">Pending Proposals</label>
+                            <div class="d-flex align-items-center gap-2">
+                                <span id="gov-proposals-timestamp" class="form-text mb-0"></span>
+                                <button class="btn btn-sm btn-outline-primary" type="button"
+                                    id="btn-refresh-proposals">↻ Refresh</button>
+                            </div>
+                        </div>
+
+                        <!-- Validator banner (shown when user is not a validator) -->
+                        <div id="gov-validator-banner" class="alert alert-warning py-1 px-2 small mb-2"
+                            style="display:none">
+                            ⚠ Your public key is not in the active validator set. Votes will likely be rejected.
+                        </div>
+
+                        <!-- Proposals container with different states -->
+                        <div id="gov-proposals-container" class="border rounded">
+                            <div id="gov-proposals-not-loaded" class="p-3 text-center text-muted">
+                                Proposals not loaded. Click <strong>Refresh</strong> or switch to this tab.
+                            </div>
+                            <div id="gov-proposals-loading" class="p-3 text-center text-muted" style="display:none">
+                                <span class="spinner-border spinner-border-sm me-1"></span> Loading proposals…
+                            </div>
+                            <div id="gov-proposals-empty" class="p-3 text-center text-muted" style="display:none">
+                                No pending proposals available for voting.
+                            </div>
+                            <div id="gov-proposals-error" class="p-3 text-center text-danger" style="display:none">
+                                <span id="gov-proposals-error-msg"></span>
+                            </div>
+                            <div id="gov-proposals-list" style="display:none">
+                                <!-- Proposal rows injected by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Stale indicator -->
+                        <div id="gov-proposals-stale" class="form-text text-warning mt-1" style="display:none">
+                            ⚠ Data may be stale. Last successful refresh shown above.
+                        </div>
+                    </div>
+
+                    <!-- Selection summary (visible when a proposal is selected from list) -->
+                    <div id="gov-selection-summary" class="mb-2 p-2 border rounded bg-light small" style="display:none">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>📌 Selected from proposals list: <code id="gov-selected-display-id"
+                                    class="fw-bold text-primary"></code></span>
+                            <button class="btn btn-sm btn-outline-secondary" type="button" id="btn-clear-selection">✕
+                                Clear</button>
+                        </div>
+                        <div id="gov-selection-advisory" class="text-warning mt-1 fw-bold" style="display:none"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="gov-vote-update-id" class="form-label">Update ID (Target Proposal)</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control font-monospace" id="gov-vote-update-id"
+                                placeholder="64-character hex ID">
+                            <button class="btn btn-outline-primary" type="button" id="btn-paste-draft-id" disabled>Paste
+                                from Draft</button>
+                        </div>
+                        <span id="gov-vote-id-status" class="form-text mt-1"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Vote Action</label>
+                        <div class="p-2 border rounded bg-light text-center fw-bold">
+                            <span>Approval vote (true)</span>
+                        </div>
+                        <div class="form-text text-center mt-1">Disapproval is not supported in v1 consensus governance.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="btn-gov-send" class="w-100 mt-4 btn-lg btn-success">Sign & Submit Update</button>
+        </section>
+
+        <section id="log-panel" class="mt-3">
+            <h2>Logs</h2>
+            <div id="logs"></div>
+            <div class="d-flex gap-2">
+                <button id="btn-clear-logs" class="btn-sm">Clear Logs</button>
+                <button id="btn-copy-logs" class="btn-sm btn-outline-secondary">Copy Logs</button>
+                <button id="btn-get-state" class="btn btn-sm btn-outline-primary ms-auto">Get Tau State</button>
+            </div>
+        </section>
+    </div>
+
+    <!-- Reusable Confirmation Modal -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content text-bg-dark">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="confirmModalLabel">Confirm Action</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="confirmModalBody" style="white-space: pre-wrap; word-break: break-all; font-size: 1.1em; max-height: 70vh; overflow-y: auto;">
+                    Are you sure?
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="btn-confirm-action">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal fade" id="rulesModal" tabindex="-1" aria-labelledby="rulesModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content text-bg-dark">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="rulesModalLabel">Active Consensus Rules</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <pre id="rulesModalBody" class="font-monospace small text-light mb-0" style="white-space: pre-wrap;"></pre>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Logic -->
+    <!-- Scripts -->
+    <!-- CodeMirror Base & Modes -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/mode/simple.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="app.js"></script>
+</body>
+
+</html>
