@@ -1,0 +1,13 @@
+[genesis] gen_genesis 
+[1-offer-bob] step 
+[2-accept-bob] step 
+[3-install-bob] step 
+[4-offer-mallory] step 
+[5-accept-mallory] step 
+[6-install-mallory] step 
+[7-credit-bob-1] step 
+[8-replay-bob-1] step 
+[9-credit-bob-2] step 
+[10-credit-mallory-1] step 
+[11-credit-mallory-2] step 
+[end] done 
