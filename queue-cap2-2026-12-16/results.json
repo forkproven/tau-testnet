@@ -1,0 +1,224 @@
+{
+ "spec": {
+  "attempts_per_block": 128,
+  "blocks": 43200,
+  "checkpoints": [
+   6,
+   21600,
+   43200
+  ],
+  "resident_text_cap_proposed": 2,
+  "book_cap_rules": 4096
+ },
+ "admission_cap2": {
+  "install_A": true,
+  "install_B": true,
+  "install_C_third_distinct_refused": true,
+  "install_A_again_shares_slot": true,
+  "resident_after": [
+   "A",
+   "B"
+  ]
+ },
+ "cases": {
+  "A_20due": {
+   "6": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 120,
+    "deferred": 0,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 0
+   },
+   "21600": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 432000,
+    "deferred": 0,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 0
+   },
+   "43200": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 864000,
+    "deferred": 0,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 0
+   },
+   "summary": {
+    "resident_texts": [
+     "A",
+     "B"
+    ],
+    "arrivals": 864000,
+    "served": 864000,
+    "pending_end": 0,
+    "deferred": 0,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 0,
+    "max_pending_after_sweep": 0
+   }
+  },
+  "B_128due_at_floor": {
+   "6": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 768,
+    "deferred": 0,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 0
+   },
+   "21600": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 2764800,
+    "deferred": 0,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 0
+   },
+   "43200": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 5529600,
+    "deferred": 0,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 0
+   },
+   "summary": {
+    "resident_texts": [
+     "A",
+     "B"
+    ],
+    "arrivals": 5529600,
+    "served": 5529600,
+    "pending_end": 0,
+    "deferred": 0,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 0,
+    "max_pending_after_sweep": 0
+   }
+  },
+  "C_129due_over_floor": {
+   "6": {
+    "pending": 6,
+    "per_text": {
+     "B": 6
+    },
+    "oldest_age_blocks": 0,
+    "served": 768,
+    "deferred": 15,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 1
+   },
+   "21600": {
+    "pending": 21600,
+    "per_text": {
+     "A": 10855,
+     "B": 10745
+    },
+    "oldest_age_blocks": 167,
+    "served": 2764800,
+    "deferred": 2756544,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 168
+   },
+   "43200": {
+    "pending": 43200,
+    "per_text": {
+     "A": 21760,
+     "B": 21440
+    },
+    "oldest_age_blocks": 334,
+    "served": 5529600,
+    "deferred": 5521344,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 335
+   },
+   "summary": {
+    "resident_texts": [
+     "A",
+     "B"
+    ],
+    "arrivals": 5572800,
+    "served": 5529600,
+    "pending_end": 43200,
+    "deferred": 5521344,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 335,
+    "max_pending_after_sweep": 43200
+   }
+  },
+  "D_burst_256_0": {
+   "6": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 768,
+    "deferred": 384,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 1
+   },
+   "21600": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 2764800,
+    "deferred": 1382400,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 1
+   },
+   "43200": {
+    "pending": 0,
+    "per_text": {},
+    "oldest_age_blocks": 0,
+    "served": 5529600,
+    "deferred": 2764800,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 1
+   },
+   "summary": {
+    "resident_texts": [
+     "A",
+     "B"
+    ],
+    "arrivals": 5529600,
+    "served": 5529600,
+    "pending_end": 0,
+    "deferred": 2764800,
+    "lost": 0,
+    "duplicated": 0,
+    "max_age_at_service": 1,
+    "max_pending_after_sweep": 128
+   }
+  }
+ },
+ "verification": {
+  "checks_passed": 21,
+  "checks_total": 21,
+  "failed": [],
+  "results_sha256": "b00c033138ed3cde696d1ca762303cb198211d9419356fdd71f53416ab382640",
+  "rerun_identical": true
+ }
+}
