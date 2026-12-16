@@ -1,0 +1,176 @@
+{
+ "spec": {
+  "attempts_per_block": 128,
+  "distinct_text_service_penalty": null,
+  "resident_distinct_cap_proposed": 2,
+  "resident_cap_median_rule": 4
+ },
+ "admission_readings": {
+  "cap2_proposed": "6 distinct texts inadmissible: texts 3-6 refused at install fail-closed; schedule cannot form",
+  "cap4_median": "6 distinct texts inadmissible: texts 5-6 refused at install; schedule cannot form",
+  "cap_rejected_or_raised>=6": "schedule forms; sweep model below applies"
+ },
+ "S_of_D": {
+  "1": 128,
+  "2": 128,
+  "3": 128,
+  "4": 128,
+  "5": 128,
+  "6": 128,
+  "7": 128,
+  "8": 128,
+  "9": 128,
+  "10": 128,
+  "11": 128,
+  "12": 128
+ },
+ "adversarial_6texts_15due": {
+  "6": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 90,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  },
+  "2880": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 43200,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  },
+  "86400": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 1296000,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  }
+ },
+ "paired_le5texts_15due": {
+  "6": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 90,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  },
+  "2880": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 43200,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  },
+  "86400": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 1296000,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  }
+ },
+ "negative_control_5texts_16due": {
+  "6": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 96,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  },
+  "2880": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 46080,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  },
+  "86400": {
+   "pending": 0,
+   "per_text": {},
+   "oldest_age_blocks": 0,
+   "served": 1382400,
+   "missed": 0,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 0
+  }
+ },
+ "boundary_129due": {
+  "6": {
+   "pending": 6,
+   "per_text": {
+    "A": 1,
+    "B": 1,
+    "C": 1,
+    "D": 1,
+    "E": 1,
+    "F": 1
+   },
+   "oldest_age_blocks": 0,
+   "served": 768,
+   "missed": 15,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 1
+  },
+  "2880": {
+   "pending": 2880,
+   "per_text": {
+    "A": 491,
+    "B": 491,
+    "C": 491,
+    "D": 469,
+    "E": 469,
+    "F": 469
+   },
+   "oldest_age_blocks": 22,
+   "served": 368640,
+   "missed": 360384,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 23
+  },
+  "86400": {
+   "pending": 86400,
+   "per_text": {
+    "A": 14735,
+    "B": 14735,
+    "C": 14735,
+    "D": 14065,
+    "E": 14065,
+    "F": 14065
+   },
+   "oldest_age_blocks": 669,
+   "served": 11059200,
+   "missed": 11050944,
+   "lost": 0,
+   "duplicated": 0,
+   "max_age_at_service": 670
+  }
+ }
+}
