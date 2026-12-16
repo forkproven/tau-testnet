@@ -11,6 +11,27 @@ Harness: `run_one.py` in this directory. Native module revision
 recorded at measurement time: tau-lang
 `6ea436e8d3113a7d90635b9d06113e5bc506176c`.
 
+## Reproduce
+
+From a tau-testnet checkout whose native module is at the revision
+above, with the candidate text on stdin:
+
+```
+python3 run_one.py /path/to/tau-testnet-checkout < candidate-fc6f3546.txt
+```
+
+or equivalently:
+
+```
+TAU_TESTNET_CHECKOUT=/path/to/tau-testnet-checkout \
+    python3 run_one.py < candidate-fc6f3546.txt
+```
+
+Expected native-module revision: tau-lang
+`6ea436e8d3113a7d90635b9d06113e5bc506176c`. A different revision
+may build at a different speed; the numbers below are tied to that
+revision and to the measurement machine.
+
 ## Formal-fragment candidates (13 December)
 
 Validator output empty (`errs=[]`) for both candidates; counters

@@ -1,19 +1,31 @@
 #!/usr/bin/env python3
 """Queue-capacity model at the proposed resident-text cap of 2.
 
-Mechanics (consolidated design, clock sweep):
-- At most 128 due rules stepped per block, persisted cursor, deferral
-  never skipping and never consuming the due point.
+Mechanics: deterministic FIFO count model of the
+128-attempts-per-block service bound. Unserved events are held in an
+in-memory FIFO queue between simulated blocks and served in arrival
+order, at most 128 per block. This model does not implement a
+persisted owner-key cursor, owner rotation, or restart/replay; it
+tests the count bound under two text labels and the proposed cap-2
+admission assumption, and it neither executes nor validates the
+node's sweep or cursor implementation.
 - Every case here uses exactly 2 resident texts, matching the proposed
   aggregate cap of 2; a third distinct text is refused at install,
   fail-closed, until a slot frees (identical texts share one slot).
-- Book cap 4,096 rules, one per owner.
+- The 4,096-rule book cap is a separate architectural cap; this
+  experiment does not instantiate a 4,096-rule population. Arrivals
+  are synthetic funded one-step events under two text labels.
 Assumptions stated: each due wake is one rule instance due that block,
 1 step, funded/ordinary (succeeds when stepped); arrivals join pending
-before the sweep; the cursor serves pending in arrival order, up to
-128 per block; unserved wakes remain pending (never dropped); a wake
+before the service pass; pending is served in FIFO arrival order, up
+to 128 per block; unserved wakes remain pending (the model has no
+drop transition); a wake
 served in a later block than it arrived counts as deferred (age >= 1);
-lost = dropped without service, duplicated = served twice.
+lost = dropped without service, duplicated = served twice. Zero
+lost and zero duplicated are properties of the model's construction
+(arrivals = served + pending is maintained, each sequence number is
+created once and served at most once), not a test of node duplicate
+prevention. The 21 checks are script assertions.
 This is a count bound, not a wall-time bound.
 """
 from collections import Counter, deque
