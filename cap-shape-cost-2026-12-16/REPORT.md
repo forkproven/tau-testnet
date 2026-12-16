@@ -25,3 +25,19 @@ guarantee at maximum shape.
 
 The caps bound shape; they are not a performance guarantee at
 maximum shape.
+- Clock-family ID-only keys, outside that envelope: missed,
+  insufficient, and skip-at-cap keys consume no record slot and
+  are never pruned; over the stated horizon one rule can add
+  about 627 such keys, about 50 KB per rule, and about 205 MB
+  book-wide (4,096 rules) on top of the envelope, for a rule
+  that also holds 512 submitted records. Pre-amendment rows
+  have no horizon bound on this term. SQLite page overhead and
+  in-memory book size at cap remain unmeasured; canonical
+  bytes are a floor. Arithmetic, lines 1927–1933.
+- Monotonic tombstone closure, priced not built: one bounded
+  entry per owner, about 1.27 MB worst at the 4,096-owner cap
+  (4,096 × about 310 B), arithmetic, lines 2310–2312. This is
+  the smallest closure that would make identical-terms
+  remove-plus-reinstall replay impossible; retaining submitted
+  keys across reinstall is priced in the same passage and not
+  recommended.
