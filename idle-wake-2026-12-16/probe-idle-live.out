@@ -1,0 +1,159 @@
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Mempool is empty (no pending txs); no block produced.
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+[INFO][chain_state] No persistent state found, provisioning Genesis Block 0.
+[INFO][chain_state] Genesis provisioned. Block 0 Hash: 16292b41b04d178b6850d292f14dbbb7df38490f2c4524758d77852e78854e2a
+[INFO][createblock] Starting block creation process...
+[INFO][createblock] Reserved 0 entries from mempool
+[INFO][createblock] Validating and Executing Batch Natively...
+[INFO][createblock] Execution Result: 0/0 logically valid
+[INFO][createblock] Block creation process completed!
+{
+ "loadavg_start": [
+  5.32568359375,
+  5.94287109375,
+  4.95068359375
+ ],
+ "A_funded_due": {
+  "wall_s": 0.161,
+  "evals": 2,
+  "settlements": [
+   "clock:0"
+  ],
+  "records": 1,
+  "fires": 1,
+  "alice": 5000,
+  "bob": 5000,
+  "mempool": 0,
+  "head": 1
+ },
+ "A_second_try": {
+  "settlements": [
+   "clock:0"
+  ],
+  "records": 1,
+  "fires": 1,
+  "alice": 5000,
+  "bob": 5000,
+  "mempool": 0,
+  "head": 1
+ },
+ "B_not_due": {
+  "settlements": [],
+  "records": 0,
+  "fires": 0,
+  "alice": 10000,
+  "bob": 0,
+  "mempool": 0,
+  "head": 0
+ },
+ "C_builder_not_due": {
+  "sealed": false,
+  "settlements": [],
+  "records": 0,
+  "fires": 0,
+  "alice": 10000,
+  "bob": 0,
+  "mempool": 0,
+  "head": 0
+ },
+ "C_builder_due": {
+  "sealed": true,
+  "settlements": [
+   "clock:0"
+  ],
+  "records": 1,
+  "fires": 1,
+  "alice": 5000,
+  "bob": 5000,
+  "mempool": 0,
+  "head": 1
+ },
+ "D_unfunded_throttle_5s": {
+  "poll_s": 11.0,
+  "sealed_at_s": [
+   0.18,
+   5.44,
+   10.64
+  ],
+  "blocks": 3,
+  "evals": 6,
+  "settlements": [
+   "insufficient:0"
+  ],
+  "records": 0,
+  "fires": 0,
+  "alice": 100,
+  "bob": 0,
+  "mempool": 0,
+  "head": 3
+ },
+ "E_default_30s": {
+  "first": {
+   "settlements": [
+    "insufficient:0"
+   ],
+   "records": 0,
+   "fires": 0,
+   "alice": 100,
+   "bob": 0,
+   "mempool": 0,
+   "head": 1
+  },
+  "after_3_immediate_retries": {
+   "settlements": [
+    "insufficient:0"
+   ],
+   "records": 0,
+   "fires": 0,
+   "alice": 100,
+   "bob": 0,
+   "mempool": 0,
+   "head": 1
+  },
+  "evals": 2
+ },
+ "E_gate_at_29s": false,
+ "E_gate_at_31s": true,
+ "E_scan_throttle_immediate": false,
+ "loadavg_end": [
+  4.89404296875,
+  5.8291015625,
+  4.923828125
+ ]
+}
